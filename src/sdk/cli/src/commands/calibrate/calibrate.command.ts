@@ -18,14 +18,12 @@
 
 import { Command, Option } from 'nest-commander';
 import chalk from 'chalk';
-import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
 import {
   createErrorEnvelope,
   createSuccessEnvelope,
-  OUTPUT_ENVELOPE_SCHEMA_VERSION,
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import {
   buildCalibrationReport,

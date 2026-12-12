@@ -23,7 +23,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  ADR_CONFORMANCE_CATEGORY,
   RuleEvaluability,
   isNonExecutable,
 } from './rule-evaluability';

@@ -69,7 +69,6 @@ export class InitCommand extends BaseEvolithCommand {
     options?: InitCommandOptions,
   ): Promise<void> {
     const json = (options?.format as string | undefined) === 'json';
-    const startedAt = Date.now();
     const meta = {
       command: 'evolith init',
       executedAt: new Date().toISOString(),
