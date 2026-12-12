@@ -105,8 +105,15 @@ export class TargetDirectoryFileSystem implements IFileSystem {
  * would have produced, because it builds that list independently of the writes.
  */
 export class DryRunFileSystem implements IFileSystem {
-  async readFile(): Promise<string> {
-    return '';
+  /**
+   * @param reader optional real file system used for READS only, so a dry run
+   *   reports which existing files `init` would keep or merge instead of
+   *   pretending the directory is empty. Nothing is ever written through it.
+   */
+  constructor(private readonly reader?: IFileSystem) {}
+
+  async readFile(path?: string): Promise<string> {
+    return this.reader && path ? this.reader.readFile(path) : '';
   }
 
   async readFileBuffer(): Promise<Buffer> {
@@ -117,16 +124,16 @@ export class DryRunFileSystem implements IFileSystem {
     /* intentionally not written */
   }
 
-  async exists(): Promise<boolean> {
-    return false;
+  async exists(path?: string): Promise<boolean> {
+    return this.reader && path ? this.reader.exists(path) : false;
   }
 
-  existsSync(): boolean {
-    return false;
+  existsSync(path?: string): boolean {
+    return this.reader && path ? this.reader.existsSync(path) : false;
   }
 
-  async readJson<T = unknown>(): Promise<T> {
-    return {} as T;
+  async readJson<T = unknown>(path?: string): Promise<T> {
+    return this.reader && path ? this.reader.readJson<T>(path) : ({} as T);
   }
 
   async writeJson(): Promise<void> {
