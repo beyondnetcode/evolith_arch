@@ -93,10 +93,10 @@
     "js-yaml": "^4.3.3"
   },
   "license": "MIT",
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/packages/mcp-server"
   },
   "publishConfig": {
