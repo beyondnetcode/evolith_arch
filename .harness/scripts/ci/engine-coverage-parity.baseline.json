@@ -717,20 +717,20 @@
     "init-satellite": {
       "native": {
         "inScope": 151,
-        "decided": 50,
-        "skipped": 101,
+        "decided": 51,
+        "skipped": 100,
         "errored": 0,
         "notApplicable": 264,
         "byClass": {
           "needs-supplied-facts": 30,
           "unimplemented-native": 6,
           "needs-external-system": 39,
-          "needs-runtime": 22,
+          "needs-runtime": 21,
           "documentation-only": 4
         },
         "grouped": {
           "supplied": 30,
-          "adapter": 61,
+          "adapter": 60,
           "documentation": 4,
           "debt": 6,
           "other": 0
