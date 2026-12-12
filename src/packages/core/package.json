@@ -32,7 +32,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@beyondnet/evolith-core-domain": "^1.4.0"
+    "@beyondnet/evolith-core-domain": "1.4.0"
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
