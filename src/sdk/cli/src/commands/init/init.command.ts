@@ -131,7 +131,7 @@ export class InitCommand extends BaseEvolithCommand {
     const dryRun = Boolean(options?.dryRun);
     const cwd = process.cwd();
     const fs = new TargetDirectoryFileSystem(
-      dryRun ? new DryRunFileSystem() : this.fileSystem,
+      dryRun ? new DryRunFileSystem(this.fileSystem) : this.fileSystem,
       `${cwd}/${input.name}`,
       target.targetDir,
     );
