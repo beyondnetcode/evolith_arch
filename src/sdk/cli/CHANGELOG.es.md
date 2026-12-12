@@ -4,6 +4,10 @@
 
 ### Nuevas Funcionalidades
 
+* **agents:** Kratos, el experto en Evolith integrado, se ofrece siempre. Aparece primero y marcado como recomendado en la instalación interactiva. `agents --list` y MCP `evolith-agent-list` (`suggested`) lo ofrecen hasta que se instala. `evolith agents --install kratos` lo instala sin preguntas, tanto en el CLI como en el MCP. Instala su ruleset (principios enterprise más `KRA-01..05`) y un `AGENT.md` con su especialidad, fuentes de conocimiento y principios de operación. Una sola definición compartida vive en `core-domain/application/agents/builtin-agents.ts`. El siguiente paso de `init` ahora es `evolith agents --install kratos`.
+
+### Nuevas Funcionalidades
+
 * **cli:** aplicar restricciones de capas de arquitectura hexagonal con eslint-plugin-boundaries; agrega script `npm run lint` y gate de lint en CI
 
 ## [1.1.0](https://github.com/beyondnetcode/evolith_arch32/compare/cli-v1.0.3...cli-v1.1.0) (2026-06-04)

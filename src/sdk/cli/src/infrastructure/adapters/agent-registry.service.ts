@@ -67,14 +67,27 @@ export class AgentRegistryService {
    * second copy of the layout: a `--dry-run` that describes a directory
    * structure the writer no longer uses is its own kind of lie.
    */
-  planInstall(repoPath: string, agentName: string): string[] {
+  planInstall(repoPath: string, agentName: string, extraFileNames: readonly string[] = []): string[] {
     const agentsPath = path.join(repoPath, this.agentsDirName);
     const agentPath = path.join(agentsPath, agentName);
     return [
       path.join(agentPath, 'agent.config.json'),
       path.join(agentPath, 'agent.rules.json'),
+      ...extraFileNames.map(f => path.join(agentPath, path.basename(f))),
       path.join(agentsPath, this.registryFileName),
     ];
+  }
+
+  /**
+   * Write additional text files into an agent's directory, keyed by file name
+   * (e.g. a built-in agent's `AGENT.md` instructions).
+   */
+  async writeAgentFiles(repoPath: string, agentName: string, files: Readonly<Record<string, string>>): Promise<void> {
+    const agentPath = path.join(repoPath, this.agentsDirName, agentName);
+    await this.fs.ensureDir(agentPath);
+    for (const [fileName, content] of Object.entries(files)) {
+      await this.fs.writeFile(path.join(agentPath, path.basename(fileName)), content);
+    }
   }
 
   async installAgent(repoPath: string, agentInfo: AgentInfo, rulesetContent: Record<string, unknown>): Promise<void> {
