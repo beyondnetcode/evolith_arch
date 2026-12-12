@@ -79,4 +79,35 @@ describe('init on a real file system (GT-571)', () => {
     expect(envelope.data.artifacts).toContain('evolith.yaml');
     expect(fs.existsSync(path.join(workdir, 'evolith.yaml'))).toBe(true);
   });
+  it('creates the standard satellite taxonomy with bilingual READMEs (--yes)', async () => {
+    await command.executeCommand([], { name: 'my-sat', yes: true } as never);
+
+    for (const dir of ['docs', 'docs/architecture', 'docs/quality', 'docs/releases', 'tests', 'reference/architecture/adrs', 'contracts', '.evolith']) {
+      expect(fs.statSync(path.join(workdir, dir)).isDirectory()).toBe(true);
+      expect(fs.existsSync(path.join(workdir, dir, 'README.md'))).toBe(true);
+      expect(fs.existsSync(path.join(workdir, dir, 'README.es.md'))).toBe(true);
+    }
+    expect(fs.existsSync(path.join(workdir, 'DECISIONS.md'))).toBe(true);
+  });
+
+  it('preserves an existing README and is idempotent on a second run', async () => {
+    const original = '# Suite NFS\n\nOur README.\n';
+    fs.writeFileSync(path.join(workdir, 'README.md'), original);
+
+    await command.executeCommand([], { name: 'my-sat', yes: true } as never);
+    const afterFirst = fs.readFileSync(path.join(workdir, 'README.md'), 'utf-8');
+    expect(afterFirst.startsWith(original)).toBe(true);
+    expect(afterFirst).toContain('<!-- evolith:satellite -->');
+
+    await command.executeCommand([], { name: 'my-sat', yes: true } as never);
+    expect(fs.readFileSync(path.join(workdir, 'README.md'), 'utf-8')).toBe(afterFirst);
+  });
+
+  it('--dry-run on an existing repository writes nothing and changes nothing', async () => {
+    fs.writeFileSync(path.join(workdir, 'README.md'), '# mine\n');
+    await command.executeCommand([], { name: 'my-sat', yes: true, dryRun: true } as never);
+
+    expect(fs.readdirSync(workdir)).toEqual(['README.md']);
+    expect(fs.readFileSync(path.join(workdir, 'README.md'), 'utf-8')).toBe('# mine\n');
+  });
 });

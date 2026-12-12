@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Correcciones de Errores
+
+* **init:** andamia la taxonomía estándar del satélite — `docs/`, `docs/architecture/`, `docs/quality/`, `docs/releases/`, `tests/`, `reference/`, `reference/architecture/adrs/`, `contracts/`, `.evolith/`, cada uno con un README bilingüe, más el par `DECISIONS.md` en la raíz — para que un satélite nuevo deje de fallar comprobaciones solo porque no existe la carpeta que lee el Core (TAX-06, INH-04/06, gates F1–F5, `evolith adr`). Las carpetas cuya mera existencia es evidencia de gate (`.github/workflows/`, `coverage/`, `observability/`, `docs/documentation-delta/`) no se crean a propósito.
+* **init:** nunca sobrescribe un archivo existente. Un `README.md`/`README.es.md` existente conserva su texto y recibe una sección Evolith marcada; un `package.json` existente conserva todos sus campos y solo recibe el script `validate` y las devDependencies de commitlint; `evolith.yaml`, configuraciones y READMEs de la taxonomía que ya existen se conservan y se listan como advertencias. Volver a ejecutar `init` no cambia nada. Solo los archivos que `init` creó se registran en el manifiesto de andamiaje, así `evolith upgrade` nunca confunde un archivo del tenant con salida prístina.
+* **init:** `--dry-run` lee el directorio real, así su informe lista lo que se fusionaría o conservaría; `--features hooks` escribe `evolith validate` en `.husky/pre-commit` (decía `evolution`).
+
 ### Nuevas Funcionalidades
 
 * **cli:** aplicar restricciones de capas de arquitectura hexagonal con eslint-plugin-boundaries; agrega script `npm run lint` y gate de lint en CI

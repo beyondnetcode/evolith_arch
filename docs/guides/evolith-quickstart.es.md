@@ -16,15 +16,40 @@ El paquete instala dos binarios equivalentes: `evolith` (el nombre documentado) 
 ## 2. Inicializar un satélite
 
 Un *satélite* es cualquier repositorio gobernado por un Core de Evolith. Inicializarlo escribe
-un `evolith.yaml` en el directorio actual y nada más.
+`evolith.yaml`, los archivos de runtime y de convención de commits, y la **taxonomía estándar
+del satélite**: los directorios de los que el Core lee documentos, cada uno con un
+`README.md`/`README.es.md` bilingüe que explica qué va ahí.
 
 ```bash
 evolith init --name my-sat --yes
 ```
 
+| Ruta | Qué va ahí | Lo lee |
+|---|---|---|
+| `docs/` | `prd.md`, `discovery-canvas.md`, `technical-feasibility.md`, `ballpark-estimation.md`, `definition-of-done.md` | TAX-06, gates F1/F3 |
+| `docs/architecture/` | `reference-blueprint.md`, `bounded-context-map.md`, `simplicity-checklist-phase-01.md`, `adr-matrix.json` | gate F2 |
+| `docs/quality/` | `test-summary-report.md` | gate F4 |
+| `docs/releases/` | `release-notes.md`, `rollback-procedure.md`, `on-call-handoff.md` | gate F5 |
+| `tests/` | suites de integración, e2e y contrato | TAX-06 |
+| `reference/architecture/adrs/` | ADRs locales escritos por `evolith adr create` | `evolith adr` (CLI y MCP) |
+| `contracts/` | OpenAPI, AsyncAPI, Protobuf | QT-08, drift |
+| `.evolith/` | estado y evidencias que escribe la máquina (`moscow/`, `*-evidence.json`) | moscow, sdlc, gates |
+| `DECISIONS.md` (+ `.es.md`) | registro de decisiones locales del satélite | INH-04, INH-06 |
+
+`init` nunca fabrica evidencia de gates: `.github/workflows/`, `coverage/`, `observability/` y
+`docs/documentation-delta/` los creas tú, porque su mera existencia es lo que comprueban los
+gates F3 y F5.
+
+**Seguro sobre un repositorio existente.** `init` nunca sobrescribe un archivo. Un `README.md`
+existente conserva su texto y recibe una sección *Gobernanza Evolith* marcada; un
+`package.json` existente conserva todos sus campos y solo recibe el script `validate` y las
+devDependencies de commitlint que exige GIT-08; todo lo demás que ya existe queda intacto y se
+lista en las advertencias. Ejecutar `init` dos veces no cambia nada.
+
 `--yes` ejecuta sin prompts, algo que también implican un stdin no interactivo o `--format
-json`. Para andamiar en un directorio nuevo, pásalo como posicional:
-`evolith init my-sat --yes`. `--dry-run` no escribe nada.
+json`. El asistente interactivo andamia la misma taxonomía. Para andamiar en un directorio
+nuevo, pásalo como posicional: `evolith init my-sat --yes`. `--dry-run` no escribe nada, y su
+informe ya indica qué archivos existentes se fusionarían o conservarían.
 
 ## 3. Validar
 

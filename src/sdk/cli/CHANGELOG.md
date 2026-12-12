@@ -18,6 +18,12 @@
 
 ## [Unreleased]
 
+### Bug Fixes
+
+* **init:** scaffold the standard satellite taxonomy — `docs/`, `docs/architecture/`, `docs/quality/`, `docs/releases/`, `tests/`, `reference/`, `reference/architecture/adrs/`, `contracts/`, `.evolith/`, each with a bilingual README, plus the root `DECISIONS.md` pair — so a fresh satellite no longer fails a check only because the folder the Core reads (TAX-06, INH-04/06, gates F1–F5, `evolith adr`) does not exist. Folders whose mere existence is gate evidence (`.github/workflows/`, `coverage/`, `observability/`, `docs/documentation-delta/`) are deliberately not created.
+* **init:** never overwrite an existing file. An existing `README.md`/`README.es.md` keeps its text and gains one marked Evolith section; an existing `package.json` keeps every field and only gains the `validate` script and the commitlint devDependencies; `evolith.yaml`, configs and taxonomy READMEs that exist are kept and listed as warnings. Re-running `init` is a no-op. Only files `init` created are recorded in the scaffold manifest, so `evolith upgrade` never mistakes a tenant's file for pristine scaffold output.
+* **init:** `--dry-run` reads the real directory, so its report lists the files that would be merged or kept; `--features hooks` writes `evolith validate` into `.husky/pre-commit` (it said `evolution`).
+
 ### Features
 
 * **cli:** enforce hexagonal architecture layer boundaries with eslint-plugin-boundaries; adds `npm run lint` script and CI lint gate

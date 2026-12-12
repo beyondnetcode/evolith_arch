@@ -193,3 +193,124 @@ describe('InitializeProjectUseCase · GIT-08 — the scaffold enforces what it m
     },
   );
 });
+
+describe('InitializeProjectUseCase · standard satellite taxonomy', () => {
+  // Imported lazily so this block reads on its own: the list is the contract.
+  const { SATELLITE_TAXONOMY } = jest.requireActual('../services/satellite-taxonomy');
+
+  it('creates every taxonomy directory with a bilingual README', async () => {
+    const { fs, root } = await init();
+
+    for (const entry of SATELLITE_TAXONOMY) {
+      expect(fs.dirs.has(`${root}/${entry.path}`)).toBe(true);
+      expect(fs.files.get(`${root}/${entry.path}/README.md`)).toContain('[Español](./README.es.md)');
+      expect(fs.files.get(`${root}/${entry.path}/README.es.md`)).toContain('[English](./README.md)');
+    }
+  });
+
+  it('includes the directories TAX-06 requires of a satellite', async () => {
+    const paths = SATELLITE_TAXONOMY.map((e: { path: string }) => e.path);
+    // `src/` comes from the runtime scaffold; the other two from the taxonomy.
+    expect(paths).toEqual(expect.arrayContaining(['tests', 'docs']));
+    const { fs, root } = await init();
+    expect(fs.dirs.has(`${root}/src`)).toBe(true);
+  });
+
+  it('writes the DECISIONS.md pair INH-04/INH-06 read at the satellite root', async () => {
+    const { fs, root } = await init();
+    expect(fs.files.get(`${root}/DECISIONS.md`)).toContain('INH-06');
+    expect(fs.files.get(`${root}/DECISIONS.es.md`)).toContain('[English](./DECISIONS.md)');
+  });
+
+  it('creates the folders the phase gates read their deliverables from', async () => {
+    const { fs, root } = await init();
+    for (const dir of ['docs/architecture', 'docs/quality', 'docs/releases', 'reference/architecture/adrs', '.evolith']) {
+      expect(fs.dirs.has(`${root}/${dir}`)).toBe(true);
+    }
+  });
+
+  it('never fabricates gate evidence: folders whose existence IS the evidence stay absent', async () => {
+    const { fs, root } = await init();
+    for (const dir of ['.github/workflows', 'coverage', 'observability', 'docs/documentation-delta']) {
+      expect(fs.dirs.has(`${root}/${dir}`)).toBe(false);
+      expect([...fs.files.keys()].some(f => f.startsWith(`${root}/${dir}/`))).toBe(false);
+    }
+  });
+
+  it('reports the taxonomy READMEs as artifacts and fingerprints them', async () => {
+    const { fs, result, root } = await init();
+    expect(result.artifacts).toContain('my-sat/docs/README.md');
+    const manifest = JSON.parse(fs.files.get(`${root}/.evolith/scaffold-manifest.json`)!);
+    expect(manifest.files['docs/README.md']).toBeDefined();
+  });
+});
+
+describe('InitializeProjectUseCase · never overwrites an existing repository', () => {
+  async function initOver(existing: Record<string, string>, overrides: Partial<typeof INPUT> = {}) {
+    const fs = memoryFs();
+    const root = '/tmp/my-sat';
+    for (const [rel, content] of Object.entries(existing)) fs.files.set(`${root}/${rel}`, content);
+    const result = await new InitializeProjectUseCase(fs, catalogLoader).execute({ ...INPUT, ...overrides } as any, '/tmp');
+    expect(result.success).toBe(true);
+    return { fs, result, root };
+  }
+
+  it('keeps an existing README and appends the Evolith section once', async () => {
+    const original = '# Suite NFS\n\nOur own README.\n';
+    const { fs, result, root } = await initOver({ 'README.md': original });
+
+    const readme = fs.files.get(`${root}/README.md`)!;
+    expect(readme.startsWith(original)).toBe(true);
+    expect(readme).toContain('<!-- evolith:satellite -->');
+    expect(readme).toContain('## Evolith governance');
+    expect(result.merged).toContain('README.md');
+    // A merged README is the tenant's file: never an artifact, never fingerprinted.
+    expect(result.artifacts).not.toContain('my-sat/README.md');
+    const manifest = JSON.parse(fs.files.get(`${root}/.evolith/scaffold-manifest.json`)!);
+    expect(manifest.files['README.md']).toBeUndefined();
+  });
+
+  it('is idempotent: a second run changes nothing and creates nothing', async () => {
+    const { fs } = await init();
+    const before = new Map(fs.files);
+    before.delete('/tmp/my-sat/.evolith/scaffold-manifest.json');
+
+    const second = await new InitializeProjectUseCase(fs, catalogLoader).execute(INPUT as any, '/tmp');
+    expect(second.success).toBe(true);
+    expect(second.artifacts.filter(a => !a.endsWith('scaffold-manifest.json'))).toEqual([]);
+    expect(second.merged).toEqual([]);
+    for (const [file, content] of before) expect(fs.files.get(file)).toBe(content);
+  });
+
+  it('does not overwrite evolith.yaml, configs or taxonomy READMEs that already exist', async () => {
+    const { fs, result, root } = await initOver({
+      'evolith.yaml': '{"product":{"name":"mine","phase":"phase-2"}}',
+      'commitlint.config.mjs': 'export default { mine: true };\n',
+      'tsconfig.json': '{"compilerOptions":{"strict":false}}',
+      'docs/README.md': '# My docs\n',
+    });
+
+    expect(fs.files.get(`${root}/evolith.yaml`)).toContain('phase-2');
+    expect(fs.files.get(`${root}/commitlint.config.mjs`)).toContain('mine: true');
+    expect(fs.files.get(`${root}/tsconfig.json`)).toContain('"strict":false');
+    expect(fs.files.get(`${root}/docs/README.md`)).toBe('# My docs\n');
+    expect(result.preserved).toEqual(expect.arrayContaining(['evolith.yaml', 'commitlint.config.mjs', 'tsconfig.json', 'docs/README.md']));
+    expect(result.warnings.join('\n')).toMatch(/Kept \d+ existing file/);
+  });
+
+  it('keeps every field of an existing package.json and only adds what GIT-08 needs', async () => {
+    const { fs, result, root } = await initOver({
+      'package.json': JSON.stringify({ name: 'suite', version: '3.1.0', scripts: { test: 'vitest' }, devDependencies: { vitest: '^2.0.0' } }),
+    });
+
+    const pkg = JSON.parse(fs.files.get(`${root}/package.json`)!);
+    expect(pkg.name).toBe('suite');
+    expect(pkg.version).toBe('3.1.0');
+    expect(pkg.scripts.test).toBe('vitest');
+    expect(pkg.scripts.validate).toBe('evolith validate');
+    expect(pkg.devDependencies.vitest).toBe('^2.0.0');
+    expect(pkg.devDependencies['@commitlint/cli']).toBeDefined();
+    expect(pkg.devDependencies.jest).toBeUndefined();
+    expect(result.merged).toContain('package.json');
+  });
+});

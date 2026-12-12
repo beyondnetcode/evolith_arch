@@ -2,6 +2,7 @@ import { IFileSystem } from '../../domain/interfaces';
 import { IPlatformProviders } from '../ports/platform-detection.port';
 import { InitProjectInput } from './use-case.types';
 import * as path from 'path';
+import { renderTaxonomyReadmes, SATELLITE_ROOT_DOCUMENTS, SATELLITE_TAXONOMY } from './satellite-taxonomy';
 
 /**
  * The commit types GIT-08 itself enumerates, in its own `pattern`. Kept in the
@@ -15,11 +16,147 @@ const COMMITLINT_DEPENDENCIES: Readonly<Record<string, string>> = Object.freeze(
   '@commitlint/config-conventional': '^19.0.0',
 });
 
+/**
+ * Marker appended to a README that existed before `evolith init`, so a second
+ * run recognises its own section and leaves the file alone (idempotency).
+ */
+export const EVOLITH_README_MARKER = '<!-- evolith:satellite -->';
+
+/**
+ * What one scaffold run did to each path, relative to the project directory.
+ *
+ *  - `written`: created by this run — the only files fingerprinted in the
+ *    scaffold manifest, because only these are pristine Core output;
+ *  - `merged`: existed and received an additive change (README section,
+ *    package.json devDependencies) — the tenant's content is kept;
+ *  - `preserved`: existed and was left byte-for-byte untouched.
+ */
+export interface ScaffoldOutcome {
+  written: string[];
+  merged: string[];
+  preserved: string[];
+}
+
 export class ProjectScaffolderService {
   private readonly fs: IFileSystem;
+  private outcome: { written: Set<string>; merged: Set<string>; preserved: Set<string> } = ProjectScaffolderService.emptyOutcome();
 
   constructor(fs: IFileSystem, private readonly platformProviders?: IPlatformProviders) {
     this.fs = fs;
+  }
+
+  private static emptyOutcome() {
+    return { written: new Set<string>(), merged: new Set<string>(), preserved: new Set<string>() };
+  }
+
+  /** Start a fresh run: forget what a previous `execute` wrote. */
+  beginRun(): void {
+    this.outcome = ProjectScaffolderService.emptyOutcome();
+  }
+
+  /** What this run did, in write order. */
+  getOutcome(): ScaffoldOutcome {
+    return {
+      written: [...this.outcome.written],
+      merged: [...this.outcome.merged].filter(p => !this.outcome.written.has(p)),
+      preserved: [...this.outcome.preserved].filter(p => !this.outcome.written.has(p) && !this.outcome.merged.has(p)),
+    };
+  }
+
+  private relativeTo(projectDir: string, file: string): string {
+    return file.startsWith(`${projectDir}/`) ? file.slice(projectDir.length + 1) : file;
+  }
+
+  /**
+   * Write `content` unless the file already exists. `evolith init` runs inside
+   * the directory the user is standing in — often an existing repository — so
+   * it must never clobber a file it did not create.
+   *
+   * @returns true when the file was written.
+   */
+  async writeFileIfAbsent(projectDir: string, file: string, content: string): Promise<boolean> {
+    const rel = this.relativeTo(projectDir, file);
+    if (await this.fs.exists(file)) {
+      this.outcome.preserved.add(rel);
+      return false;
+    }
+    await this.fs.writeFile(file, content);
+    this.outcome.written.add(rel);
+    return true;
+  }
+
+  async writeJsonIfAbsent(projectDir: string, file: string, content: unknown): Promise<boolean> {
+    const rel = this.relativeTo(projectDir, file);
+    if (await this.fs.exists(file)) {
+      this.outcome.preserved.add(rel);
+      return false;
+    }
+    await this.fs.writeJson(file, content);
+    this.outcome.written.add(rel);
+    return true;
+  }
+
+  /**
+   * Shallow-merge `defaults` UNDER an existing JSON object: every key the file
+   * already has wins; nested objects named in `deepKeys` are merged one level
+   * down the same way. Absent file → written as-is.
+   */
+  private async mergeJson(
+    projectDir: string,
+    file: string,
+    defaults: Record<string, unknown>,
+    deepKeys: readonly string[] = [],
+  ): Promise<void> {
+    const rel = this.relativeTo(projectDir, file);
+    if (!(await this.fs.exists(file))) {
+      await this.fs.writeJson(file, defaults);
+      this.outcome.written.add(rel);
+      return;
+    }
+    const current = await this.fs.readJson<Record<string, unknown>>(file);
+    // Start from the tenant's object so its key order survives; only keys it
+    // lacks are appended.
+    const merged: Record<string, unknown> = { ...current };
+    for (const [key, value] of Object.entries(defaults)) {
+      if (!(key in merged)) merged[key] = value;
+    }
+    for (const key of deepKeys) {
+      const base = defaults[key] as Record<string, unknown> | undefined;
+      const mine = current[key] as Record<string, unknown> | undefined;
+      if (base && mine) {
+        const nested: Record<string, unknown> = { ...mine };
+        for (const [k, v] of Object.entries(base)) if (!(k in nested)) nested[k] = v;
+        merged[key] = nested;
+      }
+    }
+    if (JSON.stringify(merged) === JSON.stringify(current)) {
+      if (!this.outcome.written.has(rel)) this.outcome.preserved.add(rel);
+      return;
+    }
+    await this.fs.writeJson(file, merged);
+    if (!this.outcome.written.has(rel)) this.outcome.merged.add(rel);
+  }
+
+  /**
+   * Write a README, or — when one already exists — append the Evolith section
+   * once, marked with {@link EVOLITH_README_MARKER}. The original text is kept
+   * verbatim above it. Before this, `init` replaced the repository's README.
+   */
+  private async writeOrMergeReadme(projectDir: string, file: string, full: string, section: string): Promise<void> {
+    const rel = this.relativeTo(projectDir, file);
+    if (!(await this.fs.exists(file))) {
+      await this.fs.writeFile(file, full);
+      this.outcome.written.add(rel);
+      return;
+    }
+    const current = await this.fs.readFile(file);
+    if (current.includes(EVOLITH_README_MARKER)) {
+      this.outcome.preserved.add(rel);
+      return;
+    }
+    const separator = current.endsWith('\n') ? '\n' : '\n\n';
+    await this.fs.writeFile(file, `${current}${separator}${section}`);
+    this.outcome.merged.add(rel);
   }
 
   async scaffoldEvolithYaml(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -37,7 +174,7 @@ export class ProjectScaffolderService {
         observability: input.observability,
       },
     };
-    await this.fs.writeJson(`${projectDir}/evolith.yaml`, config);
+    await this.writeJsonIfAbsent(projectDir, `${projectDir}/evolith.yaml`, config);
   }
 
   async scaffoldReadme(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -93,8 +230,53 @@ evolith sdlc status
 \`\`\`
 `;
 
-    await this.fs.writeFile(`${projectDir}/README.md`, readmeEn);
-    await this.fs.writeFile(`${projectDir}/README.es.md`, readmeEs);
+    const sectionEn = `${EVOLITH_README_MARKER}
+## Evolith governance
+
+This repository is an Evolith satellite: \`evolith.yaml\` pins its Core and
+lifecycle phase, and the standard directory taxonomy (\`docs/\`, \`product/\`,
+\`reference/\`, …) holds the documents the framework reads. Each of those
+directories has a README describing what belongs there.
+
+\`\`\`bash
+evolith validate
+evolith sdlc status
+\`\`\`
+`;
+    const sectionEs = `${EVOLITH_README_MARKER}
+## Gobernanza Evolith
+
+Este repositorio es un satélite Evolith: \`evolith.yaml\` fija su Core y su fase
+del ciclo de vida, y la taxonomía estándar de directorios (\`docs/\`,
+\`product/\`, \`reference/\`, …) contiene los documentos que lee el framework.
+Cada uno de esos directorios tiene un README que explica qué va ahí.
+
+\`\`\`bash
+evolith validate
+evolith sdlc status
+\`\`\`
+`;
+
+    await this.writeOrMergeReadme(projectDir, `${projectDir}/README.md`, `${readmeEn}\n${EVOLITH_README_MARKER}\n`, sectionEn);
+    await this.writeOrMergeReadme(projectDir, `${projectDir}/README.es.md`, `${readmeEs}\n${EVOLITH_README_MARKER}\n`, sectionEs);
+  }
+
+  /**
+   * Create the standard satellite taxonomy ({@link SATELLITE_TAXONOMY}): every
+   * directory the Core reads documents from, each with a bilingual README. An
+   * existing directory or README is kept as it is, so re-running is a no-op.
+   */
+  async scaffoldTaxonomy(projectDir: string): Promise<void> {
+    for (const entry of SATELLITE_TAXONOMY) {
+      const dir = `${projectDir}/${entry.path}`;
+      await this.fs.ensureDir(dir);
+      const { en, es } = renderTaxonomyReadmes(entry);
+      await this.writeFileIfAbsent(projectDir, `${dir}/README.md`, en);
+      await this.writeFileIfAbsent(projectDir, `${dir}/README.es.md`, es);
+    }
+    for (const doc of SATELLITE_ROOT_DOCUMENTS) {
+      await this.writeFileIfAbsent(projectDir, `${projectDir}/${doc.path}`, doc.content);
+    }
   }
 
   async scaffoldByRuntime(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -117,7 +299,7 @@ evolith sdlc status
 
   private async scaffoldGeneric(input: InitProjectInput, projectDir: string): Promise<void> {
     await this.fs.ensureDir(`${projectDir}/src`);
-    await this.fs.writeFile(`${projectDir}/src/.gitkeep`, '');
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/src/.gitkeep`, '');
     const setupMd = `# ${input.name} — Setup
 
 Runtime \`${input.runtime}\` does not have a full Evolith scaffold template yet.
@@ -135,7 +317,7 @@ evolith validate
 evolith sdlc gate-status
 \`\`\`
 `;
-    await this.fs.writeFile(`${projectDir}/SETUP.md`, setupMd);
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/SETUP.md`, setupMd);
   }
 
   private async scaffoldNodeJs(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -157,11 +339,18 @@ evolith sdlc gate-status
         : { jest: '^29.0.0', eslint: '^8.0.0' },
     };
 
-    await this.fs.writeJson(`${projectDir}/package.json`, packageJson);
+    // An existing package.json is the tenant's: it keeps every field, and only
+    // gains the `validate` script if it has none. A fresh one gets the template.
+    const packageJsonPath = `${projectDir}/package.json`;
+    if (await this.fs.exists(packageJsonPath)) {
+      await this.mergeJson(projectDir, packageJsonPath, { scripts: { validate: 'evolith validate' } }, ['scripts']);
+    } else {
+      await this.mergeJson(projectDir, packageJsonPath, packageJson);
+    }
     await this.fs.ensureDir(`${projectDir}/src`);
 
     if (isTs) {
-      await this.fs.writeJson(`${projectDir}/tsconfig.json`, {
+      await this.writeJsonIfAbsent(projectDir, `${projectDir}/tsconfig.json`, {
         compilerOptions: {
           target: 'ES2020',
           module: 'commonjs',
@@ -190,19 +379,19 @@ evolith sdlc gate-status
     // validated and built (`${cwd}/${name}`), not from a second read of
     // `input.name`: same string, but CodeQL only sees the sanitizer on the
     // variable, and this property read kept js/path-injection open on the sink.
-    await this.fs.writeFile(`${projectDir}/${path.basename(projectDir)}.csproj`, csproj);
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/${path.basename(projectDir)}.csproj`, csproj);
     await this.fs.ensureDir(`${projectDir}/src`);
   }
 
   private async scaffoldPython(input: InitProjectInput, projectDir: string): Promise<void> {
-    await this.fs.writeFile(`${projectDir}/requirements.txt`, `# ${input.name}\npytest>=8.0.0\nblack>=24.0.0\nruff>=0.2.0\n`);
-    await this.fs.writeJson(`${projectDir}/pyproject.toml`, {
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/requirements.txt`, `# ${input.name}\npytest>=8.0.0\nblack>=24.0.0\nruff>=0.2.0\n`);
+    await this.writeJsonIfAbsent(projectDir, `${projectDir}/pyproject.toml`, {
       project: { name: input.name, version: '0.1.0', requiresPython: '>=3.11' },
       tool: { black: { lineLength: 100 }, ruff: { lineLength: 100 } },
     });
     await this.fs.ensureDir(`${projectDir}/src`);
-    await this.fs.writeFile(`${projectDir}/src/__init__.py`, '');
-    await this.fs.writeFile(`${projectDir}/src/main.py`, `def main():\n    print("${input.name} initialized")\n\nif __name__ == "__main__":\n    main()\n`);
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/src/__init__.py`, '');
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/src/main.py`, `def main():\n    print("${input.name} initialized")\n\nif __name__ == "__main__":\n    main()\n`);
   }
 
   /**
@@ -245,24 +434,23 @@ evolith sdlc gate-status
   },
 };
 `;
-    await this.fs.writeFile(`${projectDir}/commitlint.config.mjs`, config);
+    // An existing commitlint config is the tenant's decision and is kept.
+    await this.writeFileIfAbsent(projectDir, `${projectDir}/commitlint.config.mjs`, config);
     artifacts.push('commitlint.config.mjs');
 
+    // The commitlint packages are what GIT-08 checks is installable, so they
+    // are added to an existing package.json — every other field is kept.
     const packageJsonPath = `${projectDir}/package.json`;
-    const packageJson = await this.fs.exists(packageJsonPath)
-      ? await this.fs.readJson<Record<string, unknown>>(packageJsonPath)
-      : { name: input.name, version: '0.1.0', private: true };
-
-    packageJson.devDependencies = {
-      ...(packageJson.devDependencies as Record<string, string> | undefined),
-      ...COMMITLINT_DEPENDENCIES,
-    };
-    await this.fs.writeJson(packageJsonPath, packageJson);
+    const commitlintDefaults = (await this.fs.exists(packageJsonPath))
+      ? { devDependencies: { ...COMMITLINT_DEPENDENCIES } }
+      : { name: input.name, version: '0.1.0', private: true, devDependencies: { ...COMMITLINT_DEPENDENCIES } };
+    await this.mergeJson(projectDir, packageJsonPath, commitlintDefaults, ['devDependencies']);
     artifacts.push('package.json');
 
     if (input.features.includes('hooks')) {
       await this.fs.ensureDir(`${projectDir}/.husky`);
-      await this.fs.writeFile(
+      await this.writeFileIfAbsent(
+        projectDir,
         `${projectDir}/.husky/commit-msg`,
         '#!/bin/sh\n'
         + '# GIT-08 — reject non-conforming commit messages. `--no-install` makes a\n'

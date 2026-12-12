@@ -15,16 +15,41 @@ Requires Node 20.
 
 ## 2. Initialize a satellite
 
-A *satellite* is any repository governed by an Evolith Core. Initializing writes an
-`evolith.yaml` into the current directory and nothing else.
+A *satellite* is any repository governed by an Evolith Core. Initializing writes
+`evolith.yaml`, the runtime and commit-convention files, and the **standard satellite
+taxonomy**: the directories the Core reads documents from, each with a bilingual
+`README.md`/`README.es.md` stating what belongs there.
 
 ```bash
 evolith init --name my-sat --yes
 ```
 
+| Path | What goes there | Read by |
+|---|---|---|
+| `docs/` | `prd.md`, `discovery-canvas.md`, `technical-feasibility.md`, `ballpark-estimation.md`, `definition-of-done.md` | TAX-06, gates F1/F3 |
+| `docs/architecture/` | `reference-blueprint.md`, `bounded-context-map.md`, `simplicity-checklist-phase-01.md`, `adr-matrix.json` | gate F2 |
+| `docs/quality/` | `test-summary-report.md` | gate F4 |
+| `docs/releases/` | `release-notes.md`, `rollback-procedure.md`, `on-call-handoff.md` | gate F5 |
+| `tests/` | integration, e2e and contract suites | TAX-06 |
+| `reference/architecture/adrs/` | local ADRs written by `evolith adr create` | `evolith adr` (CLI and MCP) |
+| `contracts/` | OpenAPI, AsyncAPI, Protobuf | QT-08, drift |
+| `.evolith/` | machine-written state and evidence (`moscow/`, `*-evidence.json`) | moscow, sdlc, gates |
+| `DECISIONS.md` (+ `.es.md`) | log of the satellite's local decisions | INH-04, INH-06 |
+
+`init` never fabricates gate evidence: `.github/workflows/`, `coverage/`, `observability/` and
+`docs/documentation-delta/` are left for you to create, because their mere existence is what
+gates F3 and F5 check.
+
+**Safe on an existing repository.** `init` never overwrites a file. An existing `README.md`
+keeps its text and gains one marked *Evolith governance* section; an existing `package.json`
+keeps every field and only gains the `validate` script and the commitlint devDependencies
+GIT-08 needs; everything else that already exists is left untouched and listed in the
+warnings. Running `init` twice changes nothing.
+
 `--yes` runs without prompts, which is also implied by a non-TTY stdin or `--format json`.
-To scaffold into a new directory instead, pass it positionally: `evolith init my-sat --yes`.
-`--dry-run` writes nothing.
+The interactive wizard scaffolds the same taxonomy. To scaffold into a new directory instead,
+pass it positionally: `evolith init my-sat --yes`. `--dry-run` writes nothing, and its report
+already lists which existing files would be merged or kept.
 
 ## 3. Validate
 
