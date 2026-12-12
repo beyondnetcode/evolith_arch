@@ -10399,3 +10399,38 @@ Los dos se arreglaron de forma estructural y no como correcciones: el rethrow no
   - [x] Enlaces absolutos — 0 `../` en el sitio construido. **CUMPLIDO** — `writeSite` falla ante cualquier `../` en un fichero html/js/json/css; una construcción a un directorio temporal sobre este árbol: 14 ficheros, 0 ocurrencias.
   - [x] **FALSABILIDAD:** la construcción rechaza lo que el modelo viejo toleraba. **CUMPLIDO** — `node --test .harness/scripts/pages/build-pages.test.mjs` 8/8: un extremo de arista desconocido, una ruta de doc muerta y un capítulo a medio traducir se rechazan; una narración por encima de su presupuesto de palabras se rechaza; un placeholder desconocido se reporta, nunca se imprime; la partición de puertos que imprimen las métricas es la que impone el guard 45.
 - **Estado:** `COMPLETADO`
+
+#### GT-718
+
+**Título:** Cuando vence la ventana de evidencia de madurez, el check `documentation` no se puede re-observar: la ejecución que lo renovaría es la que su caducidad pone en rojo
+
+- **Propósito:** Devolver `documentation` a una observación verde real, y dejar escrito que esta pieza de evidencia no puede renovarse sola una vez vencida.
+- **Evidencia, medida el 2026-12-12 contra el fichero de evidencia y el historial de Actions:**
+
+  | hecho | valor |
+  |---|---|
+  | regla | `validateRuntimeEvidence` en `09-reconcile-maturity.mjs` rechaza un check cuyo `observedAt` tiene más de 30 días, y acepta `BLOCKED` solo sobre un gap activo en el tablero |
+  | los cuatro checks se observaron | 2026-09-19 |
+  | primer día caducado | 2026-10-20 — la fecha que les nombra el informe `--freshness` de GT-711 |
+  | última ejecución verde de Documentation Validation | ninguna desde el 2026-10-01 |
+  | ejecución roja observada | [ejecución 49029709865](https://github.com/beyondnetcode/evolith_arch/actions/runs/49029709865), push de `3ece03a9` a `develop` (promocionado por #818): `Validate documentation` falla en `Reconcile maturity evidence` con `cli-baseline`, `coverage`, `documentation` y `release`, todos `stale or future-dated` |
+  | `cli-baseline`, `coverage` re-observados desde | [ejecución 49023801916](https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801916), CLI CI Pipeline, `success`, sobre `9a650719` |
+  | `release` re-observado desde | [ejecución 49023801893](https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801893), CLI Release Pipeline, `success`, sobre `9a650719` |
+  | `documentation` re-observado desde | nada puede: ver abajo |
+
+- **La evidencia es autorreferente.** `cli-baseline`, `coverage` y `release` salen de workflows que no leen el fichero de evidencia, así que existe una ejecución verde suya sea cual sea su antigüedad. `documentation` sale de Documentation Validation, cuyo job requerido ejecuta el reconciliador que rechaza una entrada `documentation` caducada. Tras el vencimiento ese workflow no puede ponerse en verde, así que la ejecución verde que la entrada necesita no puede existir. GT-711 anuncia el vencimiento con una semana de antelación; adelanta el día en que se sabe, no el bucle.
+- **El puente aplicado el 2026-12-12:** `documentation` queda `BLOCKED` con `gap: GT-718`, `observedAt` 2026-12-12 y la ejecución roja de arriba como `source`, una observación honesta de lo que el check muestra hoy. El reconciliador lo acepta solo mientras esta fila esté `PENDIENTE`, `EN-PROGRESO` o `DIFERIDO`, así que el puente no puede sobrevivir al gap.
+- **Casos de uso:**
+  - La ventana vence y todo PR sale en rojo en `Validate documentation`; tres checks se re-toman desde ejecuciones verdes y el cuarto no tiene desde dónde re-tomarse.
+  - La primera ejecución verde de Documentation Validation tras el puente es la observación que devuelve `documentation` a `PASS`.
+- **Impacto:** Desde el 2026-10-20 el check requerido de documentación estuvo en rojo en todo cambio, y ninguna re-observación por sí sola podía ponerlo en verde.
+- **Resultado esperado:** `documentation` de nuevo en `PASS` desde una ejecución verde real de Documentation Validation, con este gap cerrado.
+- **Ficheros afectados:** `reference/core/control-center/maturity-reports/maturity-evidence.json`, `reference/core/control-center/maturity-reports/maturity-reconciliation.json`
+- **Componente:** `Infra` · **Criticidad:** P1 · **Complejidad:** S
+- **Principal:** `XS` · **Interés:** `HIGH` · **Base:** `estimate`
+- **Procedencia:** Registrado el 2026-12-12 al re-observar los cuatro checks de runtime para despejar `Validate documentation`: tres tenían ejecuciones verdes de las que salir y `documentation` ninguna, porque el único workflow que lo observa era el que fallaba por él.
+- **Criterios de aceptación:**
+  - [ ] `documentation` se re-observa como `PASS` con la primera ejecución verde de Documentation Validation como `source`, y se elimina su campo `gap`.
+  - [ ] Esta fila pasa a `COMPLETADO` en los dos idiomas con registro de cierre, en el mismo cambio que re-observa `documentation`.
+- **Dependencias:** GT-711 (el informe de frescura, COMPLETADO).
+- **Estado:** `PENDIENTE`
