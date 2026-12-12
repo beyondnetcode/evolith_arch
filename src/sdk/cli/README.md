@@ -246,7 +246,7 @@ Behavioural contract worth relying on:
 - `--dry-run` writes nothing — relevant now that the default target is your own cwd.
 
 After `init` completes, the CLI prints the absolute target directory and numbered next
-steps (`evolith validate`, `evolith agents install`, `evolith sdlc handoff`), prefixed
+steps (`evolith validate`, `evolith agents --install kratos`, `evolith sdlc handoff`), prefixed
 with a `cd` only when the target is not the current directory.
 
 ---
@@ -481,7 +481,20 @@ Options:
   -d, --dry-run          Preview without making changes
 ```
 
-**Available agent templates:**
+**Kratos — the built-in Evolith expert (always offered).** Kratos knows the Core, the CLI,
+the MCP server, the rulesets, the SDLC phase gates, ADRs and the satellite taxonomy. It is
+listed first and marked *recommended* in the interactive install, `agents --list` (and the MCP
+tool `evolith-agent-list`, under `suggested`) offers it for as long as it is not installed, and
+`evolith agents --install kratos` installs it without prompts. Besides its ruleset (the enterprise
+principles plus `KRA-01..05`: answer from the Core, discover before answering, never weaken
+governance, skipped is not passed, bilingual output) it writes
+`rulesets/agents/kratos/AGENT.md`, the instructions to load in your AI assistant.
+
+```bash
+evolith agents --install kratos
+```
+
+**Available agent templates (custom agents):**
 
 | Template | Description |
 |---|---|

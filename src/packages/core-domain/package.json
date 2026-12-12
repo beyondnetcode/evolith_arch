@@ -1,6 +1,6 @@
 {
   "name": "@beyondnet/evolith-core-domain",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Shared Domain and Application logic for Evolith Core",
   "keywords": [
     "evolith",
@@ -107,7 +107,7 @@
     "ajv-formats": "3.0.1",
     "typescript": "6.0.3",
     "yaml": "2.9.1",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.2.1"
@@ -116,9 +116,9 @@
     "@types/fs-extra": "11.0.4",
     "@types/jest": "30.0.0",
     "@types/node": "26.6.1",
-    "@typescript-eslint/parser": "^8.64.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "*",
-    "eslint-plugin-boundaries": "^7.2.0",
+    "eslint-plugin-boundaries": "^7.4.5",
     "typescript": "6.0.3"
   },
   "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",

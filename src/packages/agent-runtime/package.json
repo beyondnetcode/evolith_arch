@@ -43,15 +43,15 @@
     "example:discovery-gate": "node examples/validate-discovery-gate.mjs"
   },
   "dependencies": {
-    "@beyondnet/evolith-core-domain": "^1.4.0",
+    "@beyondnet/evolith-core-domain": "1.4.1",
     "pg": "8.16.3",
     "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
     "@types/node": "26.6.1",
-    "jest": "30.4.2",
-    "ts-jest": "29.4.12",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15",
     "typescript": "6.0.3"
   },
   "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",

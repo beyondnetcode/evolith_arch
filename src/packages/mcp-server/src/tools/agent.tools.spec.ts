@@ -80,4 +80,24 @@ describe('agent tools', () => {
     const content = await fs.readJson(path.join(dir, 'rulesets', 'agents', 'ent', 'agent.rules.json'));
     expect((content as { principles: unknown[] }).principles).toHaveLength(3);
   });
+  it('always suggests Kratos while it is not installed, and installs it as the Core defines it', async () => {
+    const empty = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: Array<{ name: string; recommended: boolean }> };
+    expect(empty.suggested).toEqual([expect.objectContaining({ name: 'kratos', recommended: true })]);
+
+    const install = (await byName(tools, 'evolith-agent-install').execute({ name: 'kratos', dir })) as {
+      builtin: boolean;
+      template: string;
+      instructionsPath: string;
+    };
+    expect(install.builtin).toBe(true);
+    expect(install.template).toBe('kratos');
+    expect(await fsExtra.readFile(install.instructionsPath, 'utf8')).toContain('KRA-01');
+
+    const validate = (await byName(tools, 'evolith-agent-validate').execute({ name: 'kratos', dir })) as { valid: boolean };
+    expect(validate.valid).toBe(true);
+
+    const after = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: unknown[]; count: number };
+    expect(after.count).toBe(1);
+    expect(after.suggested).toEqual([]);
+  });
 });

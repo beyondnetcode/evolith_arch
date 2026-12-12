@@ -69,7 +69,6 @@ export class InitCommand extends BaseEvolithCommand {
     options?: InitCommandOptions,
   ): Promise<void> {
     const json = (options?.format as string | undefined) === 'json';
-    const startedAt = Date.now();
     const meta = {
       command: 'evolith init',
       executedAt: new Date().toISOString(),
@@ -131,7 +130,7 @@ export class InitCommand extends BaseEvolithCommand {
     const dryRun = Boolean(options?.dryRun);
     const cwd = process.cwd();
     const fs = new TargetDirectoryFileSystem(
-      dryRun ? new DryRunFileSystem() : this.fileSystem,
+      dryRun ? new DryRunFileSystem(this.fileSystem) : this.fileSystem,
       `${cwd}/${input.name}`,
       target.targetDir,
     );
@@ -236,7 +235,7 @@ export class InitCommand extends BaseEvolithCommand {
 
   private buildNextSteps(target: InitTarget): string[] {
     const steps = target.inPlace ? [] : [`cd ${relative(process.cwd(), target.targetDir) || target.targetDir}`];
-    return [...steps, 'evolith validate', 'evolith agents install', 'evolith sdlc handoff --from phase-0 --to phase-1'];
+    return [...steps, 'evolith validate', 'evolith agents --install kratos', 'evolith sdlc handoff --from phase-0 --to phase-1'];
   }
 
   /**

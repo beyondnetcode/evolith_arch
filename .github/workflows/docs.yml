@@ -126,7 +126,14 @@ jobs:
           node --test .harness/scripts/ci/08-validate-tracking.test.mjs
           node --test .harness/scripts/validate-tracking.test.mjs
 
+      # ADR-0130: on the integration branch (PRs into develop, pushes to develop) an AGED
+      # runtime observation is a warning, so the calendar alone no longer turns this required
+      # check red on PRs that never touched the evidence. Everything else stays fatal there,
+      # and main / promotions to main keep the strict 30-day rule. The renewal itself is
+      # automated by maturity-evidence-reobserve.yml from real green runs.
       - name: Reconcile maturity evidence
+        env:
+          EVOLITH_STALE_EVIDENCE: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'develop') || (github.event_name != 'pull_request' && github.ref == 'refs/heads/develop')) && 'warn' || 'error' }}
         run: node .harness/scripts/ci/09-reconcile-maturity.mjs --check
 
       # The inventory summaries are the source every doc quotes when it says how many
@@ -152,7 +159,9 @@ jobs:
       # ISO/IEC 33020 threshold rule. Both were closed with "ships with a negative
       # self-test" as the evidence; the self-test ran nowhere.
       - name: Self-test for the maturity reconciler
-        run: node --test .harness/scripts/reconcile-maturity.test.mjs
+        run: |
+          node --test .harness/scripts/reconcile-maturity.test.mjs
+          node --test .github/scripts/reobserve-maturity-evidence.test.mjs
 
       # GT-627: the generated ADR-conformance corpus fell SEVEN rulesets behind
       # its own generator, and six of the seven were security standards

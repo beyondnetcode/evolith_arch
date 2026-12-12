@@ -27,6 +27,7 @@ export class InitializeProjectUseCase {
     const warnings: string[] = [];
     const errors: string[] = [];
     const artifacts: string[] = [];
+    this.projectScaffolder.beginRun();
 
     try {
       const name = input.name;
@@ -77,21 +78,17 @@ export class InitializeProjectUseCase {
       await this.fs.ensureDir(projectDir);
 
       await this.projectScaffolder.scaffoldEvolithYaml(safeInput, projectDir);
-      artifacts.push(`${name}/evolith.yaml`);
-
       await this.projectScaffolder.scaffoldReadme(safeInput, projectDir);
-      artifacts.push(`${name}/README.md`, `${name}/README.es.md`);
-
       await this.projectScaffolder.scaffoldByRuntime(safeInput, projectDir);
-      artifacts.push(`${name}/package.json`);
 
       // GIT-08 — after the runtime scaffold, so the commitlint devDependencies
       // merge into the package.json that scaffold just wrote rather than racing it.
-      const commitArtifacts = await this.projectScaffolder.scaffoldCommitConventions(safeInput, projectDir);
-      for (const artifact of commitArtifacts) {
-        const qualified = `${name}/${artifact}`;
-        if (!artifacts.includes(qualified)) artifacts.push(qualified);
-      }
+      await this.projectScaffolder.scaffoldCommitConventions(safeInput, projectDir);
+
+      // The standard satellite taxonomy: the directories validate, the phase
+      // gates, sdlc, adr and the agents look in. Each gets a bilingual README
+      // saying what belongs there; nothing that already exists is touched.
+      await this.projectScaffolder.scaffoldTaxonomy(projectDir);
       if (!input.features.includes('hooks')) {
         warnings.push(
           'Conventional Commits are configured (commitlint.config.mjs) but nothing runs them: '
@@ -102,20 +99,31 @@ export class InitializeProjectUseCase {
 
       if (input.features.includes('adr')) {
         await this.fs.ensureDir(`${projectDir}/reference/architecture/adrs`);
-        await this.fs.writeJson(`${projectDir}/reference/architecture/adrs/adr-matrix.json`, { adrs: [] });
-        artifacts.push(`${name}/reference/architecture/adrs/adr-matrix.json`);
+        await this.projectScaffolder.writeJsonIfAbsent(projectDir, `${projectDir}/reference/architecture/adrs/adr-matrix.json`, { adrs: [] });
       }
 
       if (input.features.includes('hooks')) {
         await this.fs.ensureDir(`${projectDir}/.husky`);
-        await this.fs.writeFile(`${projectDir}/.husky/pre-commit`, '#!/bin/sh\nevolution validate --pre-commit\n');
-        artifacts.push(`${name}/.husky/pre-commit`);
+        await this.projectScaffolder.writeFileIfAbsent(projectDir, `${projectDir}/.husky/pre-commit`, '#!/bin/sh\nevolith validate --pre-commit\n');
       }
 
       if (input.features.includes('acl')) {
         await this.fs.ensureDir(`${projectDir}/rulesets/acl`);
-        await this.fs.writeJson(`${projectDir}/rulesets/acl/anti-corruption-layer.rules.json`, { version: '1.0.0', principles: [] });
-        artifacts.push(`${name}/rulesets/acl/anti-corruption-layer.rules.json`);
+        await this.projectScaffolder.writeJsonIfAbsent(projectDir, `${projectDir}/rulesets/acl/anti-corruption-layer.rules.json`, { version: '1.0.0', principles: [] });
+      }
+
+      // Only what this run CREATED is an artifact (and fingerprinted below):
+      // a preserved or merged file is the tenant's, and recording it as
+      // pristine scaffold output would let `evolith upgrade` overwrite it.
+      const outcome = this.projectScaffolder.getOutcome();
+      for (const rel of outcome.written) artifacts.push(`${name}/${rel}`);
+      const merged = outcome.merged;
+      const preserved = outcome.preserved;
+      if (preserved.length > 0) {
+        warnings.push(`Kept ${preserved.length} existing file(s) untouched: ${preserved.join(', ')}`);
+      }
+      if (merged.length > 0) {
+        warnings.push(`Merged the Evolith additions into existing file(s), keeping their content: ${merged.join(', ')}`);
       }
 
       const platformCheck = await this.projectScaffolder.checkRuntimePlatform(input.runtime);
@@ -130,7 +138,7 @@ export class InitializeProjectUseCase {
       await this.recordScaffoldManifest(name, projectDir, artifacts);
       artifacts.push(`${name}/${SCAFFOLD_MANIFEST_RELATIVE_PATH}`);
 
-      return { success: true, artifacts, warnings, errors };
+      return { success: true, artifacts, merged, preserved, warnings, errors };
     } catch (error: unknown) {
       const err = error as { message?: string };
       errors.push(err.message || 'Unknown error');
@@ -151,7 +159,15 @@ export class InitializeProjectUseCase {
       if (!await this.fs.exists(absolutePath)) continue;
       files.push({ relativePath, content: await this.fs.readFile(absolutePath) });
     }
-    const config = await this.fs.readJson<{ coreRef?: { version?: string } }>(`${projectDir}/evolith.yaml`);
-    await recordScaffoldedFiles(this.fs, projectDir, config.coreRef?.version ?? 'unknown', files);
+    // A preserved evolith.yaml may be real YAML rather than the JSON this
+    // scaffold writes: an unreadable version is recorded as unknown, not fatal.
+    let coreVersion = 'unknown';
+    try {
+      const config = await this.fs.readJson<{ coreRef?: { version?: string } }>(`${projectDir}/evolith.yaml`);
+      coreVersion = config?.coreRef?.version ?? 'unknown';
+    } catch {
+      /* keep 'unknown' */
+    }
+    await recordScaffoldedFiles(this.fs, projectDir, coreVersion, files);
   }
 }

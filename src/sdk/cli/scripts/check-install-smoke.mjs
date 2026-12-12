@@ -183,6 +183,19 @@ const REQUIRED_RUNTIME_ASSETS = {
       minBytes: 50_000,
       why: 'the compiled Rego bundle. Without it `validate --engine opa` fails closed on every rule.',
     },
+    // GT-714 — the gate definitions and the artifact registry the gate validator
+    // composes. 1.3.2 shipped neither gate file, and `gate evaluate` / `phase
+    // advance` exited 1 with ENOENT from every fresh install.
+    ...[1, 2, 3, 4, 5].map((n) => ({
+      path: `reference/governance/sdlc/gates/gate-f${n}.json`,
+      minBytes: 200,
+      why: `SDLC gate F${n}. Without it \`gate evaluate\` and \`phase advance\` need a Core checkout on disk.`,
+    })),
+    {
+      path: 'rulesets/sdlc/artifact-registry.json',
+      minBytes: 200,
+      why: 'the artifact registry the gates name their required evidence from.',
+    },
   ],
 };
 
@@ -316,6 +329,44 @@ function verifyTree(treeDir, packageName, boot, declaredSiblingDeps = null) {
     ]);
   }
   console.log(`✓ the installed binary answers --version: ${printed} (matches manifest ${expected})`);
+
+  if (packageName === '@beyondnet/evolith-cli') verifyGateFromEmptyDir(bin, treeDir);
+}
+
+/**
+ * GT-714 — the phase gate runs from the installed package alone.
+ *
+ * `gate evaluate --phase discovery` in an empty directory, no `--core`, no
+ * `EVOLITH_CORE_PATH`: the only Core it can find is the one in the tarball. The
+ * answer must be the real verdict — exit 2 (blocked) with the six missing
+ * Discovery artifacts as `PG-1-EVIDENCE-*` rows — not exit 1 with ENOENT, which
+ * is what 1.3.2 printed for every fresh project.
+ */
+function verifyGateFromEmptyDir(bin, treeDir) {
+  const empty = join(treeDir, 'empty-satellite');
+  mkdirSync(empty, { recursive: true });
+  // `run` layers opts.env over process.env, so blank the override rather than delete it.
+  const res = run(process.execPath, [bin, 'gate', 'evaluate', '--phase', 'discovery', '--format', 'json'], {
+    cwd: empty,
+    env: { EVOLITH_CORE_PATH: '' },
+    timeout: 60_000,
+  });
+  const out = String(res.stdout || '');
+  let rows = [];
+  try {
+    const envelope = JSON.parse(out.slice(out.indexOf('{')));
+    rows = (envelope?.data?.violations ?? []).filter((v) => String(v.ruleId).startsWith('PG-1-EVIDENCE-'));
+  } catch {
+    // fall through to the failure below, which prints what came back
+  }
+  if (res.status !== 2 || rows.length !== 6) {
+    fail([
+      `\`gate evaluate --phase discovery\` from an empty directory exited ${res.status} with ${rows.length} PG-1-EVIDENCE row(s); expected exit 2 with 6.`,
+      ...String(res.stderr || out).split('\n').slice(0, 8).map((l) => `    ${l}`),
+      'The published CLI must evaluate the phase gate without a Core checkout next to the project (GT-714).',
+    ]);
+  }
+  console.log('✓ `gate evaluate --phase discovery` runs from the tarball alone: exit 2, 6 PG-1-EVIDENCE rows.');
 }
 
 function main(argv) {

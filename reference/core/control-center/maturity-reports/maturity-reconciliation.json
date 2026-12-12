@@ -1,53 +1,54 @@
 {
   "schemaVersion": "1.0.0",
   "scope": "evolith-core",
-  "asOf": "2026-09-21",
+  "asOf": "2026-12-12",
   "gaps": {
-    "total": 715,
-    "done": 688,
+    "total": 716,
+    "done": 689,
     "pending": 3,
     "inProgress": 3,
     "deferred": 21
   },
   "evidence": {
-    "closureRecords": 670,
+    "closureRecords": 671,
     "cliPackage": "@beyondnet/evolith-cli@1.4.0",
-    "adrCount": 144,
-    "rulesetCount": 184,
+    "adrCount": 145,
+    "rulesetCount": 185,
     "schemaCount": 50
   },
   "readiness": [
     {
       "id": "cli-baseline",
       "status": "PASS",
-      "observedAt": "2026-09-19",
-      "commit": "4d655745",
-      "source": "https://github.com/beyondnetcode/evolith_arch32/actions/runs/34998373252",
-      "summary": "Re-observed 2026-09-19 against the head of develop (4d655745, pushed 2026-09-15) and GREEN. Run 34998373252 shows all THIRTEEN jobs of the CLI CI pipeline succeeding, CI Gate included: Lint and Type Check, Package Integrity, Unit Tests, E2E Tests, Architecture Validation, Evolith Core Validation, Security Audit, Secret Detection (gitleaks), Trivy Container Scan, CodeQL SAST, DAST OWASP ZAP, Winston Agentic Review and CI Gate. WHY THIS RE-OBSERVATION HAPPENED, stated plainly: the previous four entries were taken on 2026-08-18 and crossed the 30-day window on 2026-09-17, so `09-reconcile-maturity.mjs` turned `Validate documentation` red on a README-only PR (#724) whose content had nothing to do with it. Same pattern as the 2026-08-18 re-observation: the window is the point, evidence that ages out is re-taken, not extended."
+      "observedAt": "2026-12-12",
+      "commit": "9a650719",
+      "source": "https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801916",
+      "summary": "Re-observed 2026-12-12 on 9a650719 (head of PR #813, pull_request run) and GREEN. Run 49023801916 shows all THIRTEEN jobs of the CLI CI pipeline succeeding, CI Gate included: Lint and Type Check, Package Integrity, Unit Tests, E2E Tests, Architecture Validation, Evolith Core Validation, Security Audit, Secret Detection (gitleaks), Trivy Container Scan, CodeQL SAST, DAST OWASP ZAP, Winston Agentic Review and CI Gate. WHY THIS RE-OBSERVATION HAPPENED: the four entries of 2026-09-19 crossed the 30-day window on 2026-10-20. Since then `Validate documentation` (a required check on develop with enforce_admins on) has been red on every PR, and no green run existed anywhere to re-take them from. This entry is re-taken on the head of PR #813 (9a650719, the dependency wave that clears the high/critical advisories) because develop and main cannot go green on Security Audit without it. The window is the point: the evidence is re-taken, not extended."
     },
     {
       "id": "coverage",
       "status": "PASS",
-      "observedAt": "2026-09-19",
-      "commit": "4d655745",
-      "source": "https://github.com/beyondnetcode/evolith_arch32/actions/runs/34998373252",
-      "summary": "Re-observed 2026-09-19 against the head of develop (4d655745, pushed 2026-09-15) and GREEN. The Unit Tests job of run 34998373252 succeeds with 107 suites and 1492 tests, 0 failures, and the blocking coverage gate clears: Branches 75.73% (2382/3145) against the unchanged 75% global threshold. Since the previous observation (106 suites / 1486 tests, 2376/3139 branches) the corpus grew by one suite, six tests and six branches, and the margin over the threshold moved from 75.69% to 75.73%: held while the corpus grows, not by shrinking what is measured."
+      "observedAt": "2026-12-12",
+      "commit": "9a650719",
+      "source": "https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801916",
+      "summary": "Re-observed 2026-12-12 on 9a650719 (head of PR #813) and GREEN. The Unit Tests job of run 49023801916 succeeds with 109 suites and 1502 tests, 0 failures. The blocking coverage gate clears: Branches 76.06% (2399/3154) against the unchanged 75% global threshold. Since the previous observation (107 suites / 1492 tests, 2382/3145 branches, 75.73%) the corpus grew by two suites, ten tests and nine branches, and the margin went up rather than down."
     },
     {
       "id": "documentation",
-      "status": "PASS",
-      "observedAt": "2026-09-19",
-      "commit": "4d655745",
-      "source": "https://github.com/beyondnetcode/evolith_arch32/actions/runs/34998373244",
-      "summary": "Re-observed 2026-09-19 against the head of develop (4d655745, pushed 2026-09-15) and GREEN. Run 34998373244 of Documentation Validation has both of its jobs succeeding -- 'Validate documentation' and 'Validate semantic tracking (guard)' -- so the reconciler, the bilingual parity suite and the gap-board tracking guard all pass on the same tree. That run passed at 28 days of evidence age; the same check went red four days later on PR #724 purely by the calendar, which is the 0..30 day window working as designed. All four entries are re-taken together, as on 2026-08-18."
+      "status": "BLOCKED",
+      "observedAt": "2026-12-12",
+      "commit": "3ece03a9",
+      "source": "https://github.com/beyondnetcode/evolith_arch/actions/runs/49029709865",
+      "gap": "GT-718",
+      "summary": "Observed 2026-12-12 on 3ece03a9 (push to develop, the head promoted by #818) and RED. Run 49029709865 of Documentation Validation fails `Validate documentation` in `Reconcile maturity evidence` with all four entries of 2026-09-19 stale; `Validate semantic tracking (guard)` succeeds. WHY THIS IS BLOCKED AND NOT PASS: the entries crossed the 30-day window on 2026-10-20 and Documentation Validation has had no green run since 2026-10-01. cli-baseline, coverage and release were re-taken from real green runs on 9a650719. This one cannot be: it is observed from a green Documentation Validation run, and that workflow runs this reconciler, which rejects a stale documentation entry, so after expiry no green run can exist to re-take it from. It is recorded as what the check shows today, BLOCKED on GT-718, which the reconciler accepts only while that gap is active. HOW IT CLOSES: the first green Documentation Validation run is re-observed here as PASS with that run as its source, the gap field is removed and GT-718 moves to DONE in the same change. Not a date bump."
     },
     {
       "id": "release",
       "status": "PASS",
-      "observedAt": "2026-09-19",
-      "commit": "99b53259",
-      "source": "https://github.com/beyondnetcode/evolith_arch32/actions/runs/35435224976",
-      "summary": "Re-observed 2026-09-19 on the head of main (99b53259, push of 2026-09-19) and GREEN THROUGH THE BINARY JOBS AGAIN. Run 35435224976 of the Evolith SDK CLI Release Pipeline succeeds across release-gate, build-and-test, Evolith Core Validation, package-binaries on all three platforms, smoke-test on all three platforms and smoke-test-functional. This is the second consecutive observation in which the packaged binaries answer `--help` (the ERR_REQUIRE_ESM regression closed by GT-707 has not returned). publish-npm, upload-assets and failure-notification are `skipped` because this run is a push to main, not a `cli-v*` tag (PR #708 moved the CLI release trigger to `cli-v*` tags)."
+      "observedAt": "2026-12-12",
+      "commit": "9a650719",
+      "source": "https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801893",
+      "summary": "Re-observed 2026-12-12 on 9a650719 (head of PR #813, pull_request run) and GREEN THROUGH THE BINARY JOBS. Run 49023801893 of the Evolith SDK CLI Release Pipeline succeeds across release-gate, build-and-test, Evolith Core Validation, package-binaries on all three platforms, smoke-test on all three platforms and smoke-test-functional. publish-npm, upload-assets and failure-notification are `skipped` because this is a PR run, not a `cli-v*` tag. Not taken from main: the main run on 2d396da0 (49025885938) fails build-and-test, and #813 is the fix for that."
     }
   ],
   "externalProducts": [

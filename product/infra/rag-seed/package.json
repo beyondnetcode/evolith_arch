@@ -1,0 +1,8 @@
+{
+  "name": "evolith-rag-seed-runtime",
+  "private": true,
+  "description": "Runtime dependency of product/infra/rag-seed.Dockerfile, locked so the image installs with npm ci (OpenSSF Scorecard Pinned-Dependencies).",
+  "dependencies": {
+    "pg": "8.16.3"
+  }
+}

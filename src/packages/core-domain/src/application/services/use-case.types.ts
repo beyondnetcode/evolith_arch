@@ -24,7 +24,12 @@ export interface InitProjectInput {
 
 export interface InitProjectResult {
   success: boolean;
+  /** Files this run created (relative, prefixed with the project name). */
   artifacts: string[];
+  /** Existing files that received an additive change (README section, package.json keys). */
+  merged?: string[];
+  /** Existing files left untouched. */
+  preserved?: string[];
   warnings: string[];
   errors: string[];
 }

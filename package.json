@@ -25,18 +25,18 @@
     "@commitlint/cli": "21.2.2",
     "@commitlint/config-conventional": "20.5.3",
     "husky": "9.1.7",
-    "jest": "30.4.2",
+    "jest": "30.5.2",
     "pg": "8.16.3"
   },
   "overrides": {
-    "multer": "2.3.0",
-    "js-yaml": "4.3.2",
-    "brace-expansion": "5.0.9",
-    "protobufjs": "7.6.5",
+    "multer": "2.5.0",
+    "js-yaml": "4.3.3",
+    "brace-expansion": "5.1.4",
+    "protobufjs": "7.6.6",
     "micromatch": "4.0.8",
     "ajv": "8.20.0",
     "typescript": "6.0.3",
-    "fast-uri": "3.1.7",
+    "fast-uri": "3.1.9",
     "browserslist": "4.28.9",
     "eslint": {
       "ajv": "^6.12.6"
@@ -44,9 +44,9 @@
     "@eslint/eslintrc": {
       "ajv": "^6.12.6"
     },
-    "ip-address": "10.4.0",
-    "hono": "4.13.7",
-    "qs": "6.16.0",
+    "ip-address": "10.7.7",
+    "hono": "4.13.26",
+    "qs": "6.17.2",
     "baseline-browser-mapping": "2.11.23"
   }
 }

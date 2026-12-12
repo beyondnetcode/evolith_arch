@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { findCoreFromSatellite } from '../paths/rulesets-location';
+import { findCoreFromSatellite, RULESETS_CANDIDATE_SUBPATHS } from '../paths/rulesets-location';
 import { IFileSystem, ILogger } from '../../domain/interfaces';
 import { RulesetLoader } from './ruleset-loader';
 import { EvidenceValidator } from './evidence-validator';
@@ -72,8 +72,15 @@ export class PhaseGateValidatorService {
     // GT-318: canonical gate source — loads gate-f*.json files
     const sdlcGatesPath = path.join(this.resolvedCorePath, 'reference', 'governance', 'sdlc', 'gates');
     // GT-650 — the gates name which artifact they require; the registry says what it is.
-    const artifactRegistryPath = path.join(
-      this.resolvedCorePath, 'src', 'rulesets', 'sdlc', 'artifact-registry.json',
+    //
+    // GT-714 — both corpus layouts, not just the monorepo one. A published
+    // package (CLI, MCP) bundles the corpus at `<pkg>/rulesets`, so composing
+    // only `<core>/src/rulesets/...` silently dropped the registry there and
+    // every gate lost the artifact descriptions it names.
+    const artifactRegistryPath = this.firstExisting(
+      RULESETS_CANDIDATE_SUBPATHS.map((sub) =>
+        path.join(this.resolvedCorePath, ...sub, 'sdlc', 'artifact-registry.json'),
+      ),
     );
     this.gateRegistry = new GateRegistryService(sdlcGatesPath, this.fs, this.logger, artifactRegistryPath);
   }
@@ -249,6 +256,14 @@ export class PhaseGateValidatorService {
    * stops at `<root>/src`, which holds rules and no gates, and every gate
    * evaluation then fails looking for them. GT-572 is the record of that.
    */
+  /** First candidate that exists; the last one when none does, so the registry warns with a real path. */
+  private firstExisting(candidates: string[]): string {
+    const fallback = candidates[candidates.length - 1];
+    // Some test doubles of IFileSystem carry no sync probe; keep the monorepo path for them.
+    if (typeof this.fs.existsSync !== 'function') return fallback;
+    return candidates.find((c) => this.fs.existsSync(c)) ?? fallback;
+  }
+
   private findCorePath(projectPath: string): string {
     const gates = path.join('reference', 'governance', 'sdlc', 'gates');
     const parts = projectPath.split(path.sep);
