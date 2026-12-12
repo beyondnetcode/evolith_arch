@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+* **deps:** clear the 16 high/critical advisories that `63-validate-npm-audit-gate` and `Security Audit` started reporting after the last green `main`. Bumped: `@modelcontextprotocol/sdk` 1.29.0 → 1.32.2 (cli, mcp-server), `zod` 4.4.3 → 4.6.7 (core-domain, core-api), `@nestjs/platform-express` 11.1.28 → 11.2.12 (multer 2.5.0), `eslint-plugin-boundaries` 7.2.0 → 7.4.5 (handlebars 4.7.10), and `multer` ^2.5.0. Overrides: `multer` 2.5.0, `brace-expansion` 1.1.22 for the 1.x line and 5.1.4 for 2.x and later, `@grpc/grpc-js` 1.14.7, `body-parser` 2.4.0, `cross-spawn` 7.1.2, `handlebars` 4.7.10, `proxy-addr` 2.0.8, `systeminformation` 5.33.34. The exceptions file stays empty.
+
 ## [1.4.0] - 2026-09-20
 
 **Which packages this version covers.** All eight, because all eight changed
