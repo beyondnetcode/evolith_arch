@@ -3434,8 +3434,8 @@
     {
       "ruleId": "CORE-0130-01",
       "sourceFile": "adr/generated/adr-0130-runtime-maturity-evidence-is-renewed-from-green-runs-and-its.rules.json",
-      "title": "Honor design decision in ADR-0130: Runtime Maturity Evidence Is Renewed From Green Runs, and Its Age Blocks Promotions, Not Every PR",
-      "severity": "SHOULD",
+      "title": "Conform to ADR-0130: Runtime Maturity Evidence Is Renewed From Green Runs, and Its Age Blocks Promotions, Not Every PR",
+      "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {
         "cwes": [],

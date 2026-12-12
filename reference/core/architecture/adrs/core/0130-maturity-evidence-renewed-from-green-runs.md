@@ -9,7 +9,7 @@ Accepted — 2026-12-12. In force.
 <!-- implementation-status: .harness/scripts/ci/09-reconcile-maturity.mjs, .github/workflows/docs.yml, .github/workflows/maturity-evidence-reobserve.yml, .github/scripts/reobserve-maturity-evidence.mjs -->
 > **Implementation status in this repository: full** (2026-12-12). `09-reconcile-maturity.mjs`
 > honours `--stale-evidence=warn` / `EVOLITH_STALE_EVIDENCE=warn`; `docs.yml` sets it only for pull
-> requests into `develop` and pushes to `develop`; `.github/workflows/maturity-evidence-reobserve.yml`
+> requests into `develop` and pushes or dispatches on `develop`; `.github/workflows/maturity-evidence-reobserve.yml`
 > with `.github/scripts/reobserve-maturity-evidence.mjs` renews the evidence from successful runs.
 
 ## Date
@@ -62,7 +62,7 @@ Out of scope: the content of the four checks, the window length, and what a chec
   In that mode **only** the age rule becomes a warning, printed in the log with the day it turned
   stale. A malformed, future-dated, unsourced, unknown-commit or unowned-BLOCKED entry is still an
   error. Without the flag the script is strict, as before.
-- `docs.yml` sets `warn` for `pull_request` into `develop` and `push` to `develop`, and `error` for
+- `docs.yml` sets `warn` for `pull_request` into `develop` and `push` or `workflow_dispatch` on `develop` (the re-observation dispatch must be able to go green while the evidence is stale), and `error` for
   everything else — in particular promotion PRs into `main` and pushes to `main`. Stale evidence can
   therefore never reach `main`.
 - `maturity-evidence-reobserve.yml` runs daily. When any check is inside the 7-day warning band (or
