@@ -47,6 +47,8 @@
     "ip-address": "10.7.7",
     "hono": "4.13.26",
     "qs": "6.17.2",
-    "baseline-browser-mapping": "2.11.23"
+    "baseline-browser-mapping": "2.11.23",
+    "glob": "14.0.9",
+    "minimatch": "11.0.13"
   }
 }
