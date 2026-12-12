@@ -10,11 +10,13 @@
 #
 # Single stage on purpose: the runtime IS the build (five scripts, the corpus and
 # the `pg` driver); there is no build tree to prune.
-FROM node:20-alpine
+FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
 WORKDIR /repo
 
-# The only runtime dependency the indexer lazy-imports; pinned to the workspace's version.
-RUN npm install --no-save --no-package-lock --no-audit --no-fund pg@8.16.3
+# The only runtime dependency the indexer lazy-imports (`pg`, the workspace's version),
+# installed from a committed lockfile so every transitive package is pinned by integrity hash.
+COPY product/infra/rag-seed/package.json product/infra/rag-seed/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
 
 # The indexer and the adapters it composes — copied, not vendored: these are the files.
 COPY .harness/scripts/ci/15-rag-index-backfill.mjs \

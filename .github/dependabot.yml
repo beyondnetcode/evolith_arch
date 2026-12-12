@@ -15,6 +15,13 @@ updates:
       - dependency-name: "nestjs-pino"
         update-types: ["version-update:semver-major"]
 
+  # Lockfile de la única dependencia de runtime de product/infra/rag-seed.Dockerfile
+  # (npm ci, Scorecard Pinned-Dependencies). Fuera de los workspaces raíz.
+  - package-ecosystem: npm
+    directory: /product/infra/rag-seed
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
