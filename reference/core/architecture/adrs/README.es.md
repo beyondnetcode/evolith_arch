@@ -79,6 +79,7 @@ Decisiones aplicables a cualquier producto construido sobre el framework, sin im
 | [ADR 0105: Proyección de Conocimiento OKF](./core/0105-okf-knowledge-projection.es.md) | OKF como proyección portable del Knowledge OS | Estandarizar intercambio de conocimiento | ADR Core | Sí |
 | [ADR 0106: Tenant Maestro y Proyecciones por Contexto](./core/0106-master-tenant-context-projections.es.md) | Registro de Tenant maestro en MMS y proyecciones de contexto — **superseded por ADR-0129**; MMS nunca se construyó | Aislar contextos de inquilino de forma segura | ADR Core | No |
 | [ADR 0129: El maestro de Tenant es UMS](./core/0129-ums-is-the-tenant-master.es.md) | UMS posee el tenant y publica un retrato versionado que la suite proyecta | Poner la frontera del tenant donde está el código | ADR Core | Sí |
+| [ADR 0130: La evidencia de madurez se renueva desde corridas verdes](./core/0130-maturity-evidence-renewed-from-green-runs.es.md) | La evidencia de madurez se vuelve a tomar sola desde corridas verdes; su antigüedad bloquea las promociones a main, no cada PR | Mantener la ventana de 30 días sin bloquear la integración | ADR Core | Sí |
 
 ---
 

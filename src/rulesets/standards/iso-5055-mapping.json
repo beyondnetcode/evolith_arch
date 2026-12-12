@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 184,
-    "rules": 417,
+    "rulesetFiles": 185,
+    "rules": 418,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 417,
+    "rules": 418,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 380,
-    "adoptedFraction": 0.0887,
+    "noInternationalEquivalent": 381,
+    "adoptedFraction": 0.0885,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1103,
-    "analyserAdoptableFractionIncludingPartial": 0.1655,
+    "analyserAdoptableFraction": 0.11,
+    "analyserAdoptableFractionIncludingPartial": 0.1651,
     "byClass": {
       "architecture-decision": {
-        "rules": 167,
+        "rules": 168,
         "mapped": 12,
         "adoptable": 6
       },
@@ -155,7 +155,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 138,
+        "rules": 139,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3417,6 +3417,25 @@
       "sourceFile": "adr/generated/adr-0129-the-tenant-master-is-ums-and-the-suite-projects-a-versioned-.rules.json",
       "title": "Conform to ADR-0129: The Tenant Master Is UMS, and the Suite Projects a Versioned Snapshot",
       "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0130-01",
+      "sourceFile": "adr/generated/adr-0130-runtime-maturity-evidence-is-renewed-from-green-runs-and-its.rules.json",
+      "title": "Honor design decision in ADR-0130: Runtime Maturity Evidence Is Renewed From Green Runs, and Its Age Blocks Promotions, Not Every PR",
+      "severity": "SHOULD",
       "ruleClass": "architecture-decision",
       "iso5055": {
         "cwes": [],
