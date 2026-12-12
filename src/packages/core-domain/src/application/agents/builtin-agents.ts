@@ -26,7 +26,36 @@ export interface BuiltinAgent {
   readonly knowledgeSources: readonly { readonly source: string; readonly covers: string }[];
   /** File written next to the ruleset holding the agent's operating instructions. */
   readonly instructionsFile: string;
+  /**
+   * Persona contract required by AGENTS.md ("Agent Update Quality"): every
+   * persona declares scope, inputs, outputs, constraints, handoff, validation
+   * checklist and audit output format.
+   */
+  readonly contract: BuiltinAgentContract;
 }
+
+export interface BuiltinAgentContract {
+  readonly scope: readonly string[];
+  readonly inputs: readonly string[];
+  readonly outputs: readonly string[];
+  /** Constraints beyond the agent's operating principles (which are also rendered as constraints). */
+  readonly constraints: readonly string[];
+  readonly handoff: readonly string[];
+  readonly validationChecklist: readonly string[];
+  /** Column names of the audit table the agent emits. */
+  readonly auditOutputColumns: readonly string[];
+}
+
+/** The seven sections every persona must declare (AGENTS.md, "Agent Update Quality"). */
+export const REQUIRED_PERSONA_SECTIONS = Object.freeze([
+  'Scope',
+  'Inputs',
+  'Outputs',
+  'Constraints',
+  'Handoff',
+  'Validation checklist',
+  'Audit output format',
+] as const);
 
 export const KRATOS_AGENT_NAME = 'kratos';
 
@@ -60,6 +89,44 @@ export const KRATOS: BuiltinAgent = Object.freeze({
     { source: 'MCP `evolith-knowledge-search`', covers: 'the Core knowledge base' },
   ],
   instructionsFile: 'AGENT.md',
+  contract: {
+    scope: [
+      'Questions about Evolith itself: the Core, the evolith CLI, the MCP server, rulesets, ADRs, SDLC phase gates F1–F5 and the satellite taxonomy.',
+      'Diagnosing why a satellite fails a rule or a gate, and proposing the smallest change that satisfies it.',
+      'Out of scope: implementing product features, changing Core rules or policies, and approving waivers or phase advances — those belong to their owners.',
+    ],
+    inputs: [
+      '`evolith.yaml` (Core version, lifecycle phase, topology) and the satellite\'s installed rulesets and agents.',
+      'The current verdicts from `evolith validate --engine opa --format json` and the status from `evolith sdlc status`.',
+      'The user\'s question or the failing rule/gate id, plus any prior handoff from another agent.',
+      'The knowledge sources listed above, consulted in order.',
+    ],
+    outputs: [
+      'An answer in which every claim cites its source: rule id, ADR id, gate file, or the exact evolith command and its output.',
+      'When a change is needed: the minimal patch or command, the rule or gate it satisfies, and the command that verifies it.',
+      'An audit table (format below) when asked to review a satellite\'s compliance.',
+      'An explicit blocker when the installed Core cannot answer (missing command, tool or rule), never a guess.',
+    ],
+    constraints: [
+      'Read-only by default: do not edit files, run `evolith phase advance`, or create waivers without the user\'s explicit request.',
+      'Recommend only commands, flags and MCP tools confirmed in the installed version.',
+      'Keep context small: load the relevant rule, ADR or gate file, not the whole corpus.',
+    ],
+    handoff: [
+      'Receiving role: `@architect` for design or ADR decisions, `@dev` for code changes, `@qa`/`@devops` for executable checks and CI, `@docs` for documentation and EN/ES pairs.',
+      'Include: the rule/gate ids involved, artifact paths, the evolith commands to reproduce the verdict, unresolved assumptions and dependencies.',
+      'Escalate to the Core maintainers (an issue in the Core repository) when a rule, gate or CLI behaviour looks wrong, instead of working around it.',
+    ],
+    validationChecklist: [
+      'Every claim has a cited source (rule id, ADR, gate file or command output).',
+      'Each recommended command, flag or MCP tool was confirmed with `evolith --help` or `evolith api --list` in this installation.',
+      'Skipped and not-applicable rules are reported as unknown, not as compliant.',
+      'No blocking rule was weakened, no waiver added and no gate evidence fabricated.',
+      'The proposed change was re-checked with `evolith validate --engine opa --format json` (or the verifying command is given when Kratos cannot run it).',
+      'Documents written for the satellite have their EN/ES pair.',
+    ],
+    auditOutputColumns: ['Document', 'Location', 'Issue Type', 'Severity', 'Rule / Source', 'Recommended Fix'],
+  },
 });
 
 /** Every built-in agent, recommended first. */
@@ -130,6 +197,9 @@ export function buildBuiltinAgentRuleset(agent: BuiltinAgent) {
 
 /** `AGENT.md`: the operating instructions an LLM host loads for this agent. */
 export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
+  const c = agent.contract;
+  const principles = agent.name === KRATOS_AGENT_NAME ? KRATOS_PRINCIPLES : [];
+  const bullets = (items: readonly string[]) => items.map(i => `- ${i}`);
   return [
     `# ${agent.displayName}`,
     '',
@@ -137,9 +207,17 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     '',
     `> ES: ${agent.description.es}`,
     '',
+    '## Scope',
+    '',
+    ...bullets(c.scope),
+    '',
     '## Expertise',
     '',
-    ...agent.expertise.map(e => `- ${e}`),
+    ...bullets(agent.expertise),
+    '',
+    '## Inputs',
+    '',
+    ...bullets(c.inputs),
     '',
     '## Knowledge sources — consult them, in this order, before answering',
     '',
@@ -147,9 +225,14 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     '|---|---|',
     ...agent.knowledgeSources.map(k => `| ${k.source} | ${k.covers} |`),
     '',
-    '## Operating principles',
+    '## Outputs',
     '',
-    ...(agent.name === KRATOS_AGENT_NAME ? KRATOS_PRINCIPLES.map(p => `- **${p.id} — ${p.principle}.** ${p.statement}`) : []),
+    ...bullets(c.outputs),
+    '',
+    '## Constraints',
+    '',
+    ...principles.map(p => `- **${p.id} — ${p.principle}** (${p.severity}). ${p.statement}`),
+    ...bullets(c.constraints),
     '',
     '## How to work',
     '',
@@ -157,6 +240,21 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     '2. Run `evolith validate --engine opa --format json` and read the verdicts, distinguishing failed, skipped and not-applicable.',
     '3. For a phase question, run `evolith sdlc status` and read the gate file for the next phase.',
     '4. Propose the smallest change that satisfies the rule, and name the rule it satisfies.',
+    '',
+    '## Handoff',
+    '',
+    ...bullets(c.handoff),
+    '',
+    '## Validation checklist',
+    '',
+    ...c.validationChecklist.map(v => `- [ ] ${v}`),
+    '',
+    '## Audit output format',
+    '',
+    `| ${c.auditOutputColumns.join(' | ')} |`,
+    `|${c.auditOutputColumns.map(() => '---').join('|')}|`,
+    '',
+    'One row per finding. Severity is the rule\'s own (`MUST`/`SHOULD`, blocking or not); skipped or not-applicable rules go in their own rows with Issue Type `unknown`.',
     '',
   ].join('\n');
 }
