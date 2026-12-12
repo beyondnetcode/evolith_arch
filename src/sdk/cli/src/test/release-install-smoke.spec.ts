@@ -69,6 +69,12 @@ function tree(
   // Generated rather than committed: the real artifact is 669 kB and the assertion is a
   // 50 kB floor, so the fixture only has to clear the floor to be representative.
   writeFile(join(cli, 'rulesets', 'opa', 'policy.wasm'), 'x'.repeat(60_000));
+  // GT-714 — a publishable CLI also carries the gate definitions and the artifact
+  // registry the gate validator composes; without them `gate evaluate` needs a checkout.
+  for (const n of [1, 2, 3, 4, 5]) {
+    writeFile(join(cli, 'reference', 'governance', 'sdlc', 'gates', `gate-f${n}.json`), JSON.stringify({ pad: 'x'.repeat(300) }));
+  }
+  writeFile(join(cli, 'rulesets', 'sdlc', 'artifact-registry.json'), JSON.stringify({ artifacts: [], pad: 'x'.repeat(300) }));
 
   writeFile(
     join(core, 'package.json'),

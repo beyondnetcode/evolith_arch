@@ -13,7 +13,7 @@ import {
   elapsedMsSince,
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
-import { resolveCoreOverride } from '../../infrastructure/paths/core-resolver';
+import { resolveGateCorePath } from '../../infrastructure/paths/core-resolver';
 import { exitCodeForErrorCode } from '../../infrastructure/cli/exit-codes';
 
 function ratingBadge(rating: DoraRating): string {
@@ -44,12 +44,15 @@ export class GateStatusCommand extends BaseEvolithCommand {
     // read the canonical gate-f*.json from an EXTERNAL Core checkout (via --core
     // → EVOLITH_CORE_PATH → profile.core). Without an override the validator
     // auto-detects the Core root by walking up from the project directory.
-    const corePath = resolveCoreOverride({
+    // GT-714: and, with no override, an ancestor holding the gate tree, then the
+    // gates bundled with this CLI — never the project directory itself.
+    const cwd = process.cwd();
+    const corePath = resolveGateCorePath({
       explicit: options?.core as string | undefined,
       profileCore: this.profile.core,
+      satellitePath: cwd,
     });
     const useCase = new PhaseTransitionUseCase(fs, corePath);
-    const cwd = process.cwd();
     const sinceDays: number = (options?.since as number | undefined) ?? 90;
     const json = (options?.format as string | undefined) === 'json';
     const startedAt = Date.now();

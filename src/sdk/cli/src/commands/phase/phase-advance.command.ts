@@ -18,7 +18,7 @@ import {
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { PromptService } from '../../infrastructure/prompts/prompt.service';
 import { resolveSatellitePath } from '../../infrastructure/paths/satellite-resolver';
-import { resolveCoreOverride } from '../../infrastructure/paths/core-resolver';
+import { resolveGateCorePath } from '../../infrastructure/paths/core-resolver';
 import { CLI_EXIT_CODES, CliUsageError, exitCodeForErrorCode, exitWith } from '../../infrastructure/cli/exit-codes';
 
 interface PhaseAdvanceCommandOptions {
@@ -105,19 +105,25 @@ export class PhaseAdvanceCommand extends BaseEvolithCommand {
     }
 
     let proposal: PhaseTransitionProposal;
+    // ADR-0109: --satellite (canonical) → --project (deprecated alias) →
+    // nearest-ancestor evolith.yaml → profile.satellite → cwd.
+    const satellitePath = resolveSatellitePath({
+      explicit: options?.satellite ?? options?.project,
+      profileSatellite: this.profile.satellite,
+    });
+
     try {
       proposal = await this.useCase.execute({
         fromPhase: fromPhase as GatePhase,
         toPhase: toPhase as GatePhase,
-        // ADR-0109: --satellite (canonical) → --project (deprecated alias) →
-        // nearest-ancestor evolith.yaml → profile.satellite → cwd.
-        projectPath: resolveSatellitePath({
-          explicit: options?.satellite ?? options?.project,
-          profileSatellite: this.profile.satellite,
+        projectPath: satellitePath,
+        // GT-456 + GT-714: --core → EVOLITH_CORE_PATH → profile.core → an ancestor
+        // of the satellite holding the gate tree → the gates bundled with this CLI.
+        corePath: resolveGateCorePath({
+          explicit: options?.core,
+          profileCore: this.profile.core,
+          satellitePath,
         }),
-        // GT-456: unified Core resolution — --core → EVOLITH_CORE_PATH →
-        // profile.core; undefined lets the validator auto-detect the Core root.
-        corePath: resolveCoreOverride({ explicit: options?.core, profileCore: this.profile.core }),
         evaluatedBy,
         webhookUrl: options?.webhookUrl,
       });
