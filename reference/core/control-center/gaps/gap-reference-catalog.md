@@ -10492,3 +10492,38 @@ Both were fixed structurally rather than corrected: the rethrow now names BOTH f
   - [x] Links are absolute — 0 `../` in the built site. **MET** — `writeSite` fails on any `../` in an html/js/json/css file; a build to a scratch directory on this tree: 14 files, 0 occurrences.
   - [x] **FALSIFIABILITY:** the build refuses what the old model tolerated. **MET** — `node --test .harness/scripts/pages/build-pages.test.mjs` 8/8: an unknown edge endpoint, a dead doc path and a half-translated chapter are refused; a narration over its word budget is refused; an unknown placeholder is reported, never printed; the ports split the metrics print is the split guard 45 enforces.
 - **Status:** `DONE`
+
+#### GT-718
+
+**Title:** Once the maturity-evidence window closes, the `documentation` check cannot be re-observed: the run that would renew it is the run its staleness turns red
+
+- **Purpose:** Get `documentation` back onto a real green observation, and keep it written down that this one piece of evidence cannot renew itself once it lapses.
+- **Evidence, measured 2026-12-12 against the evidence file and the Actions history:**
+
+  | fact | value |
+  |---|---|
+  | rule | `validateRuntimeEvidence` in `09-reconcile-maturity.mjs` rejects a check whose `observedAt` is more than 30 days old, and accepts `BLOCKED` only on a gap that is active on the board |
+  | the four checks were observed | 2026-09-19 |
+  | first stale day | 2026-10-20 — the date GT-711's `--freshness` report names for them |
+  | last green Documentation Validation run | none since 2026-10-01 |
+  | red run observed | [run 49029709865](https://github.com/beyondnetcode/evolith_arch/actions/runs/49029709865), push of `3ece03a9` to `develop` (promoted by #818): `Validate documentation` fails in `Reconcile maturity evidence` with `cli-baseline`, `coverage`, `documentation` and `release` all `stale or future-dated` |
+  | `cli-baseline`, `coverage` re-observed from | [run 49023801916](https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801916), CLI CI Pipeline, `success`, on `9a650719` |
+  | `release` re-observed from | [run 49023801893](https://github.com/beyondnetcode/evolith_arch/actions/runs/49023801893), CLI Release Pipeline, `success`, on `9a650719` |
+  | `documentation` re-observed from | nothing can be: see below |
+
+- **The evidence is self-referential.** `cli-baseline`, `coverage` and `release` come from workflows that do not read the evidence file, so a green run of theirs exists whatever its age. `documentation` comes from Documentation Validation, whose required job runs the reconciler that rejects a stale `documentation` entry. After expiry that workflow cannot go green, so the green run the entry needs cannot exist. GT-711 announces the expiry a week ahead; it moves the day this is learned, not the loop.
+- **The bridge applied 2026-12-12:** `documentation` is recorded `BLOCKED` with `gap: GT-718`, `observedAt` 2026-12-12 and the red run above as its `source`, an honest observation of what the check shows today. The reconciler accepts it only while this row is `PENDING`, `IN-PROGRESS` or `DEFERRED`, so the bridge cannot outlive the gap.
+- **Use cases:**
+  - The window closes and every PR is red on `Validate documentation`; three checks are re-taken from green runs and the fourth has nothing to be re-taken from.
+  - The first green Documentation Validation run after the bridge is the observation that returns `documentation` to `PASS`.
+- **Impact:** From 2026-10-20 the required documentation check was red on every change, and no re-observation alone could turn it green.
+- **Expected outcome:** `documentation` back at `PASS` from a real green Documentation Validation run, with this gap closed.
+- **Files affected:** `reference/core/control-center/maturity-reports/maturity-evidence.json`, `reference/core/control-center/maturity-reports/maturity-reconciliation.json`
+- **Component:** `Infra` · **Criticality:** P1 · **Complexity:** S
+- **Principal:** `XS` · **Interest:** `HIGH` · **Basis:** `estimate`
+- **Provenance:** Registered 2026-12-12 while re-observing the four runtime checks to clear `Validate documentation`: three had green runs to come from and `documentation` had none, because the only workflow that observes it was the one failing on it.
+- **Acceptance criteria:**
+  - [ ] `documentation` is re-observed as `PASS` with the first green Documentation Validation run as its `source`, and its `gap` field is removed.
+  - [ ] This row moves to `DONE` in both languages with a closure record, in the same change that re-observes `documentation`.
+- **Dependencies:** GT-711 (the freshness report, DONE).
+- **Status:** `PENDING`
