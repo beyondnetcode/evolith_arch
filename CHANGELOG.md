@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features
+
+* **agents:** Kratos, the built-in Evolith expert, is always offered. It comes first and is marked recommended in the interactive install. `agents --list` and MCP `evolith-agent-list` (`suggested`) offer it until it is installed. `evolith agents --install kratos` installs it without prompts on both the CLI and MCP surfaces. It installs its ruleset (enterprise principles plus `KRA-01..05`) and an `AGENT.md` with its expertise, knowledge sources and operating principles. One shared definition lives in `core-domain/application/agents/builtin-agents.ts`. The `init` next step now reads `evolith agents --install kratos`.
+
 ### Bug Fixes
 
 * **init:** scaffold the standard satellite taxonomy — `docs/`, `docs/architecture/`, `docs/quality/`, `docs/releases/`, `tests/`, `reference/`, `reference/architecture/adrs/`, `contracts/`, `.evolith/`, each with a bilingual README, plus the root `DECISIONS.md` pair — so a fresh satellite no longer fails a check only because the folder the Core reads (TAX-06, INH-04/06, gates F1–F5, `evolith adr`) does not exist. Folders whose mere existence is gate evidence (`.github/workflows/`, `coverage/`, `observability/`, `docs/documentation-delta/`) are deliberately not created.

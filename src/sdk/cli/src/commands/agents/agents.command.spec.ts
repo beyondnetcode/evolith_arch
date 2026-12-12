@@ -5,6 +5,7 @@ jest.mock('chalk', () => {
 });
 
 const mockInstall = jest.fn();
+const mockWriteAgentFiles = jest.fn();
 const mockDiscover = jest.fn();
 const mockUnregister = jest.fn();
 const mockGetAgent = jest.fn();
@@ -14,6 +15,7 @@ const mockPlanInstall = jest.fn().mockReturnValue(['rulesets/agents/my-agent/age
 jest.mock('../../infrastructure/adapters/agent-registry.service', () => ({
   AgentRegistryService: jest.fn().mockImplementation(() => ({
     installAgent: mockInstall,
+    writeAgentFiles: mockWriteAgentFiles,
     planInstall: mockPlanInstall,
     discover: mockDiscover,
     unregister: mockUnregister,
@@ -178,7 +180,7 @@ describe('AgentsCommand — install', () => {
   it('installs an agent when the user confirms', async () => {
     const prompt = makePrompt({
       text: jest.fn().mockResolvedValueOnce('my-agent').mockResolvedValueOnce('desc'),
-      select: jest.fn().mockResolvedValueOnce('standard'),
+      select: jest.fn().mockResolvedValueOnce('__custom__').mockResolvedValueOnce('standard'),
       multiselect: jest.fn().mockResolvedValueOnce(['adr-0002']).mockResolvedValueOnce(['acl']),
       confirm: jest.fn().mockResolvedValueOnce(true),
     });
@@ -199,7 +201,7 @@ describe('AgentsCommand — install', () => {
   it('does not reach the writer with --dry-run, and says what it would have written', async () => {
     const prompt = makePrompt({
       text: jest.fn().mockResolvedValueOnce('my-agent').mockResolvedValueOnce('desc'),
-      select: jest.fn().mockResolvedValueOnce('standard'),
+      select: jest.fn().mockResolvedValueOnce('__custom__').mockResolvedValueOnce('standard'),
       multiselect: jest.fn().mockResolvedValue([]),
       confirm: jest.fn().mockResolvedValueOnce(true),
     });
@@ -213,7 +215,7 @@ describe('AgentsCommand — install', () => {
   it('cancels install when confirm is false', async () => {
     const prompt = makePrompt({
       text: jest.fn().mockResolvedValueOnce('a').mockResolvedValueOnce('d'),
-      select: jest.fn().mockResolvedValueOnce('minimal'),
+      select: jest.fn().mockResolvedValueOnce('__custom__').mockResolvedValueOnce('minimal'),
       multiselect: jest.fn().mockResolvedValue([]),
       confirm: jest.fn().mockResolvedValueOnce(false),
     });
@@ -230,7 +232,7 @@ describe('AgentsCommand — install', () => {
         if (!validate) validate = opts.validate;
         return 'ok-name';
       }),
-      select: jest.fn().mockResolvedValueOnce('standard'),
+      select: jest.fn().mockResolvedValueOnce('__custom__').mockResolvedValueOnce('standard'),
       multiselect: jest.fn().mockResolvedValue([]),
       confirm: jest.fn().mockResolvedValueOnce(false),
     });
@@ -514,5 +516,54 @@ describe('AgentsCommand — --format json', () => {
     mockDiscover.mockResolvedValue([]);
     await new AgentsCommand(makePrompt()).executeCommand(['remove'], J);
     expect(env()).toHaveProperty('meta');
+  });
+});
+
+describe('AgentsCommand — Kratos, the built-in Evolith expert', () => {
+  it('offers Kratos first, marked recommended, in the interactive install', async () => {
+    const prompt = makePrompt({ select: jest.fn().mockResolvedValueOnce('kratos') });
+    const cmd = new AgentsCommand(prompt);
+    await cmd.executeCommand(['install']);
+
+    const firstSelect = (prompt.select as jest.Mock).mock.calls[0][0];
+    expect(firstSelect.options[0]).toEqual(expect.objectContaining({ value: 'kratos' }));
+    expect(firstSelect.options[0].label).toMatch(/Kratos.*recommended/);
+    expect(firstSelect.options.map((o: { value: string }) => o.value)).toContain('__custom__');
+  });
+
+  it('`--install kratos` installs it with no prompt, with its instructions file', async () => {
+    const prompt = makePrompt();
+    const cmd = new AgentsCommand(prompt);
+    await cmd.executeCommand([], { install: 'kratos' });
+
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(prompt.text).not.toHaveBeenCalled();
+    expect(mockInstall).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ name: 'kratos', template: 'kratos' }),
+      expect.objectContaining({
+        principles: expect.arrayContaining([expect.objectContaining({ id: 'KRA-01' }), expect.objectContaining({ id: 'KRA-03' })]),
+      }),
+    );
+    expect(mockWriteAgentFiles).toHaveBeenCalledWith(
+      expect.any(String),
+      'kratos',
+      expect.objectContaining({ 'AGENT.md': expect.stringContaining('evolith api --list') }),
+    );
+  });
+
+  it('`agents list --format json` always suggests Kratos while it is not installed', async () => {
+    const prompt = makePrompt();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const cmd = new AgentsCommand(prompt);
+      await cmd.executeCommand(['list'], { format: 'json' });
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      expect(envelope.data.suggested).toEqual([
+        expect.objectContaining({ name: 'kratos', recommended: true, install: 'evolith agents --install kratos' }),
+      ]);
+    } finally {
+      log.mockRestore();
+    }
   });
 });

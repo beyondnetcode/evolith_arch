@@ -6,6 +6,14 @@ import { NodeFileSystemProvider } from '@beyondnet/evolith-infra-providers';
 import type { IFileSystem } from '@beyondnet/evolith-core-domain/domain/interfaces';
 import { AgentRegistryService, AgentInfo } from '../../infrastructure/adapters/agent-registry.service';
 import { buildAgentRuleset } from '@beyondnet/evolith-core-domain/application/agents/agent-ruleset-builder';
+import {
+  BUILTIN_AGENTS,
+  BuiltinAgent,
+  buildBuiltinAgentRuleset,
+  findBuiltinAgent,
+  KRATOS,
+  renderBuiltinAgentInstructions,
+} from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { EvolithRestClient } from '@beyondnet/evolith-sdk';
 import type { AgentRuntimeRequestWire } from '@beyondnet/evolith-agent-runtime';
@@ -116,7 +124,7 @@ export class AgentsCommand extends BaseEvolithCommand {
     const selection = await this.promptService.select({
       message: 'Select an action:',
       options: [
-        { value: 'install', label: 'Install New Agent', hint: 'Create a new agent with template and rulesets' },
+        { value: 'install', label: 'Install New Agent', hint: `Kratos, the Evolith expert (recommended), or a custom agent` },
         { value: 'list', label: 'List Installed Agents', hint: 'Show all agents in this repository' },
         { value: 'validate', label: 'Validate Agent', hint: 'Check agent ruleset compliance' },
         { value: 'upgrade', label: 'Upgrade Agent', hint: 'Update agent to latest version' },
@@ -157,6 +165,29 @@ export class AgentsCommand extends BaseEvolithCommand {
     }
 
     try {
+      // Built-in agents (Kratos) are always offered: `--install kratos` installs
+      // one with no prompt at all, and the interactive flow lists them first.
+      const requested = typeof options?.install === 'string' ? options.install : undefined;
+      let builtin = findBuiltinAgent(requested);
+      if (!builtin && !requested) {
+        const choice = String(await this.promptService.select({
+          message: 'Which agent do you want to install?',
+          options: [
+            ...BUILTIN_AGENTS.map(a => ({
+              value: a.name,
+              label: `${a.displayName}${a.recommended ? ' (recommended)' : ''}`,
+              hint: a.description.en,
+            })),
+            { value: '__custom__', label: 'Custom agent', hint: 'Choose a name, template, ADRs and rulesets' },
+          ],
+        }));
+        builtin = findBuiltinAgent(choice);
+      }
+      if (builtin) {
+        await this.installBuiltinAgent(builtin, options, { meta, startedAt });
+        return;
+      }
+
       const name = await this.promptService.text({
         message: 'Agent name (kebab-case, e.g., my-agent):',
         placeholder: 'my-agent',
@@ -264,6 +295,72 @@ export class AgentsCommand extends BaseEvolithCommand {
     }
   }
 
+  /**
+   * Install a built-in agent exactly as the Core defines it — no prompts, so it
+   * works the same from a TTY, a script, `--format json` or `--dry-run`.
+   */
+  private async installBuiltinAgent(
+    agent: BuiltinAgent,
+    options: AgentsCommandOptions | undefined,
+    run: { meta: Omit<Parameters<typeof createSuccessEnvelope>[1], 'durationMs'>; startedAt: number },
+  ): Promise<void> {
+    const { meta, startedAt } = run;
+    const isJson = options?.format === 'json';
+    const dryRun = Boolean(options?.dryRun);
+    const config: AgentInfo = {
+      name: agent.name,
+      version: '1.0.0',
+      template: agent.template,
+      description: agent.description.en,
+      adrs: [...agent.adrs],
+      rulesets: [...agent.rulesets],
+      rulesetFiles: ['agent.rules.json'],
+      installedAt: new Date().toISOString(),
+    };
+    const extraFiles = { [agent.instructionsFile]: renderBuiltinAgentInstructions(agent) };
+    const plannedPaths = dryRun ? this.registry.planInstall(process.cwd(), agent.name, Object.keys(extraFiles)) : [];
+    if (!dryRun) {
+      await this.registry.installAgent(process.cwd(), config, buildBuiltinAgentRuleset(agent));
+      await this.registry.writeAgentFiles(process.cwd(), agent.name, extraFiles);
+    }
+    const result = {
+      success: true,
+      dryRun,
+      builtin: true,
+      agent: { name: agent.name, version: config.version, template: agent.template, description: config.description },
+      ...(dryRun ? { wouldWrite: plannedPaths } : {}),
+      message: dryRun ? `Dry run: agent '${agent.name}' was NOT written` : `Agent '${agent.name}' installed successfully`,
+    };
+    if (isJson) {
+      console.log(JSON.stringify(createSuccessEnvelope(result, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+      return;
+    }
+    if (dryRun) {
+      this.promptService.showSuccess(`\n[DRY-RUN] Agent '${agent.name}' was NOT written`);
+      this.promptService.showInfo(`Would write:\n${plannedPaths.map(p => `  ${p}`).join('\n')}`);
+      this.promptService.showOutro(chalk.yellow('Dry run complete — nothing changed on disk.'));
+      return;
+    }
+    this.promptService.showSuccess(`\n✓ ${agent.displayName} installed`);
+    this.promptService.showInfo(
+      `Instructions: rulesets/agents/${agent.name}/${agent.instructionsFile}\n` +
+        `Next steps:\n  1. Load ${agent.instructionsFile} in your AI assistant\n  2. Validate: evolith agents validate --name ${agent.name}`,
+    );
+    this.promptService.showOutro(chalk.green('Agent installation complete.'));
+  }
+
+  /** Built-in agents not installed yet: always offered by `agents list`. */
+  private suggestedAgents(installed: readonly AgentInfo[]) {
+    const names = new Set(installed.map(a => a.name));
+    return BUILTIN_AGENTS.filter(a => !names.has(a.name)).map(a => ({
+      name: a.name,
+      displayName: a.displayName,
+      description: a.description.en,
+      recommended: a.recommended,
+      install: `evolith agents --install ${a.name}`,
+    }));
+  }
+
   private async listAgents(options?: AgentsCommandOptions): Promise<void> {
     const isJson = options?.format === 'json';
     const startedAt = Date.now();
@@ -289,14 +386,26 @@ export class AgentsCommand extends BaseEvolithCommand {
           description: a.description,
         })),
         count: agents.length,
+        suggested: this.suggestedAgents(agents),
       };
 
       if (isJson) {
         console.log(JSON.stringify(createSuccessEnvelope(result, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
       } else {
+        const suggested = result.suggested;
+        const showSuggested = () => {
+          for (const s of suggested) {
+            this.promptService.showInfo(
+              chalk.yellow(`  ★ ${s.displayName}${s.recommended ? ' (recommended)' : ''} — not installed`) +
+                chalk.gray(`\n    ${s.description}\n    Install: ${s.install}`),
+            );
+          }
+        };
+
         if (agents.length === 0) {
           this.promptService.showWarning('No agents installed.');
-          this.promptService.showInfo('Run "evolith agents install" to install your first agent.');
+          showSuggested();
+          this.promptService.showInfo(`Run "evolith agents --install ${KRATOS.name}" to install the Evolith expert, or "evolith agents install" for a custom agent.`);
           return;
         }
 
@@ -306,6 +415,11 @@ export class AgentsCommand extends BaseEvolithCommand {
           const _principlesCount = 0;
           this.promptService.showInfo(chalk.cyan(`  • ${agent.name}`));
           this.promptService.showInfo(chalk.gray(`    Version: ${agent.version} | Template: ${agent.template}`));
+        }
+
+        if (suggested.length > 0) {
+          this.promptService.showInfo('\nAvailable built-in agents:');
+          showSuggested();
         }
 
         this.promptService.showOutro(chalk.green(`\n${agents.length} agent(s) found.`));
@@ -654,7 +768,7 @@ export class AgentsCommand extends BaseEvolithCommand {
     }
   }
 
-  @Option({ flags: '-i, --install [name]', description: 'Install a new agent' })
+  @Option({ flags: '-i, --install [name]', description: 'Install a new agent; `--install kratos` installs the built-in Evolith expert without prompts' })
   parseInstall(val: string): string { return val; }
 
   @Option({ flags: '-r, --remove [name]', description: 'Remove an agent' })

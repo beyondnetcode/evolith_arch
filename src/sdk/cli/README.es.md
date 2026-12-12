@@ -412,7 +412,20 @@ Opciones:
   -d, --dry-run          Previsualizar sin hacer cambios
 ```
 
-**Plantillas de agente disponibles:**
+**Kratos — el experto en Evolith integrado (siempre se ofrece).** Kratos conoce el Core, el
+CLI, el servidor MCP, los rulesets, los gates de fase del SDLC, los ADRs y la taxonomía del
+satélite. Aparece primero y marcado como *recomendado* en la instalación interactiva,
+`agents --list` (y la herramienta MCP `evolith-agent-list`, en `suggested`) lo ofrece mientras no
+esté instalado, y `evolith agents --install kratos` lo instala sin preguntas. Además de su ruleset
+(los principios enterprise más `KRA-01..05`: responder desde el Core, descubrir antes de
+responder, nunca debilitar la gobernanza, omitido no es aprobado, salida bilingüe) escribe
+`rulesets/agents/kratos/AGENT.md`, las instrucciones que cargas en tu asistente de IA.
+
+```bash
+evolith agents --install kratos
+```
+
+**Plantillas de agente disponibles (agentes personalizados):**
 
 | Plantilla | Descripción |
 |---|---|

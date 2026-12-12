@@ -236,7 +236,7 @@ export class InitCommand extends BaseEvolithCommand {
 
   private buildNextSteps(target: InitTarget): string[] {
     const steps = target.inPlace ? [] : [`cd ${relative(process.cwd(), target.targetDir) || target.targetDir}`];
-    return [...steps, 'evolith validate', 'evolith agents install', 'evolith sdlc handoff --from phase-0 --to phase-1'];
+    return [...steps, 'evolith validate', 'evolith agents --install kratos', 'evolith sdlc handoff --from phase-0 --to phase-1'];
   }
 
   /**

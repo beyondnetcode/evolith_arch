@@ -5,6 +5,12 @@ import { DomainException, ErrorCodes } from '../common/errors';
 import { EvolithRestClient } from '@beyondnet/evolith-sdk';
 import type { AgentRuntimeRequestWire } from '@beyondnet/evolith-agent-runtime';
 import { sanitizePathInput } from '../utils/path-security';
+import {
+  BUILTIN_AGENTS,
+  buildBuiltinAgentRuleset,
+  findBuiltinAgent,
+  renderBuiltinAgentInstructions,
+} from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 
 interface AgentInfo {
   name: string;
@@ -120,6 +126,23 @@ async function agentInstall(name: string, template: string, dir: string, fs: IFi
   const rulesetDir = path.join(dir, 'rulesets', 'agents', path.basename(sanitizedName));
   const rulesetPath = path.join(rulesetDir, 'agent.rules.json');
   await fs.ensureDir(rulesetDir);
+  // A built-in agent (Kratos) is installed exactly as the Core defines it,
+  // whatever template was passed — same ruleset and instructions as the CLI.
+  const builtin = findBuiltinAgent(name);
+  if (builtin) {
+    await fs.writeJson(rulesetPath, buildBuiltinAgentRuleset(builtin));
+    const instructionsPath = path.join(rulesetDir, builtin.instructionsFile);
+    await fs.writeFile(instructionsPath, renderBuiltinAgentInstructions(builtin));
+    return {
+      success: true,
+      agent: builtin.name,
+      template: builtin.template,
+      builtin: true,
+      rulesetPath,
+      instructionsPath,
+      message: `Agent '${builtin.name}' (${builtin.displayName}) installed successfully`,
+    };
+  }
   await fs.writeJson(rulesetPath, getAgentTemplate(name, template));
   return {
     success: true,
@@ -130,10 +153,23 @@ async function agentInstall(name: string, template: string, dir: string, fs: IFi
   };
 }
 
+/** Built-in agents not installed yet — always offered, like the CLI's `agents list`. */
+function suggestedAgents(installed: readonly { name: string }[]) {
+  const names = new Set(installed.map(a => a.name));
+  return BUILTIN_AGENTS.filter(a => !names.has(a.name)).map(a => ({
+    name: a.name,
+    displayName: a.displayName,
+    description: a.description.en,
+    recommended: a.recommended,
+    expertise: [...a.expertise],
+    install: { tool: 'evolith-agent-install', arguments: { name: a.name, confirm: true }, cli: `evolith agents --install ${a.name}` },
+  }));
+}
+
 async function agentList(dir: string, fs: IFileSystem) {
   const agentsDir = path.join(dir, 'rulesets', 'agents');
   if (!(await fs.exists(agentsDir))) {
-    return { agents: [], message: 'No agents directory found' };
+    return { agents: [], message: 'No agents directory found', suggested: suggestedAgents([]) };
   }
   const names = await fs.readdirNames(agentsDir);
   const agents: AgentInfo[] = [];
@@ -156,7 +192,7 @@ async function agentList(dir: string, fs: IFileSystem) {
       }
     }
   }
-  return { agents, count: agents.length };
+  return { agents, count: agents.length, suggested: suggestedAgents(agents) };
 }
 
 /**
