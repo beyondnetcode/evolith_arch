@@ -33,3 +33,5 @@ test/fixtures/
 # Source of truth is src/rulesets; these are regenerated on prebuild/prepublishOnly.
 rulesets/*
 !rulesets/agents/
+# SDLC gate definitions — copied from reference/governance/sdlc/gates by copy-rulesets.js (GT-714).
+reference/

@@ -71,3 +71,29 @@ if (!fs.existsSync(canonical)) {
 
 copyDir(canonical, dest);
 console.log(`[copy-rulesets] bundled canonical rulesets → ${path.relative(cliRoot, dest)}/`);
+
+// GT-714 — the SDLC gate definitions travel with the rules.
+//
+// `gate evaluate` and `phase advance` read `<core>/reference/governance/sdlc/gates`,
+// not the corpus. The tarball shipped the rules and not the gates, so from a fresh
+// install both commands exited 1 with ENOENT unless `--core` pointed at a clone of
+// this repository. GT-705 fixed the same defect for the MCP package; this is the
+// CLI half. Same rule as above: the source must exist when the corpus does, and a
+// copy that leaves no gate file behind is a failure, not a skip.
+const gatesFrom = path.resolve(cliRoot, '..', '..', '..', 'reference', 'governance', 'sdlc', 'gates');
+const gatesTo = path.join(cliRoot, 'reference', 'governance', 'sdlc', 'gates');
+if (!fs.existsSync(gatesFrom)) {
+  console.error(
+    `[copy-rulesets] SDLC gate definitions not found at ${gatesFrom}.\n` +
+      '  The corpus is here but the gates are not: publishing now would ship a CLI whose\n' +
+      '  `gate evaluate` and `phase advance` cannot run without a Core checkout (GT-714).',
+  );
+  process.exit(1);
+}
+copyDir(gatesFrom, gatesTo);
+const gateFiles = fs.readdirSync(gatesTo).filter((f) => /^gate-f\d+\.json$/.test(f));
+if (gateFiles.length === 0) {
+  console.error(`[copy-rulesets] copied ${gatesFrom} but no gate-f*.json landed in ${gatesTo}.`);
+  process.exit(1);
+}
+console.log(`[copy-rulesets] bundled ${gateFiles.length} SDLC gate definition(s) → ${path.relative(cliRoot, gatesTo)}/`);

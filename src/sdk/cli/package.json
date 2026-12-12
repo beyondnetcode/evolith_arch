@@ -63,6 +63,7 @@
   "files": [
     "dist/",
     "rulesets/",
+    "reference/",
     "shell/",
     "templates/",
     "README.md",
