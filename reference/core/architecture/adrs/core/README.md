@@ -96,6 +96,7 @@
 * [0118-core-hub-repository-taxonomy](./0118-core-hub-repository-taxonomy.md) — **The Core hub root has its own taxonomy, distinct from satellites: reference/ + product/ + src/ + .harness/; ADR-0070 governs satellites only; enforcement is 03-validate-root-cleanliness.mjs + TAX-05**
 * [0128-llm-provider-abstraction-per-tenant](./0128-llm-provider-abstraction-per-tenant.md)
 * [0129-ums-is-the-tenant-master](./0129-ums-is-the-tenant-master.md) — **The tenant master is UMS, which publishes a versioned snapshot the suite projects; supersedes ADR-0106, whose MMS was never built**
+* [0130-maturity-evidence-renewed-from-green-runs](./0130-maturity-evidence-renewed-from-green-runs.md) — **Runtime maturity evidence is renewed automatically from green runs on develop; its age is a warning on develop and an error on main and promotions**
 
 ---
 [Back to Upper Level](../README.md)

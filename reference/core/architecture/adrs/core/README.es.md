@@ -96,6 +96,7 @@
 * [0118-core-hub-repository-taxonomy](./0118-core-hub-repository-taxonomy.es.md) — **La raíz del hub Core tiene taxonomía propia, distinta de la de satélites: reference/ + product/ + src/ + .harness/; ADR-0070 gobierna solo satélites; la imposición es 03-validate-root-cleanliness.mjs + TAX-05**
 * [0128-llm-provider-abstraction-per-tenant](./0128-llm-provider-abstraction-per-tenant.es.md)
 * [0129-ums-is-the-tenant-master](./0129-ums-is-the-tenant-master.es.md) — **El maestro de Tenant es UMS, que publica un retrato versionado que la suite proyecta; supersede a ADR-0106, cuyo MMS nunca se construyó**
+* [0130-maturity-evidence-renewed-from-green-runs](./0130-maturity-evidence-renewed-from-green-runs.es.md) — **La evidencia de madurez se renueva sola desde corridas verdes en develop; su antigüedad es advertencia en develop y error en main y en las promociones**
 
 ---
 [Volver al Nivel Superior](../README.es.md)

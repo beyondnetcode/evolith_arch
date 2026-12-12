@@ -15,6 +15,7 @@ import {
   selfTestIsoRatingRule,
   ISO_33020_SCALE,
   STATE_WEIGHT,
+  staleEvidenceIsWarning,
 } from './ci/09-reconcile-maturity.mjs';
 
 test('parseBoard derives status totals and freshness from the canonical table', () => {
@@ -318,4 +319,15 @@ test('both shipped editions carry a rating that its own evidence sustains', () =
   assert.ok(audit.scanned >= 20, `expected both editions to parse, scanned ${audit.scanned}`);
   assert.ok(audit.rows >= 26, `expected both editions' state tables to parse, rows ${audit.rows}`);
   assert.equal(audit.ratings.length, audit.scanned);
+});
+
+// ADR-0130: only an explicit `warn` relaxes the age rule; everything else, including no
+// flag at all, is the strict mode main and promotions to main run.
+test('stale evidence is a warning only when asked for explicitly, by flag or by env', () => {
+  assert.equal(staleEvidenceIsWarning(['node', 'x'], {}), false);
+  assert.equal(staleEvidenceIsWarning(['node', 'x', '--stale-evidence=warn'], {}), true);
+  assert.equal(staleEvidenceIsWarning(['node', 'x', '--stale-evidence=error'], {}), false);
+  assert.equal(staleEvidenceIsWarning(['node', 'x'], { EVOLITH_STALE_EVIDENCE: 'warn' }), true);
+  assert.equal(staleEvidenceIsWarning(['node', 'x', '--stale-evidence=error'], { EVOLITH_STALE_EVIDENCE: 'warn' }), false);
+  assert.equal(staleEvidenceIsWarning(['node', 'x', '--stale-evidence=WARN'], {}), false);
 });

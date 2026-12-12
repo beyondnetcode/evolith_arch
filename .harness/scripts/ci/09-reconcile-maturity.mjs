@@ -638,6 +638,15 @@ const REQUIRED_CHECKS = new Set(['cli-baseline', 'coverage', 'documentation', 'r
 export const EVIDENCE_MAX_AGE_DAYS = 30;
 export const EVIDENCE_WARN_DAYS = 7;
 
+// ADR-0130: `--stale-evidence=warn` (or EVOLITH_STALE_EVIDENCE=warn) turns ONLY the age
+// rule into a warning. docs.yml passes it for pull requests into develop and pushes to
+// develop; main, promotions to main and any local run without the flag stay strict.
+export function staleEvidenceIsWarning(argv = process.argv, env = process.env) {
+  const flag = argv.find((arg) => arg.startsWith('--stale-evidence='))?.slice('--stale-evidence='.length)
+    ?? env.EVOLITH_STALE_EVIDENCE;
+  return flag === 'warn';
+}
+
 function isoDate(date) {
   return date.toISOString().slice(0, 10);
 }
@@ -808,7 +817,19 @@ export function buildSnapshot(root = ROOT) {
   if (closures.length !== expectedClosures) {
     throw new Error(`Closure evidence count (${closures.length}) differs from required closures (${expectedClosures})`);
   }
-  const evidenceErrors = validateRuntimeEvidence(runtimeEvidence, board, root);
+  const allEvidenceErrors = validateRuntimeEvidence(runtimeEvidence, board, root);
+  // ADR-0130: on the integration branch an AGED observation is announced, not fatal. Only
+  // staleness is relaxed — a malformed, future-dated, unsourced or unknown-commit entry is
+  // still an error everywhere, and the strict mode (the default) is what main and every
+  // promotion to main run.
+  const staleOnly = (msg) => /evidence is stale or future-dated$/.test(msg)
+    && !assessEvidenceFreshness(runtimeEvidence).some((row) => row.state === 'future' && msg.startsWith(`${row.id} `));
+  const evidenceErrors = staleEvidenceIsWarning()
+    ? allEvidenceErrors.filter((msg) => !staleOnly(msg))
+    : allEvidenceErrors;
+  for (const msg of allEvidenceErrors.filter((m) => !evidenceErrors.includes(m))) {
+    console.warn(`⚠️  ADR-0130 (--stale-evidence=warn): ${msg} — it blocks the promotion to main, not this PR; the scheduled re-observation (maturity-evidence-reobserve.yml) opens the PR that renews it.`);
+  }
   if (evidenceErrors.length) throw new Error(`Invalid runtime maturity evidence:\n- ${evidenceErrors.join('\n- ')}`);
 
   return {
