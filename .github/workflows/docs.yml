@@ -133,7 +133,7 @@ jobs:
       # automated by maturity-evidence-reobserve.yml from real green runs.
       - name: Reconcile maturity evidence
         env:
-          EVOLITH_STALE_EVIDENCE: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'develop') || (github.event_name == 'push' && github.ref == 'refs/heads/develop')) && 'warn' || 'error' }}
+          EVOLITH_STALE_EVIDENCE: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'develop') || (github.event_name != 'pull_request' && github.ref == 'refs/heads/develop')) && 'warn' || 'error' }}
         run: node .harness/scripts/ci/09-reconcile-maturity.mjs --check
 
       # The inventory summaries are the source every doc quotes when it says how many

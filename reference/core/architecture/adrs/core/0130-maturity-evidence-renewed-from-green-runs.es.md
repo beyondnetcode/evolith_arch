@@ -9,7 +9,7 @@ Accepted — 2026-12-12. En vigor.
 <!-- implementation-status: .harness/scripts/ci/09-reconcile-maturity.mjs, .github/workflows/docs.yml, .github/workflows/maturity-evidence-reobserve.yml, .github/scripts/reobserve-maturity-evidence.mjs -->
 > **Estado de implementación en este repositorio: completa** (2026-12-12). `09-reconcile-maturity.mjs`
 > acepta `--stale-evidence=warn` / `EVOLITH_STALE_EVIDENCE=warn`; `docs.yml` lo activa solo en pull
-> requests hacia `develop` y en push a `develop`; `.github/workflows/maturity-evidence-reobserve.yml`
+> requests hacia `develop` y en push o dispatch sobre `develop`; `.github/workflows/maturity-evidence-reobserve.yml`
 > con `.github/scripts/reobserve-maturity-evidence.mjs` renueva la evidencia desde corridas exitosas.
 
 ## Fecha
@@ -65,7 +65,7 @@ observa.
   ese modo **solo** la regla de antigüedad pasa a advertencia, impresa en el log con el día en que
   venció. Una entrada mal formada, con fecha futura, sin fuente, con commit desconocido o con un
   BLOCKED sin gap sigue siendo error. Sin la bandera el script es estricto, como antes.
-- `docs.yml` usa `warn` en `pull_request` hacia `develop` y en `push` a `develop`, y `error` en todo
+- `docs.yml` usa `warn` en `pull_request` hacia `develop` y en `push` o `workflow_dispatch` sobre `develop` (el dispatch de re-observación debe poder salir verde con la evidencia vencida), y `error` en todo
   lo demás, en particular en los PRs de promoción a `main` y en los push a `main`. La evidencia vencida
   nunca puede llegar a `main`.
 - `maturity-evidence-reobserve.yml` corre a diario. Cuando algún chequeo está dentro de la banda de
