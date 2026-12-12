@@ -2,10 +2,6 @@
 
 ## [Unreleased]
 
-### Build
-
-* **deps:** pin every internal `@beyondnet/evolith-*` dependency to the exact version of its workspace package, as `@beyondnet/evolith-cli` already did. Before, libraries used caret ranges and the apps used `*`. Caret ranges are how GT-634 happened: a range resolved to a stale published build. `repo-facts` was still on `^1.2.0` of core-domain, which is now `1.4.0`. `mcp-server` gets `@beyondnet/evolith-sdk` `2.0.1` instead of `^2.0.0`.
-
 ## [1.4.0] - 2026-09-20
 
 **Which packages this version covers.** All eight, because all eight changed
