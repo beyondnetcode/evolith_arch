@@ -49,12 +49,12 @@
     "satellite-repository",
     "clean-architecture"
   ],
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "author": "Beyondnet <dev@beyondnetcode.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/sdk/cli"
   },
   "engines": {
