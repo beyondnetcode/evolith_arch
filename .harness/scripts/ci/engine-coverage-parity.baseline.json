@@ -5,7 +5,7 @@
     "changed class fails. ADR-0041 never promised equal coverage; this file makes every coverage difference a diff somebody reads.",
     "`why` is measured — the class the report states, the facets the policy reads — and `followUp` says what would REMOVE the entry."
   ],
-  "measuredOn": "2026-09-21",
+  "measuredOn": "2026-12-12",
   "method": "evolith validate --engine {native,opa} --format json, on an export of the tracked tree (git ls-files + policy.wasm) and on a satellite fresh from `evolith init` with --core pointed at that export; outcomes per 68-validate-engine-verdict-parity.mjs.",
   "scenarios": {
     "repository": {
@@ -553,6 +553,11 @@
         "QT-06": {
           "class": "supplied-facet-absent",
           "why": "The report states the policy reads behaviorChangedWithoutDocUpdate this run did not supply.",
+          "followUp": "Supply the facet through `facts.satellite` (GT-694), or stop reading it in the policy."
+        },
+        "QT-08": {
+          "class": "supplied-facet-absent",
+          "why": "The report states the policy reads breakingContractChange, contractTestsPassed this run did not supply.",
           "followUp": "Supply the facet through `facts.satellite` (GT-694), or stop reading it in the policy."
         },
         "SEC-RL-01": {
