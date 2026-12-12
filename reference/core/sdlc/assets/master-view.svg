@@ -3,7 +3,7 @@
 <!-- port-inventory: 11 hot / 21 declared -->
 <!-- GT-621 — the split above is what .harness/scripts/ci/45-validate-port-inventory-honesty.mjs checks against the tree: 21 port interfaces are declared, 11 are reachable from AgentRuntimeService (7 required + 4 optional). A port count is a surface, not a capability claim; the band-4 sentence prints the same numbers. -->
 <title id="mvTitle">Evolith — E2E Product Vision (numbers as of 2026-12-12)</title>
-<desc id="mvDesc">Band 1, four doors: the CLI, the GitHub Action, the MCP server and the REST Core API apply the same rules and return the same envelope. Band 2, the Core: a stateless evaluation engine that turns an EvaluationContext into an EvaluationResult, beside the Constitution of 144 ADRs, 184 rule packs and 50 schemas, and the strip of who can say yes. Band 3, Evolith Tracker: the commercial control plane that decides gates and owns state, with the five SDLC phases and their gates and the topology axis beside them. Band 4, governed agents: the experimental agent runtime with 21 declared port interfaces of which 11 are on the hot path, the LLM providers a tenant chooses, and the governed-composition rail of ports, adapters and anti-corruption layers. Band 5, federated governance: the Core as level 0, satellites as level 1 inheritors, and the Architecture Board approving upstream proposals. Band 6, evidence: eight generated, dated and linked tiles on how honest this picture is.</desc>
+<desc id="mvDesc">Band 1, four doors: the CLI, the GitHub Action, the MCP server and the REST Core API apply the same rules and return the same envelope. Band 2, the Core: a stateless evaluation engine that turns an EvaluationContext into an EvaluationResult, beside the Constitution of 145 ADRs, 185 rule packs and 50 schemas, and the strip of who can say yes. Band 3, Evolith Tracker: the commercial control plane that decides gates and owns state, with the five SDLC phases and their gates and the topology axis beside them. Band 4, governed agents: the experimental agent runtime with 21 declared port interfaces of which 11 are on the hot path, the LLM providers a tenant chooses, and the governed-composition rail of ports, adapters and anti-corruption layers. Band 5, federated governance: the Core as level 0, satellites as level 1 inheritors, and the Architecture Board approving upstream proposals. Band 6, evidence: eight generated, dated and linked tiles on how honest this picture is.</desc>
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B6B7B"/></marker>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F4F6F8"/></linearGradient>
@@ -138,13 +138,13 @@
 <g id="region-constitution" data-bbox="1100 496 444 270">
 <text x="1100" y="508" font-size="13" fill="#155E78" font-weight="800">THE CONSTITUTION — read by every door</text>
 <rect x="1100" y="516" width="218" height="48" rx="10" fill="#FFFFFF" stroke="#9EC5D6" stroke-width="1.1"/>
-<text x="1110" y="546" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">144</text>
+<text x="1110" y="546" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">145</text>
 <text x="1172.43" y="546" font-size="13" fill="#14212E" font-weight="600">ADRs</text>
-<text x="1110" y="560" font-size="12" fill="#3D4E5F">newest ADR-0129</text>
+<text x="1110" y="560" font-size="12" fill="#3D4E5F">newest ADR-0130</text>
 <rect x="1326" y="516" width="218" height="48" rx="10" fill="#FFFFFF" stroke="#9EC5D6" stroke-width="1.1"/>
-<text x="1336" y="546" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">184</text>
+<text x="1336" y="546" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">185</text>
 <text x="1398.43" y="546" font-size="13" fill="#14212E" font-weight="600">rule packs</text>
-<text x="1336" y="560" font-size="12" fill="#3D4E5F">21 categories · 417 rules</text>
+<text x="1336" y="560" font-size="12" fill="#3D4E5F">21 categories · 418 rules</text>
 <rect x="1100" y="572" width="218" height="48" rx="10" fill="#FFFFFF" stroke="#9EC5D6" stroke-width="1.1"/>
 <text x="1110" y="602" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">50</text>
 <text x="1154.29" y="602" font-size="13" fill="#14212E" font-weight="600">schemas</text>
@@ -161,12 +161,12 @@
 <text x="1336" y="658" font-size="28" fill="#155E78" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">3</text>
 <text x="1362.14" y="658" font-size="13" fill="#14212E" font-weight="600">standards packs</text>
 <text x="1336" y="672" font-size="12" fill="#3D4E5F">SSDF · ISO 5055 · SLSA</text>
-<text x="1100" y="692" font-size="12" fill="#3D4E5F">core 105 · nodejs 21 · dotnet 12 · android 1 · ai-augmented 5</text>
+<text x="1100" y="692" font-size="12" fill="#3D4E5F">core 106 · nodejs 21 · dotnet 12 · android 1 · ai-augmented 5</text>
 <text x="1100" y="706" font-size="12" fill="#3D4E5F">NIST SSDF v1.1 · ISO/IEC 5055:2021 · SLSA v1.0 = 16 rules</text>
 <text x="1100" y="720" font-size="12" fill="#3D4E5F">Knowledge OS (M0) · OKF v0.1 (ADR-0105, Proposed)</text>
 <text x="1100" y="734" font-size="12" fill="#3D4E5F">RAG on pgvector (ADR-0112) · KO-* (ADR-0115, Proposed)</text>
 <text x="1100" y="748" font-size="12" fill="#3D4E5F">Security ADR-0119…0124 → generated conformance packs</text>
-<text x="1100" y="762" font-size="12" fill="#3D4E5F">inventory 2026-09-01 · cli 1.4.0: 177 packs · 412 rules</text>
+<text x="1100" y="762" font-size="12" fill="#3D4E5F">inventory 2026-12-12 · cli 1.4.0: 177 packs · 412 rules</text>
 </g>
 <g id="region-authority-strip" data-bbox="56 772 1488 34">
 <rect x="56" y="772" width="1488" height="34" rx="8" fill="#FFFFFF" stroke="#9EC5D6" stroke-width="1.2"/>
@@ -434,7 +434,7 @@
 <text x="64" y="1824" font-size="12" fill="#3D4E5F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">P0 GT-435 · NO-GO</text>
 <text x="64" y="1838" font-size="12" fill="#3D4E5F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">generated 2026-12-12</text>
 <rect x="430" y="1796" width="366" height="46" rx="8" fill="#FFFFFF" stroke="#BDBDBD" stroke-width="1"/>
-<text x="438" y="1810" font-size="12" fill="#14212E" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">10 required checks · 18 workflows</text>
+<text x="438" y="1810" font-size="12" fill="#14212E" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">10 required checks · 19 workflows</text>
 <text x="438" y="1824" font-size="12" fill="#3D4E5F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">74 guards + 32 self-tests</text>
 <text x="438" y="1838" font-size="12" fill="#3D4E5F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">enforce_admins</text>
 <rect x="804" y="1796" width="366" height="46" rx="8" fill="#FFFFFF" stroke="#BDBDBD" stroke-width="1"/>
@@ -463,7 +463,7 @@
 <text x="1186" y="1890" font-size="12" fill="#3D4E5F" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">7/8 packages attested (2026-07-30)</text>
 </g>
 <g id="footer">
-<text x="1564" y="1914" font-size="12" fill="#5B6B7B" text-anchor="end" font-style="italic">Source of truth: product/suite/vision/evolith-product-vision-master.md · counts from generated inventories (inventory-summary.md 2026-09-01 · product-inventory.md · maturity-reconciliation.json 2026-12-12)</text>
+<text x="1564" y="1914" font-size="12" fill="#5B6B7B" text-anchor="end" font-style="italic">Source of truth: product/suite/vision/evolith-product-vision-master.md · counts from generated inventories (inventory-summary.md 2026-12-12 · product-inventory.md · maturity-reconciliation.json 2026-12-12)</text>
 <text x="1564" y="1928" font-size="12" fill="#5B6B7B" text-anchor="end" font-style="italic">and tree measurements · rendered 2026-12-12</text>
 </g>
 </svg>
