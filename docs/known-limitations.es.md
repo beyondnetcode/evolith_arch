@@ -17,10 +17,10 @@ _Medido el 2026-12-12 por `73-validate-engine-coverage-parity.mjs --write` — u
 
 | Escenario | Motor | En alcance | Decididas | Saltadas | …hecho no suministrado | …falta adaptador | …documentación | …deuda del motor | No aplicables |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| este repositorio | nativo (por defecto) | 355 | 109 | 246 | 37 | 65 | 138 | 6 | 60 |
-| este repositorio | `--engine opa` | 355 | 28 | 327 | 146 | 1 | 138 | 42 | 60 |
-| satélite recién salido de `init` | nativo (por defecto) | 151 | 51 | 100 | 30 | 60 | 4 | 6 | 264 |
-| satélite recién salido de `init` | `--engine opa` | 151 | 2 | 149 | 117 | 1 | 0 | 31 | 264 |
+| este repositorio | nativo (por defecto) | 356 | 109 | 247 | 37 | 65 | 139 | 6 | 60 |
+| este repositorio | `--engine opa` | 356 | 28 | 328 | 146 | 1 | 139 | 42 | 60 |
+| satélite recién salido de `init` | nativo (por defecto) | 151 | 51 | 100 | 30 | 60 | 4 | 6 | 265 |
+| satélite recién salido de `init` | `--engine opa` | 151 | 2 | 149 | 117 | 1 | 0 | 31 | 265 |
 <!-- engine-coverage:end -->
 
 **Cómo leerla.** *Hecho no suministrado* es una postura que solo los dueños del repositorio pueden declarar — el filtrado por tenant, la intención de runtime, los hallazgos del sistema de CI; las políticas OPA las deciden cuando el llamador las suministra por `facts.satellite` (GT-694), y el motor nativo nunca. Esa es la única razón que queda para correr `--engine opa`, y no es cobertura: en una ejecución a secas el motor por defecto decide más, en las dos filas. *Falta adaptador* es un sistema externo o en ejecución que nadie ha cableado aún por la costura del enforcer. *Documentación* es una regla sin comprobación tal como está escrita — sobre todo los marcadores ADR-conformance generados, `documentation-only` en ambos motores por decisión. *Deuda del motor* es un handler o una política que nadie escribió; cada una lleva una decisión registrada en [`engine-coverage-decisions.json`](../.harness/scripts/ci/engine-coverage-decisions.json), y el lado solo-OPA de la [línea base de cobertura](../.harness/scripts/ci/engine-coverage-parity.baseline.json) está vacío. El informe dice lo mismo con los mismos grupos: cuando un motor salta más de lo que comprueba, su fila `GOV-ENGINE-COVERAGE` enuncia el desglose de esa corrida.

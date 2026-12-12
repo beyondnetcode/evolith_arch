@@ -6,7 +6,7 @@
 
 Accepted — 2026-12-12. En vigor.
 
-<!-- implementation-status: full -->
+<!-- implementation-status: .harness/scripts/ci/09-reconcile-maturity.mjs, .github/workflows/docs.yml, .github/workflows/maturity-evidence-reobserve.yml, .github/scripts/reobserve-maturity-evidence.mjs -->
 > **Estado de implementación en este repositorio: completa** (2026-12-12). `09-reconcile-maturity.mjs`
 > acepta `--stale-evidence=warn` / `EVOLITH_STALE_EVIDENCE=warn`; `docs.yml` lo activa solo en pull
 > requests hacia `develop` y en push a `develop`; `.github/workflows/maturity-evidence-reobserve.yml`
