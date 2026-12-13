@@ -127,8 +127,13 @@ jobs:
         run: |
           npm run copy-rulesets --workspace src/sdk/cli
           npm run copy-assets --workspace src/sdk/cli
-          for f in reference/governance/sdlc/gates/gate-f1.json rulesets/sdlc/artifact-registry.json rulesets/opa/policy.wasm; do
-            test -s "src/sdk/cli/$f" || { echo "::error::src/sdk/cli/$f is missing after bundling"; exit 1; }
+          # Every canonical gate, the artifact registry and the policy bundle must have
+          # landed in the CLI, byte for byte. Paths are taken from the canonical side so
+          # nothing here names a file that only exists after the copy.
+          CLI=src/sdk/cli
+          for src in reference/governance/sdlc/gates/*.json src/rulesets/sdlc/artifact-registry.json src/rulesets/opa/policy.wasm; do
+            dst="$CLI/${src#src/}"
+            cmp -s "$src" "$dst" || { echo "::error::$dst does not match $src after bundling"; exit 1; }
           done
           echo "CLI assets bundled: $(ls src/sdk/cli/reference/governance/sdlc/gates | wc -l) gate(s), $(find src/sdk/cli/rulesets -type f | wc -l) corpus file(s)"
 
