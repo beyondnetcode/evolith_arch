@@ -9,8 +9,8 @@
       "en": "Eleven chapters, one map",
       "es": "Once capítulos, un mapa"
     },
-    "repoUrl": "https://github.com/beyondnetcode/evolith_arch32",
-    "docsBase": "https://github.com/beyondnetcode/evolith_arch32/blob/main/",
+    "repoUrl": "https://github.com/beyondnetcode/evolith_arch",
+    "docsBase": "https://github.com/beyondnetcode/evolith_arch/blob/main/",
     "sourceDocs": [
       "README.md",
       "product/suite/vision/evolith-product-vision-master.md",
@@ -1043,8 +1043,8 @@
           "es": "Un pull request ejecuta las mismas reglas; un pipeline verde nunca puede avanzar una fase por sí solo (exit 0 · 1 · 2 · 3). CI es un actor de tipo `ci` según ADR-0116: puede observar y adjuntar evidencia, nunca aceptar ni promover; la decisión de compuerta se queda en el Tracker o en una persona."
         },
         "engineer": {
-          "en": "A pull request runs the same rules; a green pipeline can never advance a phase by itself (exit 0 · 1 · 2 · 3). `uses: beyondnetcode/evolith_arch32@v1` with `fail-on-violation: true` runs `evolith validate`; exit `1` and `3` mean not evaluated and the job summary prints \"Not evaluated\" in words; `requester.actorType: ci` travels inside the EvaluationContext.",
-          "es": "Un pull request ejecuta las mismas reglas; un pipeline verde nunca puede avanzar una fase por sí solo (exit 0 · 1 · 2 · 3). `uses: beyondnetcode/evolith_arch32@v1` con `fail-on-violation: true` ejecuta `evolith validate`; exit `1` y `3` significan no evaluado y el resumen del job imprime «Not evaluated» en palabras; `requester.actorType: ci` viaja dentro del EvaluationContext."
+          "en": "A pull request runs the same rules; a green pipeline can never advance a phase by itself (exit 0 · 1 · 2 · 3). `uses: beyondnetcode/evolith_arch@v1` with `fail-on-violation: true` runs `evolith validate`; exit `1` and `3` mean not evaluated and the job summary prints \"Not evaluated\" in words; `requester.actorType: ci` travels inside the EvaluationContext.",
+          "es": "Un pull request ejecuta las mismas reglas; un pipeline verde nunca puede avanzar una fase por sí solo (exit 0 · 1 · 2 · 3). `uses: beyondnetcode/evolith_arch@v1` con `fail-on-violation: true` ejecuta `evolith validate`; exit `1` y `3` significan no evaluado y el resumen del job imprime «Not evaluated» en palabras; `requester.actorType: ci` viaja dentro del EvaluationContext."
         }
       },
       "facts": [
@@ -1478,8 +1478,8 @@
           "es": "Action «Evolith Governance Validation»; la etiqueta flotante `v1` apunta a e71687e9 (2026-09-12), movida el 2026-09-19."
         },
         "architect": {
-          "en": "Action 'Evolith Governance Validation'; floating tag `v1` points at e71687e9 (2026-09-12), moved 2026-09-19. The listing is the second door: consumers pin `beyondnetcode/evolith_arch32@v1` and receive the same CLI the npm channel publishes, dogfooded in this repository's own CI against a non-conforming fixture, not against the repository itself.",
-          "es": "Action «Evolith Governance Validation»; la etiqueta flotante `v1` apunta a e71687e9 (2026-09-12), movida el 2026-09-19. La ficha es la segunda puerta: los consumidores fijan `beyondnetcode/evolith_arch32@v1` y reciben el mismo CLI que publica el canal npm, con dogfooding en el CI de este mismo repositorio contra un fixture no conforme, no contra el propio repositorio."
+          "en": "Action 'Evolith Governance Validation'; floating tag `v1` points at e71687e9 (2026-09-12), moved 2026-09-19. The listing is the second door: consumers pin `beyondnetcode/evolith_arch@v1` and receive the same CLI the npm channel publishes, dogfooded in this repository's own CI against a non-conforming fixture, not against the repository itself.",
+          "es": "Action «Evolith Governance Validation»; la etiqueta flotante `v1` apunta a e71687e9 (2026-09-12), movida el 2026-09-19. La ficha es la segunda puerta: los consumidores fijan `beyondnetcode/evolith_arch@v1` y reciben el mismo CLI que publica el canal npm, con dogfooding en el CI de este mismo repositorio contra un fixture no conforme, no contra el propio repositorio."
         },
         "engineer": {
           "en": "Action 'Evolith Governance Validation'; floating tag `v1` points at e71687e9 (2026-09-12), moved 2026-09-19. The tag's creation date and the commit date are two different facts and are printed apart; `action.yml` runs `evolith validate` and maps the exit code to `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`.",
@@ -1884,7 +1884,7 @@
         "en": "Action",
         "es": "Action"
       },
-      "subtitle": "uses: beyondnetcode/evolith_arch32@v1",
+      "subtitle": "uses: beyondnetcode/evolith_arch@v1",
       "status": {
         "maturity": "validated",
         "qualifier": {
@@ -1896,16 +1896,16 @@
       },
       "summary": {
         "executive": {
-          "en": "`uses: beyondnetcode/evolith_arch32@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words.",
-          "es": "`uses: beyondnetcode/evolith_arch32@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras."
+          "en": "`uses: beyondnetcode/evolith_arch@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words.",
+          "es": "`uses: beyondnetcode/evolith_arch@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras."
         },
         "architect": {
-          "en": "`uses: beyondnetcode/evolith_arch32@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words. With `fail-on-violation: true` a blocked gate fails the job; exit 1 and 3 are surfaced as not evaluated rather than as a softer fail, so the pipeline cannot mistake a tool failure for a pass.",
-          "es": "`uses: beyondnetcode/evolith_arch32@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras. Con `fail-on-violation: true` una compuerta bloqueada hace fallar el job; los exit 1 y 3 se muestran como no evaluado y no como un fallo más suave, así que el pipeline no puede confundir un fallo de herramienta con un aprobado."
+          "en": "`uses: beyondnetcode/evolith_arch@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words. With `fail-on-violation: true` a blocked gate fails the job; exit 1 and 3 are surfaced as not evaluated rather than as a softer fail, so the pipeline cannot mistake a tool failure for a pass.",
+          "es": "`uses: beyondnetcode/evolith_arch@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras. Con `fail-on-violation: true` una compuerta bloqueada hace fallar el job; los exit 1 y 3 se muestran como no evaluado y no como un fallo más suave, así que el pipeline no puede confundir un fallo de herramienta con un aprobado."
         },
         "engineer": {
-          "en": "`uses: beyondnetcode/evolith_arch32@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words. `action.yml:93-114` runs `evolith validate`; `action.yml:293-297` writes the job summary (\"Not evaluated — the CLI could not produce a verdict\" / \"— the action was invoked incorrectly\"); the dogfood workflow exercises it against a non-conforming fixture, not against this repository.",
-          "es": "`uses: beyondnetcode/evolith_arch32@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras. `action.yml:93-114` ejecuta `evolith validate`; `action.yml:293-297` escribe el resumen del job («Not evaluated — the CLI could not produce a verdict» / «— the action was invoked incorrectly»); el workflow de dogfood la ejercita contra un fixture no conforme, no contra este repositorio."
+          "en": "`uses: beyondnetcode/evolith_arch@v1` runs the same CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; 'Not evaluated' in words. `action.yml:93-114` runs `evolith validate`; `action.yml:293-297` writes the job summary (\"Not evaluated — the CLI could not produce a verdict\" / \"— the action was invoked incorrectly\"); the dogfood workflow exercises it against a non-conforming fixture, not against this repository.",
+          "es": "`uses: beyondnetcode/evolith_arch@v1` ejecuta el mismo CLI; outputs compliance-status, violations-count, issues-count, exit-code, report-path; «Not evaluated» en palabras. `action.yml:93-114` ejecuta `evolith validate`; `action.yml:293-297` escribe el resumen del job («Not evaluated — the CLI could not produce a verdict» / «— the action was invoked incorrectly»); el workflow de dogfood la ejercita contra un fixture no conforme, no contra este repositorio."
         }
       },
       "facts": [
@@ -5122,8 +5122,8 @@
       "visibility": "always",
       "offByDefault": false,
       "protocol": {
-        "en": "`uses: beyondnetcode/evolith_arch32@v1` · `fail-on-violation: true`",
-        "es": "`uses: beyondnetcode/evolith_arch32@v1` · `fail-on-violation: true`"
+        "en": "`uses: beyondnetcode/evolith_arch@v1` · `fail-on-violation: true`",
+        "es": "`uses: beyondnetcode/evolith_arch@v1` · `fail-on-violation: true`"
       },
       "label": {
         "en": "uses the Action",
@@ -7021,8 +7021,8 @@
           "es": "Dos verbos se mantienen separados: LEER y CONTROLAR. Catálogos, ADRs y compuertas son fuentes de solo lectura; Evolith los compila en barreras ejecutables que corren donde se propone el cambio. El veredicto es un conjunto cerrado —una regla termina aprobada, fallida, omitida o con error— y una regla bloqueante que terminó omitida bloquea exactamente igual que una fallida (`blockingSkippedRuleIds`). En un repositorio vacío, la primera corrida capturada ({{observed.firstRun.asOf}}, {{observed.firstRun.cli}}) seleccionó {{observed.firstRun.selected}} reglas, evaluó {{observed.firstRun.evaluated}}, omitió {{observed.firstRun.skipped}} y salió con código {{observed.firstRun.exitCode}} y {{observed.firstRun.blocking}} hallazgos bloqueantes, {{observed.firstRun.blockingBecauseSkipped}} de ellos reglas que nunca corrieron."
         },
         "engineer": {
-          "en": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` writes `evolith.yaml`; `npx -y @beyondnet/evolith-cli validate --engine opa` exits `0` pass · `1` tool failed (no verdict) · `2` gate blocked · `3` invalid invocation — `1` and `3` mean not evaluated, never a softer fail. `--format json` prints exactly one ADR-0073 envelope `{ success, data | error { code, message }, meta }` on stdout, diagnostics on stderr. In CI: `uses: beyondnetcode/evolith_arch32@v1` with `fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`; the job summary prints \"Not evaluated\" in words when no verdict exists. Captured {{observed.firstRun.asOf}}: `Rules Checked {{observed.firstRun.evaluated}} · Rules Skipped {{observed.firstRun.skipped}} · Rules Errored {{observed.firstRun.errored}} · Rules Total {{observed.firstRun.selected}}`, {{observed.firstRun.issues}} issues, {{observed.firstRun.blocking}} blocking, {{observed.firstRun.blockingBecauseSkipped}} blocking-because-skipped, exit {{observed.firstRun.exitCode}}.",
-          "es": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` escribe `evolith.yaml`; `npx -y @beyondnet/evolith-cli validate --engine opa` sale con `0` aprobado · `1` fallo de herramienta (sin veredicto) · `2` compuerta bloqueada · `3` invocación inválida; `1` y `3` significan no evaluado, nunca un fallo más suave. `--format json` imprime exactamente un sobre ADR-0073 `{ success, data | error { code, message }, meta }` en stdout y los diagnósticos en stderr. En CI: `uses: beyondnetcode/evolith_arch32@v1` con `fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`; el resumen del job imprime «Not evaluated» en palabras cuando no existe veredicto. Capturado el {{observed.firstRun.asOf}}: `Rules Checked {{observed.firstRun.evaluated}} · Rules Skipped {{observed.firstRun.skipped}} · Rules Errored {{observed.firstRun.errored}} · Rules Total {{observed.firstRun.selected}}`, {{observed.firstRun.issues}} hallazgos, {{observed.firstRun.blocking}} bloqueantes, {{observed.firstRun.blockingBecauseSkipped}} bloqueantes por omisión, exit {{observed.firstRun.exitCode}}."
+          "en": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` writes `evolith.yaml`; `npx -y @beyondnet/evolith-cli validate --engine opa` exits `0` pass · `1` tool failed (no verdict) · `2` gate blocked · `3` invalid invocation — `1` and `3` mean not evaluated, never a softer fail. `--format json` prints exactly one ADR-0073 envelope `{ success, data | error { code, message }, meta }` on stdout, diagnostics on stderr. In CI: `uses: beyondnetcode/evolith_arch@v1` with `fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`; the job summary prints \"Not evaluated\" in words when no verdict exists. Captured {{observed.firstRun.asOf}}: `Rules Checked {{observed.firstRun.evaluated}} · Rules Skipped {{observed.firstRun.skipped}} · Rules Errored {{observed.firstRun.errored}} · Rules Total {{observed.firstRun.selected}}`, {{observed.firstRun.issues}} issues, {{observed.firstRun.blocking}} blocking, {{observed.firstRun.blockingBecauseSkipped}} blocking-because-skipped, exit {{observed.firstRun.exitCode}}.",
+          "es": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` escribe `evolith.yaml`; `npx -y @beyondnet/evolith-cli validate --engine opa` sale con `0` aprobado · `1` fallo de herramienta (sin veredicto) · `2` compuerta bloqueada · `3` invocación inválida; `1` y `3` significan no evaluado, nunca un fallo más suave. `--format json` imprime exactamente un sobre ADR-0073 `{ success, data | error { code, message }, meta }` en stdout y los diagnósticos en stderr. En CI: `uses: beyondnetcode/evolith_arch@v1` con `fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`; el resumen del job imprime «Not evaluated» en palabras cuando no existe veredicto. Capturado el {{observed.firstRun.asOf}}: `Rules Checked {{observed.firstRun.evaluated}} · Rules Skipped {{observed.firstRun.skipped}} · Rules Errored {{observed.firstRun.errored}} · Rules Total {{observed.firstRun.selected}}`, {{observed.firstRun.issues}} hallazgos, {{observed.firstRun.blocking}} bloqueantes, {{observed.firstRun.blockingBecauseSkipped}} bloqueantes por omisión, exit {{observed.firstRun.exitCode}}."
         }
       },
       "sources": [
@@ -7676,8 +7676,8 @@
           "es": "ADR-0074 expone el Core neutral al producto; ADR-0073 fija un sobre `{ success, data | error { code, message }, meta }` compartido por CLI, MCP y REST. Cada operación es una fila de una sola matriz de paridad —{{surfaces.parity.operations}} operaciones, CLI {{surfaces.parity.cli}} · MCP {{surfaces.parity.mcp}} · REST {{surfaces.parity.rest}}, {{surfaces.parity.allThree}} en las tres (revisada {{surfaces.parity.lastReviewed}})— verificada en ambos sentidos por el guard 24 en CI; una suite de exploración ejecuta 51 bindings y una divergencia confirmada bloquea el merge. Las asimetrías se declaran `exempt`: waiver, audit y calibrate son solo CLI; la búsqueda de conocimiento, solo MCP; el CRUD del registro de satélites, solo REST. Brecha honesta: REST `/api/v1/evaluate` cablea 5 de los {{engines.kindEvaluators}} evaluadores."
         },
         "engineer": {
-          "en": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` · `uses: beyondnetcode/evolith_arch32@v1` (`fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`) · `{ \"mcpServers\": { \"evolith\": { \"command\": \"npx\", \"args\": [\"-y\", \"@beyondnet/evolith-mcp\"] } } }` (stdio JSON-RPC 2.0 or Streamable HTTP; `Authorization: Bearer <EVOLITH_API_KEY>` mandatory over HTTP; mutative tools need `{ apply: true, approvalToken }`) · `POST /api/v1/evaluate` on `ghcr.io/beyondnetcode/evolith-core-api` (`/api/v1` URI versioning, ADR-0098; `ApiKeyGuard` opt-in; Swagger only with `SWAGGER_ENABLED=true`). `--format json` prints one envelope on stdout. `evolith api --list` is generated from the live MCP. GHCR publishes 3 images (`evolith-core-api`, `evolith-mcp`, `evolith-agent-runtime`); the fourth Dockerfile (CLI) is built locally only. `POST /api/v1/architecture-plans/evaluate` (ADR-0104, Proposed) is the handler the matrix does not yet list: {{surfaces.restEndpoints}} endpoints measured on the tree, {{surfaces.parity.rest}} declared.",
-          "es": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` · `uses: beyondnetcode/evolith_arch32@v1` (`fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`) · `{ \"mcpServers\": { \"evolith\": { \"command\": \"npx\", \"args\": [\"-y\", \"@beyondnet/evolith-mcp\"] } } }` (stdio JSON-RPC 2.0 o Streamable HTTP; `Authorization: Bearer <EVOLITH_API_KEY>` obligatorio sobre HTTP; las herramientas mutativas exigen `{ apply: true, approvalToken }`) · `POST /api/v1/evaluate` en `ghcr.io/beyondnetcode/evolith-core-api` (versionado de URI `/api/v1`, ADR-0098; `ApiKeyGuard` opcional; Swagger solo con `SWAGGER_ENABLED=true`). `--format json` imprime un sobre en stdout. `evolith api --list` se genera desde el MCP en vivo. GHCR publica 3 imágenes (`evolith-core-api`, `evolith-mcp`, `evolith-agent-runtime`); el cuarto Dockerfile (CLI) solo se construye en local. `POST /api/v1/architecture-plans/evaluate` (ADR-0104, propuesto) es el handler que la matriz aún no lista: {{surfaces.restEndpoints}} endpoints medidos en el árbol, {{surfaces.parity.rest}} declarados."
+          "en": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` · `uses: beyondnetcode/evolith_arch@v1` (`fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`) · `{ \"mcpServers\": { \"evolith\": { \"command\": \"npx\", \"args\": [\"-y\", \"@beyondnet/evolith-mcp\"] } } }` (stdio JSON-RPC 2.0 or Streamable HTTP; `Authorization: Bearer <EVOLITH_API_KEY>` mandatory over HTTP; mutative tools need `{ apply: true, approvalToken }`) · `POST /api/v1/evaluate` on `ghcr.io/beyondnetcode/evolith-core-api` (`/api/v1` URI versioning, ADR-0098; `ApiKeyGuard` opt-in; Swagger only with `SWAGGER_ENABLED=true`). `--format json` prints one envelope on stdout. `evolith api --list` is generated from the live MCP. GHCR publishes 3 images (`evolith-core-api`, `evolith-mcp`, `evolith-agent-runtime`); the fourth Dockerfile (CLI) is built locally only. `POST /api/v1/architecture-plans/evaluate` (ADR-0104, Proposed) is the handler the matrix does not yet list: {{surfaces.restEndpoints}} endpoints measured on the tree, {{surfaces.parity.rest}} declared.",
+          "es": "`npx -y @beyondnet/evolith-cli init --name my-project --yes` · `uses: beyondnetcode/evolith_arch@v1` (`fail-on-violation: true`; outputs `compliance-status`, `violations-count`, `issues-count`, `exit-code`, `report-path`) · `{ \"mcpServers\": { \"evolith\": { \"command\": \"npx\", \"args\": [\"-y\", \"@beyondnet/evolith-mcp\"] } } }` (stdio JSON-RPC 2.0 o Streamable HTTP; `Authorization: Bearer <EVOLITH_API_KEY>` obligatorio sobre HTTP; las herramientas mutativas exigen `{ apply: true, approvalToken }`) · `POST /api/v1/evaluate` en `ghcr.io/beyondnetcode/evolith-core-api` (versionado de URI `/api/v1`, ADR-0098; `ApiKeyGuard` opcional; Swagger solo con `SWAGGER_ENABLED=true`). `--format json` imprime un sobre en stdout. `evolith api --list` se genera desde el MCP en vivo. GHCR publica 3 imágenes (`evolith-core-api`, `evolith-mcp`, `evolith-agent-runtime`); el cuarto Dockerfile (CLI) solo se construye en local. `POST /api/v1/architecture-plans/evaluate` (ADR-0104, propuesto) es el handler que la matriz aún no lista: {{surfaces.restEndpoints}} endpoints medidos en el árbol, {{surfaces.parity.rest}} declarados."
         }
       },
       "sources": [
@@ -9045,8 +9045,8 @@
       "id": "core",
       "order": 1,
       "title": {
-        "en": "THE CORE · repo evolith_arch32 — stateless engine + the Constitution (ADR-0101)",
-        "es": "EL CORE · repo evolith_arch32 — motor sin estado + la Constitución (ADR-0101)"
+        "en": "THE CORE · repo evolith_arch — stateless engine + the Constitution (ADR-0101)",
+        "es": "EL CORE · repo evolith_arch — motor sin estado + la Constitución (ADR-0101)"
       },
       "chapters": [
         "constitution",

@@ -107,7 +107,7 @@ function addWikiHeader(title, description) {
   return `# ${title}
 
 > Auto-generated from repository documentation. Do not edit directly.
-> Source: [github.com/beyondnetcode/evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+> Source: [github.com/beyondnetcode/evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 
@@ -124,7 +124,7 @@ function addWikiFooter(pageName) {
     .map(f => {
       const name = f.replace(".md", "");
       const label = name.replace(/-/g, " ");
-      return "- [" + label + "](https://github.com/beyondnetcode/evolith_arch32/wiki/" + name + ")";
+      return "- [" + label + "](https://github.com/beyondnetcode/evolith_arch/wiki/" + name + ")";
     })
     .join("\n");
   const today = new Date().toISOString().split("T")[0];
@@ -192,10 +192,10 @@ evolith-mcp
 
 | Role | Start Here |
 |------|------------|
-| **Architect** | [Architecture](https://github.com/beyondnetcode/evolith_arch32/wiki/Architecture) |
-| **Developer** | [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started) |
-| **QA / SRE** | [Governance](https://github.com/beyondnetcode/evolith_arch32/wiki/Governance) |
-| **AI Agent** | [AGENTS.md](https://github.com/beyondnetcode/evolith_arch32/blob/main/AGENTS.md) |
+| **Architect** | [Architecture](https://github.com/beyondnetcode/evolith_arch/wiki/Architecture) |
+| **Developer** | [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started) |
+| **QA / SRE** | [Governance](https://github.com/beyondnetcode/evolith_arch/wiki/Governance) |
+| **AI Agent** | [AGENTS.md](https://github.com/beyondnetcode/evolith_arch/blob/main/AGENTS.md) |
 
 ---
 
@@ -343,7 +343,7 @@ ADRs capture significant architectural decisions. Each ADR includes:
 - **Decision**: What was decided
 - **Consequences**: What follows from the decision
 
-Browse all ADRs: [reference/core/architecture/adrs/](https://github.com/beyondnetcode/evolith_arch32/tree/main/reference/core/architecture/adrs)
+Browse all ADRs: [reference/core/architecture/adrs/](https://github.com/beyondnetcode/evolith_arch/tree/main/reference/core/architecture/adrs)
 
 ---
 
@@ -397,7 +397,7 @@ evolith-mcp
 
 **Key commands**: init, validate, adr, standards, docs, mcp serve
 
-Docs: [product/products/smart-cli/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/smart-cli)
+Docs: [product/products/smart-cli/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/smart-cli)
 
 ---
 
@@ -413,7 +413,7 @@ Exposes Evolith governance as real-time context for LLMs and autonomous agents t
 
 **Transports**: stdio (JSON-RPC 2.0), Streamable HTTP
 
-Docs: [product/products/mcp-services/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/mcp-services)
+Docs: [product/products/mcp-services/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/mcp-services)
 
 ---
 
@@ -430,7 +430,7 @@ Central validation, state, and governance engine. NestJS + TypeScript.
 
 **Stack**: NestJS, TypeScript, PostgreSQL, MongoDB, Redis, OPA WASM
 
-Docs: [product/products/core-api/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/core-api)
+Docs: [product/products/core-api/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/core-api)
 
 ---
 
@@ -475,7 +475,7 @@ function transformGovernance(sources) {
 | **In Progress** | 0 |
 | **Deferred** | 0 |
 
-Full board: [gap-tracking.md](https://github.com/beyondnetcode/evolith_arch32/blob/main/reference/core/control-center/gap-tracking.md)
+Full board: [gap-tracking.md](https://github.com/beyondnetcode/evolith_arch/blob/main/reference/core/control-center/gap-tracking.md)
 
 ---
 

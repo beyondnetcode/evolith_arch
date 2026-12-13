@@ -35,8 +35,8 @@ Evolith is an **npm workspaces monorepo** (`sdk/*`, `apps/*`, `src/packages/*`).
 # Fork and clone. The upstream URL below is read-only for you unless you are a
 # maintainer -- pushing to it will be rejected, which is a confusing first
 # experience, so fork first.
-gh repo fork beyondnetcode/evolith_arch32 --clone
-cd evolith_arch32
+gh repo fork beyondnetcode/evolith_arch --clone
+cd evolith_arch
 
 # Install all workspaces from the repo root
 npm install
@@ -288,7 +288,7 @@ node .harness/scripts/ci/01-validate-docs.mjs
 node .harness/scripts/ci/04-check-bilingual-parity.mjs
 ```
 
-If you only want to report a finding and not track it yourself, open an issue instead — the [issue chooser](https://github.com/beyondnetcode/evolith_arch32/issues/new/choose) offers a bug report, a feature request, a documentation gap, and an ADR proposal. A maintainer will allocate the `GT-###` for you.
+If you only want to report a finding and not track it yourself, open an issue instead — the [issue chooser](https://github.com/beyondnetcode/evolith_arch/issues/new/choose) offers a bug report, a feature request, a documentation gap, and an ADR proposal. A maintainer will allocate the `GT-###` for you.
 
 ## 7. Pull Request Process
 

@@ -62,7 +62,7 @@ Two further symptoms made the gap concrete:
 the enforcing script the ADR's declared implementation rather than its
 substitute.
 
-**In scope:** the root of the Core hub repository (`evolith_arch32`).
+**In scope:** the root of the Core hub repository (`evolith_arch`).
 
 **Out of scope:** satellite repository roots, which remain governed by
 [ADR-0070](./0070-lean-root-repository-taxonomy.md); and the internal layout of

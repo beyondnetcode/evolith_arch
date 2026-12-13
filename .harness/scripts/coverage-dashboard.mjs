@@ -137,7 +137,7 @@ function buildReport(generatedAt) {
 # [OK] Bilingual Coverage Dashboard
 
 **Generated:** ${generatedAt}
-**Repository:** evolith_arch32
+**Repository:** evolith_arch
 **Total EN files:** ${totalEn} | **ES files:** ${totalEs} | **Paired:** ${totalPaired} | **Coverage:** ${totalPct}%
 
 ---

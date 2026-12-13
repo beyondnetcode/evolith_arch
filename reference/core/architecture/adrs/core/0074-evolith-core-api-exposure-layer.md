@@ -16,7 +16,7 @@ Evolith Core has been historically distributed primarily as a CLI (`@beyondnet/e
 
 However, as the Evolith Tracker transitions into an independent SaaS SDLC Orchestrator, depending solely on a CLI-spawned MCP server or embedding the core libraries limits scalability, restricts protocol choices, and misplaces the network boundary. Evolith Tracker needs a robust, scalable, and secure API to query architectural evaluation results, without duplicating the domain logic.
 
-If we force the Tracker to host the domain logic, we violate the fundamental rule that `evolith_arch32` is the single source of truth for Core architecture.
+If we force the Tracker to host the domain logic, we violate the fundamental rule that `evolith_arch` is the single source of truth for Core architecture.
 
 ## Objective and Scope
 
@@ -35,7 +35,7 @@ If we force the Tracker to host the domain logic, we violate the fundamental rul
 
 1. **Tracker BFF (Backend-For-Frontend) inside Evolith Core:** Build the Tracker's backend in this repository. Rejected: Violates the repository boundary. Evolith Core is an architectural reference, not a product codebase for the Tracker UI.
 2. **Expose Core Domain via npm only:** Force the Tracker to import `@beyondnet/evolith-cli` as a library and build its own API. Rejected: Tracker becomes tightly coupled to Core's execution environment; any API logic wouldn't be reusable for other clients (like executive dashboards).
-3. **Evolith Core API using NestJS (chosen):** Build a dedicated API gateway (`src/apps/core-api`) inside the `evolith_arch32` monorepo using NestJS. This API wraps the Core Domain and exposes standard network interfaces. The Tracker remains an external consumer.
+3. **Evolith Core API using NestJS (chosen):** Build a dedicated API gateway (`src/apps/core-api`) inside the `evolith_arch` monorepo using NestJS. This API wraps the Core Domain and exposes standard network interfaces. The Tracker remains an external consumer.
 
 ## Decision and Rationale
 

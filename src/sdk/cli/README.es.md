@@ -50,7 +50,7 @@ pnpm add -g @beyondnet/evolith-cli
 yarn global add @beyondnet/evolith-cli
 ```
 
-O descarga el binario desde [GitHub Releases](https://github.com/beyondnetcode/evolith_arch32/releases) y agrégalo a tu PATH.
+O descarga el binario desde [GitHub Releases](https://github.com/beyondnetcode/evolith_arch/releases) y agrégalo a tu PATH.
 
 ### Verificar
 
@@ -1336,6 +1336,6 @@ MIT
 
 ## Soporte
 
-- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch32/issues)
-- [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions)
-- [Documentación](https://github.com/beyondnetcode/evolith_arch32#readme)
+- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch/issues)
+- [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions)
+- [Documentación](https://github.com/beyondnetcode/evolith_arch#readme)

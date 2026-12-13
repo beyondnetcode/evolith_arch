@@ -2,7 +2,7 @@
 # [OK] Bilingual Coverage Dashboard
 
 **Generated:** 2026-12-12T22:28:30.948Z
-**Repository:** evolith_arch32
+**Repository:** evolith_arch
 **Total EN files:** 501 | **ES files:** 498 | **Paired:** 497 | **Coverage:** 99.2%
 
 ---

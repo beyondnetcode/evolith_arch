@@ -1,7 +1,7 @@
 # Products
 
 > Auto-generated from repository documentation. Do not edit directly.
-> Source: [github.com/beyondnetcode/evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+> Source: [github.com/beyondnetcode/evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 
@@ -33,7 +33,7 @@ evolith-mcp
 
 **Key commands**: init, validate, adr, standards, docs, mcp serve
 
-Docs: [product/products/smart-cli/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/smart-cli)
+Docs: [product/products/smart-cli/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/smart-cli)
 
 ---
 
@@ -49,7 +49,7 @@ Exposes Evolith governance as real-time context for LLMs and autonomous agents t
 
 **Transports**: stdio (JSON-RPC 2.0), Streamable HTTP
 
-Docs: [product/products/mcp-services/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/mcp-services)
+Docs: [product/products/mcp-services/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/mcp-services)
 
 ---
 
@@ -66,7 +66,7 @@ Central validation, state, and governance engine. NestJS + TypeScript.
 
 **Stack**: NestJS, TypeScript, PostgreSQL, MongoDB, Redis, OPA WASM
 
-Docs: [product/products/core-api/](https://github.com/beyondnetcode/evolith_arch32/tree/main/product/products/core-api)
+Docs: [product/products/core-api/](https://github.com/beyondnetcode/evolith_arch/tree/main/product/products/core-api)
 
 
 ---
@@ -94,17 +94,17 @@ External Client / Tracker / Chat / CLI
 
 **Key endpoints**: `POST /v1/agent/handle` · `GET /v1/agent/skills` · `GET /health`
 
-Docs: [reference/core/architecture/foundations/](https://github.com/beyondnetcode/evolith_arch32/tree/main/reference/core/architecture/foundations)
+Docs: [reference/core/architecture/foundations/](https://github.com/beyondnetcode/evolith_arch/tree/main/reference/core/architecture/foundations)
 
 ---
 
 ## Related Pages
 
-- [Home](https://github.com/beyondnetcode/evolith_arch32/wiki/Home)
-- [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started)
-- [Architecture](https://github.com/beyondnetcode/evolith_arch32/wiki/Architecture)
-- [Governance](https://github.com/beyondnetcode/evolith_arch32/wiki/Governance)
-- [Contributing](https://github.com/beyondnetcode/evolith_arch32/wiki/Contributing)
+- [Home](https://github.com/beyondnetcode/evolith_arch/wiki/Home)
+- [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started)
+- [Architecture](https://github.com/beyondnetcode/evolith_arch/wiki/Architecture)
+- [Governance](https://github.com/beyondnetcode/evolith_arch/wiki/Governance)
+- [Contributing](https://github.com/beyondnetcode/evolith_arch/wiki/Contributing)
 
 ---
 

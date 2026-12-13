@@ -55,7 +55,7 @@ FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb836
 
 LABEL org.opencontainers.image.title="Evolith CLI"
 LABEL org.opencontainers.image.description="Evolith CLI — governance, standards validation, and AI agent integration for satellite repositories"
-LABEL org.opencontainers.image.source="https://github.com/beyondnetcode/evolith_arch32"
+LABEL org.opencontainers.image.source="https://github.com/beyondnetcode/evolith_arch"
 
 RUN apk add --no-cache bash git
 

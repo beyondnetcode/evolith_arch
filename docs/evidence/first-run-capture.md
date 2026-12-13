@@ -284,12 +284,12 @@ is on the [known-limitations](../known-limitations.md) page.)
 
 ## What in here is a defect
 
-- **The engine coverage gap above** is accepted by design — `68-validate-engine-verdict-parity.mjs` holds the two engines to agreement about facts, not about coverage. What is *not* accepted is that the default command never says which engine ran or what it could decide: [#628](https://github.com/beyondnetcode/evolith_arch32/issues/628).
+- **The engine coverage gap above** is accepted by design — `68-validate-engine-verdict-parity.mjs` holds the two engines to agreement about facts, not about coverage. What is *not* accepted is that the default command never says which engine ran or what it could decide: [#628](https://github.com/beyondnetcode/evolith_arch/issues/628).
 - **Two infrastructure rules are in no denominator.** `INFRA-001` and
   `INFRA-OPA-001` appear in no output. The loader rejects three ruleset files that
   ship inside the tarball, and as of 1.3.2 it no longer says so on stderr — the
   warning that used to disclose it is gone, so the omission is now silent
-  ([#575](https://github.com/beyondnetcode/evolith_arch32/issues/575)).
+  ([#575](https://github.com/beyondnetcode/evolith_arch/issues/575)).
 - **A first run on a phase-0 repository reports blocking findings.** That is a
   baseline, not a pass, and several rules still assume a fuller repository layout.
   Bringing the default to zero is tracked as GT-571 in the

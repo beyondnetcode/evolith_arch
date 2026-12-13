@@ -12,7 +12,7 @@ Accepted
 
 ## Contexto y problema
 Los tres productos .NET — **MMS**, **UMS** y **Evolith Tracker** — se consolidan en un único
-**monorepo de productos**, mientras **Evolith Core** (`evolith_arch32`) permanece como corpus de
+**monorepo de productos**, mientras **Evolith Core** (`evolith_arch`) permanece como corpus de
 gobernanza/referencia soberano y separado. Esa dirección se eligió tras un análisis fundamentado y
 verificado adversarialmente: absorber los productos *dentro* de Core violaría los cuatro invariantes
 que lo definen (corpus-de-referencia-no-app, motor stateless por ADR-0101, UMS-como-ejemplar-externo,
@@ -126,7 +126,7 @@ raíz de satélite (ADR-0070, dicotomía `src/`/`docs/`) sigue aplicando **por p
   C)** — el camino materialmente más barato que preserva el modelo satélite a costo de migración casi
   nulo; se conserva como fallback explícito. Se rechaza aquí porque el flujo atómico
   productor+consumidor de la Opción A lo exige la migración inminente de ownership M1–M4.
-- **Absorber los productos en `evolith_arch32`** — rechazado: viola los cuatro invariantes de Core y
+- **Absorber los productos en `evolith_arch`** — rechazado: viola los cuatro invariantes de Core y
   reemplazaría el estándar de Core (superar ADR-0048/0070/0079/0101). Es la fusión dañina.
 
 ## Referencias

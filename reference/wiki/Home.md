@@ -1,7 +1,7 @@
 # Evolith — Executable Architectural Governance Framework
 
 > Auto-generated from repository documentation. Do not edit directly.
-> Source: [github.com/beyondnetcode/evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+> Source: [github.com/beyondnetcode/evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 
@@ -64,10 +64,10 @@ evolith-mcp
 
 | Role | Start Here |
 |------|------------|
-| **Architect** | [Architecture](https://github.com/beyondnetcode/evolith_arch32/wiki/Architecture) |
-| **Developer** | [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started) |
-| **QA / SRE** | [Governance](https://github.com/beyondnetcode/evolith_arch32/wiki/Governance) |
-| **AI Agent** | [AGENTS.md](https://github.com/beyondnetcode/evolith_arch32/blob/main/AGENTS.md) |
+| **Architect** | [Architecture](https://github.com/beyondnetcode/evolith_arch/wiki/Architecture) |
+| **Developer** | [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started) |
+| **QA / SRE** | [Governance](https://github.com/beyondnetcode/evolith_arch/wiki/Governance) |
+| **AI Agent** | [AGENTS.md](https://github.com/beyondnetcode/evolith_arch/blob/main/AGENTS.md) |
 
 ---
 
@@ -84,11 +84,11 @@ evolith-mcp
 
 ## Related Pages
 
-- [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started)
-- [Architecture](https://github.com/beyondnetcode/evolith_arch32/wiki/Architecture)
-- [Products](https://github.com/beyondnetcode/evolith_arch32/wiki/Products)
-- [Governance](https://github.com/beyondnetcode/evolith_arch32/wiki/Governance)
-- [Contributing](https://github.com/beyondnetcode/evolith_arch32/wiki/Contributing)
+- [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started)
+- [Architecture](https://github.com/beyondnetcode/evolith_arch/wiki/Architecture)
+- [Products](https://github.com/beyondnetcode/evolith_arch/wiki/Products)
+- [Governance](https://github.com/beyondnetcode/evolith_arch/wiki/Governance)
+- [Contributing](https://github.com/beyondnetcode/evolith_arch/wiki/Contributing)
 
 ---
 
