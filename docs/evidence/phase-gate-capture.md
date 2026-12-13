@@ -20,7 +20,7 @@ animation only names in its caption.
 Reproduce it (Docker; the checkout can be any clone of this repository):
 
 ```bash
-git clone --depth 1 https://github.com/beyondnetcode/evolith_arch32 evolith
+git clone --depth 1 https://github.com/beyondnetcode/evolith_arch evolith
 docker run --rm -it -v "$PWD/evolith:/work/evolith:ro" -w /work node:20 bash
 ```
 

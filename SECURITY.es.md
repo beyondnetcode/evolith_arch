@@ -29,7 +29,7 @@ Usa uno de los canales privados siguientes:
 
 1. **GitHub Private Vulnerability Reporting (preferido).** Ve a la pestaña
    **Security → Report a vulnerability** del repositorio
-   (<https://github.com/beyondnetcode/evolith_arch32/security/advisories/new>).
+   (<https://github.com/beyondnetcode/evolith_arch/security/advisories/new>).
    Esto abre un aviso privado visible solo para ti y para los mantenedores.
 2. **Correo electrónico.** Escribe a **beyondnet.peru@gmail.com** con el asunto
    `[SECURITY] Evolith — <resumen corto>`. Si deseas cifrar el reporte, solicita

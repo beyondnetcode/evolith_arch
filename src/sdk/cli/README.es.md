@@ -50,7 +50,7 @@ pnpm add -g @beyondnet/evolith-cli
 yarn global add @beyondnet/evolith-cli
 ```
 
-O descarga el binario desde [GitHub Releases](https://github.com/beyondnetcode/evolith_arch32/releases) y agrégalo a tu PATH.
+O descarga el binario desde [GitHub Releases](https://github.com/beyondnetcode/evolith_arch/releases) y agrégalo a tu PATH.
 
 ### Verificar
 
@@ -423,6 +423,25 @@ responder, nunca debilitar la gobernanza, omitido no es aprobado, salida biling�
 
 ```bash
 evolith agents --install kratos
+```
+
+**Las personas del SDLC y la suite de agentes (integradas).** Las personas definidas en
+`.harness/agents/agent-specs.md` también son agentes integrados: `winston` (arquitecto
+principal), `po`, `analyst`, `pm`, `architect`, `sm`, `dev`, `qa`, `docs` y `devops`, más
+`orchestrator` (el enrutador, de `router-agent.md`) y `discovery` (el pipeline de intake de las
+fases 00/01.1, de `discovery-agents.md`). Cada una se instala sin preguntas, por nombre o por
+`@handle`, y escribe un ruleset (los principios enterprise más el Shared Operating Contract como
+`SDLC-01..05`) y un `AGENT.md` con las siete secciones que exige AGENTS.md: alcance, entradas,
+salidas, restricciones, handoff, checklist de validación y formato de auditoría. `--install sdlc`
+(alias `all`, `suite`) instala la suite completa, Kratos incluido. `agents --list` y la
+herramienta MCP `evolith-agent-list` ofrecen las personas en `suggested` y la suite en `suites`
+mientras no estén instaladas. El plugin de Claude Code `evolith-governance` trae los mismos
+agentes como subagentes.
+
+```bash
+evolith agents --install architect   # una persona (también: --install @architect)
+evolith agents --install sdlc        # Kratos y todas las personas
+evolith agents --install sdlc --dry-run
 ```
 
 **Plantillas de agente disponibles (agentes personalizados):**
@@ -1317,6 +1336,6 @@ MIT
 
 ## Soporte
 
-- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch32/issues)
-- [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions)
-- [Documentación](https://github.com/beyondnetcode/evolith_arch32#readme)
+- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch/issues)
+- [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions)
+- [Documentación](https://github.com/beyondnetcode/evolith_arch#readme)

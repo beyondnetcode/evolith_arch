@@ -31,7 +31,7 @@ npm install -g @beyondnet/evolith-cli
 # or: yarn global add @beyondnet/evolith-cli
 ```
 
-Or download a binary from [GitHub Releases](https://github.com/beyondnetcode/evolith_arch32/releases) and add it to your PATH.
+Or download a binary from [GitHub Releases](https://github.com/beyondnetcode/evolith_arch/releases) and add it to your PATH.
 
 ```bash
 evolith-cli --version
@@ -229,5 +229,5 @@ Deeper material lives in [`docs/`](./docs/):
 
 ## Support
 
-- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch32/issues)
-- [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions)
+- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch/issues)
+- [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions)

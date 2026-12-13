@@ -572,7 +572,7 @@ The repositories are well-organized but assume deep familiarity. Navigation is e
 ### Proposed communication layer (new files to create):
 
 ```
-evolith_arch32/
+evolith_arch/
 └── reference/
     └── governance/
         └── standards/

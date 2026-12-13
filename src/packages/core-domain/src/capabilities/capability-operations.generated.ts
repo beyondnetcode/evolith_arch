@@ -900,7 +900,7 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
   },
   {
     "name": "evolith-agent-install",
-    "description": "Install a new Evolith agent",
+    "description": "Install an Evolith agent: a built-in one (`kratos`, or an SDLC persona such as `architect`, `dev`, `qa`), the whole suite (`sdlc`), or a custom agent from a template",
     "surfaces": [
       "mcp"
     ],
@@ -912,7 +912,7 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
       "properties": {
         "name": {
           "type": "string",
-          "description": "Name of the agent to install"
+          "description": "Agent to install. Built-in: kratos, orchestrator, winston, discovery, po, analyst, pm, architect, sm, dev, qa, docs, devops. Suite: sdlc. Any other name installs a custom agent from `template`."
         },
         "template": {
           "type": "string",
@@ -1079,7 +1079,7 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
   },
   {
     "name": "evolith-agent-list",
-    "description": "List all installed Evolith agents",
+    "description": "List the installed Evolith agents and the built-in agents and suites not installed yet",
     "surfaces": [
       "mcp"
     ],

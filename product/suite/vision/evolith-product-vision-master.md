@@ -86,7 +86,7 @@ What Evolith **does not** do matters as much as what it does: the site manager i
 
 ## 2. Ecosystem and Governance Kernel
 
-### 2.1 Evolith Core (`evolith_arch32`)
+### 2.1 Evolith Core (`evolith_arch`)
 
 Evolith Core is the living Reference Corpus and engineering **Constitution**. It is readable by humans and consumable by machines.
 
@@ -168,7 +168,7 @@ flowchart TB
   subgraph TRK["repo · evolith_tracker (autonomous SaaS product)"]
     PWA["Evolith Tracker · PWA<br/>Web · Mobile"] --> BFF["BFF · Application Gateway<br/>NestJS · ADR-0075<br/>device payloads · PII · cookies"]
   end
-  subgraph CORE["repo · evolith_arch32 (Evolith Core · Constitution)"]
+  subgraph CORE["repo · evolith_arch (Evolith Core · Constitution)"]
     subgraph EXP["Core API Exposure Layer · ADR-0074"]
       API["apps/core-api<br/>REST · 12 controllers"]
       MCP["mcp-server<br/>MCP · 55 tools · 12 resources"]

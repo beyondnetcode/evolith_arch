@@ -120,7 +120,7 @@ export function renderViewer(svg, map) {
   </section>
   ${drawerHtml(t)}
 </main>
-<footer class="status-strip poster-strip"><span class="caption" id="caption"></span><a href="${esc(meta.repoUrl || 'https://github.com/beyondnetcode/evolith_arch32')}" rel="noopener" data-i18n="openRepo">${esc(t('openRepo'))}</a></footer>
+<footer class="status-strip poster-strip"><span class="caption" id="caption"></span><a href="${esc(meta.repoUrl || 'https://github.com/beyondnetcode/evolith_arch')}" rel="noopener" data-i18n="openRepo">${esc(t('openRepo'))}</a></footer>
 ${transcriptHtml(svg, t)}
 <script id="poster-data">window.__POSTER_DATA__=${JSON.stringify(posterData).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')};</script>
 <script type="module" src="./viewer.js"></script>

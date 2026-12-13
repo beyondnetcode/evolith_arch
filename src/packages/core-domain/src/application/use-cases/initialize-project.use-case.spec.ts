@@ -14,6 +14,7 @@
 
 import { IFileSystem } from '../../domain/interfaces';
 import { InitializeProjectUseCase } from './initialize-project.use-case';
+import { hasEvolithReadmeSection } from '../services/project-scaffolder.service';
 
 const catalogLoader = {
   loadRuntimeCatalog: () => [{ id: 'typescript' }, { id: 'python' }, { id: 'dotnet' }],
@@ -268,6 +269,33 @@ describe('InitializeProjectUseCase · never overwrites an existing repository', 
     expect(result.artifacts).not.toContain('my-sat/README.md');
     const manifest = JSON.parse(fs.files.get(`${root}/.evolith/scaffold-manifest.json`)!);
     expect(manifest.files['README.md']).toBeUndefined();
+  });
+
+  it('does not append a second section to a README written by CLI 1.3.2 (no marker)', async () => {
+    const legacyEn = '# my-sat\n\n> Bilingual navigation: [Español](./README.es.md)\n\n## Overview\n\nThis repository follows Evolith governance standards.\n';
+    const legacyEs = '# my-sat\n\n> Navegación bilingüe: [English](./README.md)\n\n## Descripción General\n\nEste repositorio sigue los estándares de gobernanza de Evolith.\n';
+    const { fs, result, root } = await initOver({ 'README.md': legacyEn, 'README.es.md': legacyEs });
+    expect(fs.files.get(`${root}/README.md`)).toBe(legacyEn);
+    expect(fs.files.get(`${root}/README.es.md`)).toBe(legacyEs);
+    expect(result.merged).not.toContain('README.md');
+    expect(result.preserved).toEqual(expect.arrayContaining(['README.md', 'README.es.md']));
+  });
+
+  it.each([
+    '## Evolith governance',
+    '### Gobernanza Evolith',
+    '## Evolith',
+    '## Gobernanza de Evolith',
+  ])('keeps a README that already has an equivalent "%s" heading untouched', async heading => {
+    const original = `# Suite\n\n${heading}\n\nWe are governed.\n`;
+    const { fs, result, root } = await initOver({ 'README.md': original });
+    expect(fs.files.get(`${root}/README.md`)).toBe(original);
+    expect(result.merged).not.toContain('README.md');
+  });
+
+  it('still appends the section when Evolith is only mentioned in passing', () => {
+    expect(hasEvolithReadmeSection('# Suite\n\nWe plan to adopt Evolith later.\n## Evolith-free zone notes\n')).toBe(false);
+    expect(hasEvolithReadmeSection('<!-- evolith:satellite -->')).toBe(true);
   });
 
   it('is idempotent: a second run changes nothing and creates nothing', async () => {

@@ -291,7 +291,7 @@ function main() {
       toLabel.push({
         subject,
         prNumber: pr.number,
-        subjectUrl: `https://github.com/beyondnetcode/evolith_arch32/pull/${pr.number}`,
+        subjectUrl: `https://github.com/beyondnetcode/evolith_arch/pull/${pr.number}`,
         rulesetId: ruleId,
         gateBlocked: blockedByViolation.has(ruleId),
         reason: blockedByViolation.has(ruleId) ? 'violation' : 'clean',

@@ -1,7 +1,7 @@
 # Architecture
 
 > Auto-generated from repository documentation. Do not edit directly.
-> Source: [github.com/beyondnetcode/evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+> Source: [github.com/beyondnetcode/evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 
@@ -48,7 +48,7 @@ ADRs capture significant architectural decisions. Each ADR includes:
 - **Decision**: What was decided
 - **Consequences**: What follows from the decision
 
-Browse all ADRs: [reference/core/architecture/adrs/](https://github.com/beyondnetcode/evolith_arch32/tree/main/reference/core/architecture/adrs)
+Browse all ADRs: [reference/core/architecture/adrs/](https://github.com/beyondnetcode/evolith_arch/tree/main/reference/core/architecture/adrs)
 
 ---
 
@@ -78,11 +78,11 @@ reference/core/architecture/
 
 ## Related Pages
 
-- [Home](https://github.com/beyondnetcode/evolith_arch32/wiki/Home)
-- [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started)
-- [Products](https://github.com/beyondnetcode/evolith_arch32/wiki/Products)
-- [Governance](https://github.com/beyondnetcode/evolith_arch32/wiki/Governance)
-- [Contributing](https://github.com/beyondnetcode/evolith_arch32/wiki/Contributing)
+- [Home](https://github.com/beyondnetcode/evolith_arch/wiki/Home)
+- [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started)
+- [Products](https://github.com/beyondnetcode/evolith_arch/wiki/Products)
+- [Governance](https://github.com/beyondnetcode/evolith_arch/wiki/Governance)
+- [Contributing](https://github.com/beyondnetcode/evolith_arch/wiki/Contributing)
 
 ---
 

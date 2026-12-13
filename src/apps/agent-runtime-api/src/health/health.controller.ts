@@ -79,7 +79,7 @@ export class HealthController {
   root() {
     return {
       service: 'Evolith Agent Runtime',
-      docs: 'https://github.com/beyondnetcode/evolith_arch32',
+      docs: 'https://github.com/beyondnetcode/evolith_arch',
       endpoints: ['GET /health', 'GET /v1/agent/skills', 'POST /v1/agent/handle'],
     };
   }

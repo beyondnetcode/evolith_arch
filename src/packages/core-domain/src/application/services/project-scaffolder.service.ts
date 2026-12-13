@@ -23,6 +23,26 @@ const COMMITLINT_DEPENDENCIES: Readonly<Record<string, string>> = Object.freeze(
 export const EVOLITH_README_MARKER = '<!-- evolith:satellite -->';
 
 /**
+ * Signs that a README already carries an Evolith section even without
+ * {@link EVOLITH_README_MARKER}: the README the CLI wrote up to 1.3.2 (whose
+ * overview sentence is matched in EN and ES), or a heading that names Evolith
+ * governance (`## Evolith governance`, `## Gobernanza Evolith`, `## Evolith`).
+ */
+const EVOLITH_README_SIGNS: readonly RegExp[] = [
+  /This repository follows Evolith governance standards/i,
+  /Este repositorio sigue los est[aá]ndares de gobernanza de Evolith/i,
+  /^#{1,6}[ \t]+(?:Evolith(?:[ \t]+(?:governance|gobernanza))?|(?:governance|gobernanza)[ \t]+(?:de[ \t]+)?Evolith)[ \t]*#*[ \t]*$/im,
+];
+
+/**
+ * True when `readme` already has an Evolith section, so `init` must not append
+ * another one: the marker, the pre-marker 1.3.2 README, or an equivalent heading.
+ */
+export function hasEvolithReadmeSection(readme: string): boolean {
+  return readme.includes(EVOLITH_README_MARKER) || EVOLITH_README_SIGNS.some(sign => sign.test(readme));
+}
+
+/**
  * What one scaffold run did to each path, relative to the project directory.
  *
  *  - `written`: created by this run — the only files fingerprinted in the
@@ -139,7 +159,8 @@ export class ProjectScaffolderService {
 
   /**
    * Write a README, or — when one already exists — append the Evolith section
-   * once, marked with {@link EVOLITH_README_MARKER}. The original text is kept
+   * once, marked with {@link EVOLITH_README_MARKER}, unless the README already
+   * has one ({@link hasEvolithReadmeSection}). The original text is kept
    * verbatim above it. Before this, `init` replaced the repository's README.
    */
   private async writeOrMergeReadme(projectDir: string, file: string, full: string, section: string): Promise<void> {
@@ -150,7 +171,9 @@ export class ProjectScaffolderService {
       return;
     }
     const current = await this.fs.readFile(file);
-    if (current.includes(EVOLITH_README_MARKER)) {
+    // Idempotent: a README that already has an Evolith section — marked, or
+    // written by the CLI before the marker existed (1.3.2) — is left as is.
+    if (hasEvolithReadmeSection(current)) {
       this.outcome.preserved.add(rel);
       return;
     }

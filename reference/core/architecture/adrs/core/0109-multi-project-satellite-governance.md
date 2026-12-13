@@ -12,7 +12,7 @@ Accepted
 
 ## Context and Problem
 The three .NET products — **MMS**, **UMS**, and **Evolith Tracker** — are being consolidated into a
-single **products monorepo**, while **Evolith Core** (`evolith_arch32`) remains a separate,
+single **products monorepo**, while **Evolith Core** (`evolith_arch`) remains a separate,
 sovereign governance/reference corpus. That direction was chosen after a grounded, adversarially
 verified analysis: absorbing the products *into* Core would violate Core's four defining invariants
 (reference-corpus-not-app, stateless engine per ADR-0101, UMS-as-external-exemplar, single TS/Node
@@ -123,7 +123,7 @@ and is explicitly out of scope — Core remains the sovereign upstream governanc
   materially cheaper path that preserves the satellite model at near-zero migration cost; retained as
   the explicit fallback. Rejected here because Option A's atomic producer+consumer workflow is
   required by the imminent M1–M4 tenant-ownership migration.
-- **Absorb the products into `evolith_arch32`** — rejected: violates Core's four invariants and would
+- **Absorb the products into `evolith_arch`** — rejected: violates Core's four invariants and would
   replace the Core standard (supersede ADR-0048/0070/0079/0101). This is the harmful merge.
 
 ## References

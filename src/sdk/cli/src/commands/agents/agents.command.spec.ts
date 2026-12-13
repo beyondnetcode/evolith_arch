@@ -559,9 +559,74 @@ describe('AgentsCommand — Kratos, the built-in Evolith expert', () => {
       const cmd = new AgentsCommand(prompt);
       await cmd.executeCommand(['list'], { format: 'json' });
       const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
-      expect(envelope.data.suggested).toEqual([
+      expect(envelope.data.suggested[0]).toEqual(
         expect.objectContaining({ name: 'kratos', recommended: true, install: 'evolith agents --install kratos' }),
-      ]);
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+describe('AgentsCommand — SDLC personas and the agent suite', () => {
+  const PERSONAS = ['winston', 'po', 'analyst', 'pm', 'architect', 'sm', 'dev', 'qa', 'docs', 'devops'];
+
+  it('offers every persona and the suite in the interactive install', async () => {
+    const prompt = makePrompt({ select: jest.fn().mockResolvedValueOnce('architect') });
+    const cmd = new AgentsCommand(prompt);
+    await cmd.executeCommand(['install']);
+    const values = (prompt.select as jest.Mock).mock.calls[0][0].options.map((o: { value: string }) => o.value);
+    expect(values).toEqual(expect.arrayContaining([...PERSONAS, 'sdlc', '__custom__']));
+    expect(mockInstall).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ name: 'architect' }), expect.anything());
+  });
+
+  it('`--install @qa` installs one persona with no prompt, with an AGENT.md carrying the seven sections', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { install: '@qa' });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockInstall).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ name: 'qa', template: 'sdlc-persona' }),
+      expect.objectContaining({ principles: expect.arrayContaining([expect.objectContaining({ id: 'SDLC-03' })]) }),
+    );
+    const md = mockWriteAgentFiles.mock.calls[0][2]['AGENT.md'] as string;
+    for (const h of ['Scope', 'Inputs', 'Outputs', 'Constraints', 'Handoff', 'Validation checklist', 'Audit output format']) {
+      expect(md).toContain(`## ${h}\n`);
+    }
+  });
+
+  it('`--install sdlc` installs Kratos and every persona in one run', async () => {
+    const prompt = makePrompt();
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await new AgentsCommand(prompt).executeCommand([], { install: 'sdlc', format: 'json' });
+      const installed = mockInstall.mock.calls.map(c => c[1].name);
+      expect(installed).toEqual(expect.arrayContaining(['kratos', ...PERSONAS, 'orchestrator', 'discovery']));
+      expect(mockWriteAgentFiles).toHaveBeenCalledTimes(installed.length);
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      expect(envelope.data).toEqual(expect.objectContaining({ suite: 'sdlc', count: installed.length, dryRun: false }));
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('`--install all --dry-run` writes nothing and lists what it would write', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { install: 'all', dryRun: true });
+    expect(mockInstall).not.toHaveBeenCalled();
+    expect(mockWriteAgentFiles).not.toHaveBeenCalled();
+    expect(mockPlanInstall).toHaveBeenCalledWith(expect.any(String), 'devops', ['AGENT.md']);
+  });
+
+  it('`agents list --format json` suggests the personas and the suite', async () => {
+    mockDiscover.mockResolvedValueOnce([]);
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await new AgentsCommand(makePrompt()).executeCommand(['list'], { format: 'json' });
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      const handles = envelope.data.suggested.map((s: { handle: string | null }) => s.handle);
+      expect(handles).toEqual(expect.arrayContaining(PERSONAS.map(p => `@${p}`)));
+      expect(envelope.data.suites).toEqual([expect.objectContaining({ name: 'sdlc', install: 'evolith agents --install sdlc' })]);
     } finally {
       log.mockRestore();
     }

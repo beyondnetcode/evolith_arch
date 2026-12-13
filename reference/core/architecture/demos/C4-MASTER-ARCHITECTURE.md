@@ -31,7 +31,7 @@ Choose a level of abstraction to explore the architecture:
 
 Beyond the hierarchical C4 model, the architecture can be analyzed through cross-cutting thematic lenses:
 
-- **Visual Map (Interactive Explorer):** Visual and dynamic navigation of the C4 model, flows, and integrations. [Open Visual Map](https://beyondnetcode.github.io/evolith_arch32/)
+- **Visual Map (Interactive Explorer):** Visual and dynamic navigation of the C4 model, flows, and integrations. [Open Visual Map](https://beyondnetcode.github.io/evolith_arch/)
 - **Deployment & Infrastructure:** Physical topologies (VPS, Coolify, future Kubernetes). [Explore Deployments](./view-by-deployment.md)
 - **E2E Traceability & Flows:** Data flows from initial intent through validation, rulesets, and outputs. [Explore Flows](./view-by-flow.md)
 - **Core Interface Flows:** IN/OUT contracts, processing paths, resilience, audit, and client guidance for every Core interface (includes **JSON Contract Examples**). [Explore Interface Flows](./view-by-interface-flow.md)

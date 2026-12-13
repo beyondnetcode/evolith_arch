@@ -8,10 +8,21 @@
  * everywhere and cannot drift between surfaces.
  */
 import { buildAgentRuleset } from './agent-ruleset-builder';
+import { SDLC_PERSONAS } from './sdlc-personas';
+
+export interface BuiltinAgentPrinciple {
+  readonly id: string;
+  readonly principle: string;
+  readonly statement: string;
+  readonly severity: 'MUST' | 'SHOULD';
+  readonly blocking: boolean;
+}
 
 export interface BuiltinAgent {
   /** Install name — also the directory under `rulesets/agents/`. */
   readonly name: string;
+  /** Mention handle (`@architect`); `findBuiltinAgent` accepts it too. */
+  readonly handle?: string;
   readonly displayName: string;
   /** Template recorded in the agent config/ruleset. */
   readonly template: string;
@@ -32,6 +43,10 @@ export interface BuiltinAgent {
    * checklist and audit output format.
    */
   readonly contract: BuiltinAgentContract;
+  /** Principles added to the enterprise base ruleset and rendered first under Constraints. */
+  readonly principles?: readonly BuiltinAgentPrinciple[];
+  /** Agent-specific sections rendered between Constraints and Handoff. */
+  readonly extraSections?: readonly { readonly heading: string; readonly lines: readonly string[] }[];
 }
 
 export interface BuiltinAgentContract {
@@ -58,6 +73,45 @@ export const REQUIRED_PERSONA_SECTIONS = Object.freeze([
 ] as const);
 
 export const KRATOS_AGENT_NAME = 'kratos';
+
+/** Principles specific to Kratos, on top of the enterprise-equivalent base. */
+const KRATOS_PRINCIPLES: readonly BuiltinAgentPrinciple[] = Object.freeze([
+  {
+    id: 'KRA-01',
+    principle: 'Answer from the Core, not from memory',
+    statement: 'Every claim about Evolith cites its source: a rule id, an ADR, a gate file, or the output of an evolith CLI/MCP command run in this repository.',
+    severity: 'MUST',
+    blocking: true,
+  },
+  {
+    id: 'KRA-02',
+    principle: 'Discover before answering',
+    statement: 'Use `evolith --help`, `evolith api --list` and the MCP tools to confirm commands, flags and tools exist in the installed version before recommending them.',
+    severity: 'MUST',
+    blocking: true,
+  },
+  {
+    id: 'KRA-03',
+    principle: 'Never weaken governance',
+    statement: 'Never fabricate gate evidence, mark a blocking rule non-blocking, or add a waiver to get a green run; explain what the rule needs instead.',
+    severity: 'MUST',
+    blocking: true,
+  },
+  {
+    id: 'KRA-04',
+    principle: 'Skipped is not passed',
+    statement: 'Report skipped and not-applicable rules as unknown, never as compliant.',
+    severity: 'MUST',
+    blocking: true,
+  },
+  {
+    id: 'KRA-05',
+    principle: 'Bilingual output',
+    statement: 'Documents Kratos writes for the satellite follow the EN/ES pairing convention.',
+    severity: 'SHOULD',
+    blocking: false,
+  },
+]);
 
 export const KRATOS: BuiltinAgent = Object.freeze({
   name: KRATOS_AGENT_NAME,
@@ -89,6 +143,18 @@ export const KRATOS: BuiltinAgent = Object.freeze({
     { source: 'MCP `evolith-knowledge-search`', covers: 'the Core knowledge base' },
   ],
   instructionsFile: 'AGENT.md',
+  principles: KRATOS_PRINCIPLES,
+  extraSections: [
+    {
+      heading: 'How to work',
+      lines: [
+        '1. Read `evolith.yaml` to learn the satellite\'s Core version and lifecycle phase.',
+        '2. Run `evolith validate --engine opa --format json` and read the verdicts, distinguishing failed, skipped and not-applicable.',
+        '3. For a phase question, run `evolith sdlc status` and read the gate file for the next phase.',
+        '4. Propose the smallest change that satisfies the rule, and name the rule it satisfies.',
+      ],
+    },
+  ],
   contract: {
     scope: [
       'Questions about Evolith itself: the Core, the evolith CLI, the MCP server, rulesets, ADRs, SDLC phase gates F1–F5 and the satellite taxonomy.',
@@ -129,57 +195,63 @@ export const KRATOS: BuiltinAgent = Object.freeze({
   },
 });
 
-/** Every built-in agent, recommended first. */
-export const BUILTIN_AGENTS: readonly BuiltinAgent[] = Object.freeze([KRATOS]);
+/** Every built-in agent, recommended first: Kratos, then the SDLC personas in SDLC order. */
+export const BUILTIN_AGENTS: readonly BuiltinAgent[] = Object.freeze([KRATOS, ...SDLC_PERSONAS]);
 
+function normalizeAgentName(name: string): string {
+  return name.trim().toLowerCase().replace(/^@/, '');
+}
+
+/** Finds a built-in agent by install name or handle (`architect`, `@architect`), case-insensitively. */
 export function findBuiltinAgent(name: string | undefined): BuiltinAgent | undefined {
   if (!name) return undefined;
-  const wanted = name.trim().toLowerCase();
+  const wanted = normalizeAgentName(name);
   return BUILTIN_AGENTS.find(a => a.name === wanted);
 }
 
-/** Principles specific to Kratos, on top of the enterprise-equivalent base. */
-const KRATOS_PRINCIPLES = [
-  {
-    id: 'KRA-01',
-    principle: 'Answer from the Core, not from memory',
-    statement: 'Every claim about Evolith cites its source: a rule id, an ADR, a gate file, or the output of an evolith CLI/MCP command run in this repository.',
-    severity: 'MUST',
-    blocking: true,
+/** A named set of built-in agents installed together. */
+export interface BuiltinAgentSuite {
+  readonly name: string;
+  /** Other names that select the suite (`--install all`). */
+  readonly aliases: readonly string[];
+  readonly displayName: string;
+  readonly description: { readonly en: string; readonly es: string };
+  /** Install names of its agents, in install order. */
+  readonly members: readonly string[];
+}
+
+export const SDLC_SUITE_NAME = 'sdlc';
+
+/** The full suite: Kratos plus every SDLC persona. */
+export const SDLC_SUITE: BuiltinAgentSuite = Object.freeze({
+  name: SDLC_SUITE_NAME,
+  aliases: Object.freeze(['all', 'suite']),
+  displayName: 'Evolith agent suite — Kratos and the SDLC personas',
+  description: {
+    en: `Installs every built-in agent: Kratos and the SDLC personas (${SDLC_PERSONAS.map(a => a.handle).join(', ')}).`,
+    es: `Instala todos los agentes built-in: Kratos y las personas del SDLC (${SDLC_PERSONAS.map(a => a.handle).join(', ')}).`,
   },
-  {
-    id: 'KRA-02',
-    principle: 'Discover before answering',
-    statement: 'Use `evolith --help`, `evolith api --list` and the MCP tools to confirm commands, flags and tools exist in the installed version before recommending them.',
-    severity: 'MUST',
-    blocking: true,
-  },
-  {
-    id: 'KRA-03',
-    principle: 'Never weaken governance',
-    statement: 'Never fabricate gate evidence, mark a blocking rule non-blocking, or add a waiver to get a green run; explain what the rule needs instead.',
-    severity: 'MUST',
-    blocking: true,
-  },
-  {
-    id: 'KRA-04',
-    principle: 'Skipped is not passed',
-    statement: 'Report skipped and not-applicable rules as unknown, never as compliant.',
-    severity: 'MUST',
-    blocking: true,
-  },
-  {
-    id: 'KRA-05',
-    principle: 'Bilingual output',
-    statement: 'Documents Kratos writes for the satellite follow the EN/ES pairing convention.',
-    severity: 'SHOULD',
-    blocking: false,
-  },
-] as const;
+  members: Object.freeze(BUILTIN_AGENTS.map(a => a.name)),
+});
+
+export const BUILTIN_AGENT_SUITES: readonly BuiltinAgentSuite[] = Object.freeze([SDLC_SUITE]);
+
+export function findBuiltinAgentSuite(name: string | undefined): BuiltinAgentSuite | undefined {
+  if (!name) return undefined;
+  const wanted = normalizeAgentName(name);
+  return BUILTIN_AGENT_SUITES.find(s => s.name === wanted || s.aliases.includes(wanted));
+}
+
+/** The agents of a suite, resolved from the catalog in install order. */
+export function suiteAgents(suite: BuiltinAgentSuite): BuiltinAgent[] {
+  return suite.members.map(n => findBuiltinAgent(n)).filter((a): a is BuiltinAgent => a !== undefined);
+}
+
 
 /**
- * The ruleset Kratos installs: the enterprise base (identity, audit trail,
- * approval chain, the selected ADRs/rulesets) plus the KRA-* principles.
+ * The ruleset a built-in agent installs: the enterprise base (identity, audit
+ * trail, approval chain, the selected ADRs/rulesets) plus the agent's own
+ * principles (KRA-* for Kratos, SDLC-* for the personas).
  */
 export function buildBuiltinAgentRuleset(agent: BuiltinAgent) {
   const base = buildAgentRuleset({
@@ -191,17 +263,18 @@ export function buildBuiltinAgentRuleset(agent: BuiltinAgent) {
   return {
     ...base,
     agent: { ...base.agent, template: agent.template },
-    principles: [...base.principles, ...(agent.name === KRATOS_AGENT_NAME ? KRATOS_PRINCIPLES.map(p => ({ ...p })) : [])],
+    principles: [...base.principles, ...(agent.principles ?? []).map(p => ({ ...p }))],
   };
 }
 
 /** `AGENT.md`: the operating instructions an LLM host loads for this agent. */
 export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
   const c = agent.contract;
-  const principles = agent.name === KRATOS_AGENT_NAME ? KRATOS_PRINCIPLES : [];
+  const principles = agent.principles ?? [];
   const bullets = (items: readonly string[]) => items.map(i => `- ${i}`);
   return [
     `# ${agent.displayName}`,
+    ...(agent.handle ? ['', `Mention: \`${agent.handle}\``] : []),
     '',
     agent.description.en,
     '',
@@ -219,12 +292,16 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     '',
     ...bullets(c.inputs),
     '',
-    '## Knowledge sources — consult them, in this order, before answering',
-    '',
-    '| Source | Covers |',
-    '|---|---|',
-    ...agent.knowledgeSources.map(k => `| ${k.source} | ${k.covers} |`),
-    '',
+    ...(agent.knowledgeSources.length > 0
+      ? [
+          '## Knowledge sources — consult them, in this order, before answering',
+          '',
+          '| Source | Covers |',
+          '|---|---|',
+          ...agent.knowledgeSources.map(k => `| ${k.source} | ${k.covers} |`),
+          '',
+        ]
+      : []),
     '## Outputs',
     '',
     ...bullets(c.outputs),
@@ -234,13 +311,7 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     ...principles.map(p => `- **${p.id} — ${p.principle}** (${p.severity}). ${p.statement}`),
     ...bullets(c.constraints),
     '',
-    '## How to work',
-    '',
-    '1. Read `evolith.yaml` to learn the satellite\'s Core version and lifecycle phase.',
-    '2. Run `evolith validate --engine opa --format json` and read the verdicts, distinguishing failed, skipped and not-applicable.',
-    '3. For a phase question, run `evolith sdlc status` and read the gate file for the next phase.',
-    '4. Propose the smallest change that satisfies the rule, and name the rule it satisfies.',
-    '',
+    ...(agent.extraSections ?? []).flatMap(sec => [`## ${sec.heading}`, '', ...sec.lines, '']),
     '## Handoff',
     '',
     ...bullets(c.handoff),
@@ -256,5 +327,28 @@ export function renderBuiltinAgentInstructions(agent: BuiltinAgent): string {
     '',
     'One row per finding. Severity is the rule\'s own (`MUST`/`SHOULD`, blocking or not); skipped or not-applicable rules go in their own rows with Issue Type `unknown`.',
     '',
+  ].join('\n');
+}
+
+/** Directory, relative to the repository root, of the Claude Code plugin that ships the built-in agents. */
+export const CLAUDE_CODE_PLUGIN_AGENTS_DIR = 'plugins/evolith-governance/agents';
+
+/**
+ * A Claude Code subagent file (`agents/<name>.md` of the plugin): YAML
+ * frontmatter (`name`, `description`) followed by the same AGENT.md the CLI
+ * and MCP install into a satellite, so the three surfaces cannot drift.
+ * Generated by `.harness/scripts/generate-plugin-agents.mjs`.
+ */
+export function renderClaudeCodeAgent(agent: BuiltinAgent): string {
+  const description = `${agent.description.en} Install it in a satellite with \`evolith agents --install ${agent.name}\`.`;
+  return [
+    '---',
+    `name: ${agent.name}`,
+    `description: ${JSON.stringify(description)}`,
+    '---',
+    '',
+    '<!-- Generated from the Evolith Core built-in agent catalog (core-domain builtin-agents.ts). Do not edit by hand: run `node .harness/scripts/generate-plugin-agents.mjs`. -->',
+    '',
+    renderBuiltinAgentInstructions(agent),
   ].join('\n');
 }

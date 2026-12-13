@@ -6,7 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/@beyondnet/evolith-cli?label=%40beyondnet%2Fevolith-cli)](https://www.npmjs.com/package/@beyondnet/evolith-cli)
 [![node](https://img.shields.io/node/v/@beyondnet/evolith-cli)](https://www.npmjs.com/package/@beyondnet/evolith-cli)
-[![CI](https://img.shields.io/github/actions/workflow/status/beyondnetcode/evolith_arch32/ci-cd.yml?branch=main&label=CI)](https://github.com/beyondnetcode/evolith_arch32/actions/workflows/ci-cd.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/beyondnetcode/evolith_arch/ci-cd.yml?branch=main&label=CI)](https://github.com/beyondnetcode/evolith_arch/actions/workflows/ci-cd.yml)
 [![License](https://img.shields.io/badge/license-MIT-informational)](./LICENSE)
 
 **Your architecture rules, running on every PR.**
@@ -41,7 +41,7 @@ It reads your repository — folders, workflows, manifests, architecture decisio
 2. [Four terms you need](#four-terms-you-need) — rule, pack, topology and phase.
 3. [Use it in CI](#in-ci) — so it runs on every PR.
 
-Want more context? [The phase gate, in the CLI and in the Tracker](#the-phase-gate-in-the-cli-and-in-the-tracker) · [What is inside](#what-is-inside) · [How it compares](#how-it-compares) · [What it is not](#what-it-is-not) · [Documentation](#documentation) · [Interactive atlas](https://beyondnetcode.github.io/evolith_arch32/)
+Want more context? [The phase gate, in the CLI and in the Tracker](#the-phase-gate-in-the-cli-and-in-the-tracker) · [What is inside](#what-is-inside) · [How it compares](#how-it-compares) · [What it is not](#what-it-is-not) · [Documentation](#documentation) · [Interactive atlas](https://beyondnetcode.github.io/evolith_arch/)
 
 ---
 
@@ -95,7 +95,7 @@ The CLI evaluates and proposes; beyond the evidence it prints, it keeps nothing.
 ## In CI
 
 ```yaml
-- uses: beyondnetcode/evolith_arch32@v1
+- uses: beyondnetcode/evolith_arch@v1
   with:
     fail-on-violation: true
 ```
@@ -123,7 +123,7 @@ For an AI agent, the same engine as an MCP server over stdio (Node ≥ 20):
 
 How many rules, packs and ADRs your installation loads is printed by `evolith rulesets`; the tree's counts are measured by CI on every PR and published in the [corpus inventory](./reference/core/control-center/maturity-reports/inventory-summary.md).
 
-<div align="center"><a href="https://beyondnetcode.github.io/evolith_arch32/master-view.html" title="Open the interactive diagram"><img src="./reference/core/sdlc/assets/master-view.svg" alt="How the CLI, the Core and the five SDLC phases fit together" width="820" /></a><br/><sub><b><a href="https://beyondnetcode.github.io/evolith_arch32/master-view.html">Open the interactive viewer</a></b> — guided tour in eleven stops · drag to pan · scroll to zoom · numbers derived from the tree on every build</sub></div>
+<div align="center"><a href="https://beyondnetcode.github.io/evolith_arch/master-view.html" title="Open the interactive diagram"><img src="./reference/core/sdlc/assets/master-view.svg" alt="How the CLI, the Core and the five SDLC phases fit together" width="820" /></a><br/><sub><b><a href="https://beyondnetcode.github.io/evolith_arch/master-view.html">Open the interactive viewer</a></b> — guided tour in eleven stops · drag to pan · scroll to zoom · numbers derived from the tree on every build</sub></div>
 
 ---
 
@@ -174,7 +174,7 @@ They are complements, not substitutes: ArchUnit and dependency-cruiser see *insi
 
 ## Contributing
 
-**Start here:** [issues that are good for a first contribution](https://github.com/beyondnetcode/evolith_arch32/issues?q=is%3Aopen+label%3A%22good+first+issue%22) — most touch a single file. Unsure before opening a PR? [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions).
+**Start here:** [issues that are good for a first contribution](https://github.com/beyondnetcode/evolith_arch/issues?q=is%3Aopen+label%3A%22good+first+issue%22) — most touch a single file. Unsure before opening a PR? [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions).
 
 **Three ways to contribute without writing TypeScript:** correct a count that disagrees between docs and code · translate a hub into Spanish · add a rule to `src/rulesets/`.
 

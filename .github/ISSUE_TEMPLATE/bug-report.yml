@@ -11,7 +11,7 @@ body:
         what happened instead.
 
         If the problem is a security vulnerability, **stop here** and report it privately
-        instead: https://github.com/beyondnetcode/evolith_arch32/security/advisories/new
+        instead: https://github.com/beyondnetcode/evolith_arch/security/advisories/new
 
   - type: dropdown
     id: surface

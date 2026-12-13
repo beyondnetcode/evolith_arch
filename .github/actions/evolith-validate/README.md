@@ -30,14 +30,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Validate Evolith governance
-        uses: beyondnetcode/evolith_arch32@main
+        uses: beyondnetcode/evolith_arch@main
 ```
 
 ### Inheritance ruleset only
 
 ```yaml
       - name: Validate Evolith inheritance
-        uses: beyondnetcode/evolith_arch32@main
+        uses: beyondnetcode/evolith_arch@main
         with:
           ruleset: inheritance
 ```
@@ -46,7 +46,7 @@ jobs:
 
 ```yaml
       - name: Validate Evolith governance
-        uses: beyondnetcode/evolith_arch32@main
+        uses: beyondnetcode/evolith_arch@main
         with:
           satellite-path: '.'
           ruleset: 'inheritance'
@@ -105,7 +105,7 @@ jobs:
 
 ```yaml
       - name: Validate against the standards this tenant adopted
-        uses: beyondnetcode/evolith_arch32@main
+        uses: beyondnetcode/evolith_arch@main
         with:
           select: |
             standards/ssdf-v1.1.rules.json

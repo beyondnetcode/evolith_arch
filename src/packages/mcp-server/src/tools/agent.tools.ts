@@ -7,9 +7,13 @@ import type { AgentRuntimeRequestWire } from '@beyondnet/evolith-agent-runtime';
 import { sanitizePathInput } from '../utils/path-security';
 import {
   BUILTIN_AGENTS,
+  BUILTIN_AGENT_SUITES,
+  BuiltinAgent,
   buildBuiltinAgentRuleset,
   findBuiltinAgent,
+  findBuiltinAgentSuite,
   renderBuiltinAgentInstructions,
+  suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 
 interface AgentInfo {
@@ -26,11 +30,15 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
     {
       schema: {
         name: 'evolith-agent-install',
-        description: 'Install a new Evolith agent',
+        description:
+          'Install an Evolith agent: a built-in one (`kratos`, or an SDLC persona such as `architect`, `dev`, `qa`), the whole suite (`sdlc`), or a custom agent from a template',
         inputSchema: {
           type: 'object',
           properties: {
-            name: { type: 'string', description: 'Name of the agent to install' },
+            name: {
+              type: 'string',
+              description: `Agent to install. Built-in: ${BUILTIN_AGENTS.map(a => a.name).join(', ')}. Suite: ${BUILTIN_AGENT_SUITES.map(s => s.name).join(', ')}. Any other name installs a custom agent from \`template\`.`,
+            },
             template: { type: 'string', description: 'Template: standard, minimal, enterprise', default: 'standard' },
             dir: { type: 'string', description: 'Directory to install into' },
             confirm: { type: 'boolean', description: 'Confirm mutative operation' },
@@ -47,7 +55,7 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
     {
       schema: {
         name: 'evolith-agent-list',
-        description: 'List all installed Evolith agents',
+        description: 'List the installed Evolith agents and the built-in agents and suites not installed yet',
         inputSchema: {
           type: 'object',
           properties: { dir: { type: 'string', description: 'Directory to search' } },
@@ -120,29 +128,55 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
   ];
 }
 
-async function agentInstall(name: string, template: string, dir: string, fs: IFileSystem) {
-  // Validate name against path traversal (H4 / CWE-22)
-  const sanitizedName = sanitizePathInput(name, dir);
-  const rulesetDir = path.join(dir, 'rulesets', 'agents', path.basename(sanitizedName));
+/** Writes a built-in agent exactly as the Core defines it — same ruleset and instructions as the CLI. */
+async function writeBuiltinAgent(builtin: BuiltinAgent, dir: string, fs: IFileSystem) {
+  const rulesetDir = path.join(dir, 'rulesets', 'agents', builtin.name);
   const rulesetPath = path.join(rulesetDir, 'agent.rules.json');
   await fs.ensureDir(rulesetDir);
-  // A built-in agent (Kratos) is installed exactly as the Core defines it,
-  // whatever template was passed — same ruleset and instructions as the CLI.
+  await fs.writeJson(rulesetPath, buildBuiltinAgentRuleset(builtin));
+  const instructionsPath = path.join(rulesetDir, builtin.instructionsFile);
+  await fs.writeFile(instructionsPath, renderBuiltinAgentInstructions(builtin));
+  return { rulesetPath, instructionsPath };
+}
+
+async function agentInstall(name: string, template: string, dir: string, fs: IFileSystem) {
+  // A suite (`sdlc`) installs every one of its built-in agents.
+  const suite = findBuiltinAgentSuite(name);
+  if (suite) {
+    const installed = [];
+    for (const agent of suiteAgents(suite)) {
+      const paths = await writeBuiltinAgent(agent, dir, fs);
+      installed.push({ agent: agent.name, handle: agent.handle ?? null, template: agent.template, ...paths });
+    }
+    return {
+      success: true,
+      suite: suite.name,
+      builtin: true,
+      agents: installed,
+      count: installed.length,
+      message: `Suite '${suite.name}' installed: ${installed.length} agents`,
+    };
+  }
+  // A built-in agent (Kratos or an SDLC persona, by name or `@handle`) is
+  // installed exactly as the Core defines it, whatever template was passed.
   const builtin = findBuiltinAgent(name);
   if (builtin) {
-    await fs.writeJson(rulesetPath, buildBuiltinAgentRuleset(builtin));
-    const instructionsPath = path.join(rulesetDir, builtin.instructionsFile);
-    await fs.writeFile(instructionsPath, renderBuiltinAgentInstructions(builtin));
+    const paths = await writeBuiltinAgent(builtin, dir, fs);
     return {
       success: true,
       agent: builtin.name,
       template: builtin.template,
       builtin: true,
-      rulesetPath,
-      instructionsPath,
+      ...paths,
       message: `Agent '${builtin.name}' (${builtin.displayName}) installed successfully`,
     };
   }
+  // Validate a custom name against path traversal (H4 / CWE-22). Built-in
+  // agents above are written under their canonical catalog name only.
+  const sanitizedName = sanitizePathInput(name, dir);
+  const rulesetDir = path.join(dir, 'rulesets', 'agents', path.basename(sanitizedName));
+  const rulesetPath = path.join(rulesetDir, 'agent.rules.json');
+  await fs.ensureDir(rulesetDir);
   await fs.writeJson(rulesetPath, getAgentTemplate(name, template));
   return {
     success: true,
@@ -158,6 +192,7 @@ function suggestedAgents(installed: readonly { name: string }[]) {
   const names = new Set(installed.map(a => a.name));
   return BUILTIN_AGENTS.filter(a => !names.has(a.name)).map(a => ({
     name: a.name,
+    handle: a.handle ?? null,
     displayName: a.displayName,
     description: a.description.en,
     recommended: a.recommended,
@@ -166,10 +201,23 @@ function suggestedAgents(installed: readonly { name: string }[]) {
   }));
 }
 
+/** Suites with at least one agent not installed yet. */
+function suggestedSuites(installed: readonly { name: string }[]) {
+  const names = new Set(installed.map(a => a.name));
+  return BUILTIN_AGENT_SUITES.filter(s => s.members.some(m => !names.has(m))).map(s => ({
+    name: s.name,
+    displayName: s.displayName,
+    description: s.description.en,
+    members: [...s.members],
+    missing: s.members.filter(m => !names.has(m)),
+    install: { tool: 'evolith-agent-install', arguments: { name: s.name, confirm: true }, cli: `evolith agents --install ${s.name}` },
+  }));
+}
+
 async function agentList(dir: string, fs: IFileSystem) {
   const agentsDir = path.join(dir, 'rulesets', 'agents');
   if (!(await fs.exists(agentsDir))) {
-    return { agents: [], message: 'No agents directory found', suggested: suggestedAgents([]) };
+    return { agents: [], message: 'No agents directory found', suggested: suggestedAgents([]), suites: suggestedSuites([]) };
   }
   const names = await fs.readdirNames(agentsDir);
   const agents: AgentInfo[] = [];
@@ -192,7 +240,7 @@ async function agentList(dir: string, fs: IFileSystem) {
       }
     }
   }
-  return { agents, count: agents.length, suggested: suggestedAgents(agents) };
+  return { agents, count: agents.length, suggested: suggestedAgents(agents), suites: suggestedSuites(agents) };
 }
 
 /**
