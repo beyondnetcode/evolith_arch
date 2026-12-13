@@ -578,7 +578,7 @@ Los repositorios están bien organizados pero asumen familiaridad profunda. La n
 ### Capa de comunicación propuesta (nuevos archivos a crear):
 
 ```
-evolith_arch32/
+evolith_arch/
 └── reference/
     └── governance/
         └── standards/

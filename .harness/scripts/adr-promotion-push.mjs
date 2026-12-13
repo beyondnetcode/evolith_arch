@@ -20,7 +20,7 @@ Options:
 
 Workflow:
 1. Validates the ADR has proper structure
-2. Copies to appropriate location in evolith_arch32
+2. Copies to appropriate location in evolith_arch
 3. Creates a promotion record
 4. Commits with proper message format
 

@@ -20,7 +20,7 @@ import {
 
 const RESULTS = {
   date: '2026-07-30',
-  repo: { name: 'github.com/beyondnetcode/evolith_arch32', commit: 'abc123' },
+  repo: { name: 'github.com/beyondnetcode/evolith_arch', commit: 'abc123' },
   scorecard: { version: 'v5.0.0', commit: 'def456' },
   score: 6.4,
   checks: [

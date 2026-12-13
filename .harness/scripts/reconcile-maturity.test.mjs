@@ -41,7 +41,7 @@ test('runtime evidence accepts fresh PASS and gap-backed BLOCKED checks', () => 
   const base = {
     observedAt: '2026-06-13',
     commit: 'ae21c92',
-    source: 'https://github.com/beyondnetcode/evolith_arch32/actions/runs/1',
+    source: 'https://github.com/beyondnetcode/evolith_arch/actions/runs/1',
     summary: 'Evidence',
   };
   const evidence = {
@@ -69,7 +69,7 @@ test('runtime evidence accepts RESOLVED checks mapped to a closed gap without a 
   const base = {
     observedAt: '2026-06-13',
     commit: 'ae21c92',
-    source: 'https://github.com/beyondnetcode/evolith_arch32/actions/runs/1',
+    source: 'https://github.com/beyondnetcode/evolith_arch/actions/runs/1',
     summary: 'Evidence',
   };
   const evidence = {

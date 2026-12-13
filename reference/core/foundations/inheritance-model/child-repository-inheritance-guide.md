@@ -133,7 +133,7 @@ Local ADRs in child repositories follow the same format as base ADRs, with two a
 
 > **Status:** Accepted
 > **Date:** 2026-05-22
-> **Extends:** [ADR-0015 — Event-Driven Architecture Intra-Domain](https://github.com/beyondnetcode/evolith_arch32/reference/core/architecture/adrs/core/0015-event-driven-architecture-intra-domain.md)
+> **Extends:** [ADR-0015 — Event-Driven Architecture Intra-Domain](https://github.com/beyondnetcode/evolith_arch/reference/core/architecture/adrs/core/0015-event-driven-architecture-intra-domain.md)
 
 ## Context
 
@@ -157,7 +157,7 @@ Dead-letter queue `payments.dlq` receives all unacknowledged messages after 3 re
 
 > **Status:** Accepted
 > **Date:** 2026-05-22
-> **Overrides:** [ADR-0030 — API Gateway: Kong vs NestJS](https://github.com/beyondnetcode/evolith_arch32/reference/core/architecture/adrs/core/0030-two-tier-distributed-gateway-model.md)
+> **Overrides:** [ADR-0030 — API Gateway: Kong vs NestJS](https://github.com/beyondnetcode/evolith_arch/reference/core/architecture/adrs/core/0030-two-tier-distributed-gateway-model.md)
 
 ## Divergence Justification
 
@@ -184,7 +184,7 @@ Steps to perform when creating a new child repository from this base.
 ### Step 1 — Initialize the repository
 
 ```bash
-git clone --depth 1 https://github.com/beyondnetcode/evolith_arch32.git my-product
+git clone --depth 1 https://github.com/beyondnetcode/evolith_arch.git my-product
 cd my-product
 rm -rf .git
 git init
@@ -252,7 +252,7 @@ Upstream changes are communicated through the base repository's ADR registry and
 ```markdown
 # DECISIONS.md — [Product Name]
 
-Upstream base: https://github.com/beyondnetcode/evolith_arch32
+Upstream base: https://github.com/beyondnetcode/evolith_arch
 Base version at init: [commit hash or tag]
 Last triage: [date]
 

@@ -1,6 +1,6 @@
 name: Publish GitHub Pages
 
-# The two public views — the Atlas (https://beyondnetcode.github.io/evolith_arch32/)
+# The two public views — the Atlas (https://beyondnetcode.github.io/evolith_arch/)
 # and the E2E master view (/master-view.html) — were published by hand until
 # 2026-09-19: the `gh-pages` branch carried a copy of `reference/core/architecture/demos`
 # that predated the 2026-07-04 taxonomy move, and a master view whose counts were

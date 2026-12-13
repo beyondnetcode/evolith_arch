@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * SDLC Deep Audit — Evolith Core (evolith_arch32)
+ * SDLC Deep Audit — Evolith Core (evolith_arch)
  *
  * Evaluates Evolith Core against the vision of an "executable SDLC
  * system + Architecture Validation", measuring distance between the
@@ -544,7 +544,7 @@ function run() {
 
   const report = {
     generatedAt: new Date().toISOString(),
-    repository: "evolith_arch32",
+    repository: "evolith_arch",
     metrics: {
       totalTopologies: corpus.count,
       topologyFilesPerDir: corpus.topologies.map(t => `${t.name}: ${t.fileCount}`),

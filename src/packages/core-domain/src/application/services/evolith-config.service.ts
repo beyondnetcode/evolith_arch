@@ -64,7 +64,7 @@ export class EvolithConfigService {
 
     return {
       satellitePath: projectPath,
-      corePath: corePath || config.topology ? path.join(projectPath, '..', 'evolith_arch32') : undefined,
+      corePath: corePath || config.topology ? path.join(projectPath, '..', 'evolith_arch') : undefined,
       engine: (cliOptions?.engine as 'native' | 'opa') || config.engine || 'native',
       topology: (cliOptions?.topology as string) || config.topology,
       phase: (cliOptions?.phase as string) || config.phase,

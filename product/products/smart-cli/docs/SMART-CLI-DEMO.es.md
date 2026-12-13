@@ -4,7 +4,7 @@
 
 **Versión:** 0.0.3-beta
 **Paquete:** `@beyondnet/evolith-cli`
-**Repositorio:** [evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+**Repositorio:** [evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 

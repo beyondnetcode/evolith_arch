@@ -88,7 +88,7 @@ export function resolveResourceMetadata(
     resource,
     authorizationServers,
     scopesSupported: scopes?.length ? scopes : undefined,
-    documentation: 'https://github.com/beyondnetcode/evolith_arch32#readme',
+    documentation: 'https://github.com/beyondnetcode/evolith_arch#readme',
   };
 }
 

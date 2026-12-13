@@ -15,7 +15,7 @@
     "brand": "EVOLITH",
     "tagline": "·  E2E PRODUCT VISION",
     "subtitle": "Governed Composition  ·  Stateless Evaluation Core  ·  Federated Five-Phase SDLC",
-    "repo": "repo · evolith_arch32 · numbers as of {{asOf}}",
+    "repo": "repo · evolith_arch · numbers as of {{asOf}}",
     "adrs": "ADR-0101 · ADR-0074 · ADR-0102 · ADR-0116 · ADR-0125 · ADR-0128 · ADR-0129"
   },
   "doors": {
@@ -98,7 +98,7 @@
     "link": "EvaluationContext ↓   ·   ↑ EvaluationResult — a verdict, never a decision (ADR-0101)"
   },
   "core": {
-    "title": "THE CORE · repo evolith_arch32 — stateless engine + the Constitution (ADR-0101)",
+    "title": "THE CORE · repo evolith_arch — stateless engine + the Constitution (ADR-0101)",
     "engineSubtitle": "STATELESS EVALUATION ENGINE — @beyondnet/evolith-core-domain {{packages.coreDomain.version}}",
     "formula": "EvaluationContext → EvaluationResult",
     "formulaNotes": [
