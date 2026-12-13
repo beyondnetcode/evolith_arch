@@ -82,7 +82,7 @@ describe('agent tools', () => {
   });
   it('always suggests Kratos while it is not installed, and installs it as the Core defines it', async () => {
     const empty = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: Array<{ name: string; recommended: boolean }> };
-    expect(empty.suggested).toEqual([expect.objectContaining({ name: 'kratos', recommended: true })]);
+    expect(empty.suggested[0]).toEqual(expect.objectContaining({ name: 'kratos', recommended: true }));
 
     const install = (await byName(tools, 'evolith-agent-install').execute({ name: 'kratos', dir })) as {
       builtin: boolean;
@@ -96,8 +96,52 @@ describe('agent tools', () => {
     const validate = (await byName(tools, 'evolith-agent-validate').execute({ name: 'kratos', dir })) as { valid: boolean };
     expect(validate.valid).toBe(true);
 
-    const after = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: unknown[]; count: number };
+    const after = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: Array<{ name: string }>; count: number };
     expect(after.count).toBe(1);
+    expect(after.suggested.map(s => s.name)).not.toContain('kratos');
+  });
+
+  it('lists the SDLC personas and the suite while they are not installed', async () => {
+    const empty = (await byName(tools, 'evolith-agent-list').execute({ dir })) as {
+      suggested: Array<{ name: string; handle: string | null }>;
+      suites: Array<{ name: string; missing: string[] }>;
+    };
+    const handles = empty.suggested.map(s => s.handle);
+    for (const h of ['@winston', '@po', '@analyst', '@pm', '@architect', '@sm', '@dev', '@qa', '@docs', '@devops']) {
+      expect(handles).toContain(h);
+    }
+    expect(empty.suites).toEqual([expect.objectContaining({ name: 'sdlc' })]);
+    expect(empty.suites[0].missing).toHaveLength(empty.suggested.length);
+  });
+
+  it('installs one persona by its handle, with an AGENT.md carrying the seven sections', async () => {
+    const install = (await byName(tools, 'evolith-agent-install').execute({ name: '@architect', dir })) as {
+      agent: string;
+      template: string;
+      instructionsPath: string;
+    };
+    expect(install.agent).toBe('architect');
+    expect(install.template).toBe('sdlc-persona');
+    expect(install.instructionsPath).toBe(path.join(dir, 'rulesets', 'agents', 'architect', 'AGENT.md'));
+    const md = await fsExtra.readFile(install.instructionsPath, 'utf8');
+    for (const h of ['Scope', 'Inputs', 'Outputs', 'Constraints', 'Handoff', 'Validation checklist', 'Audit output format']) {
+      expect(md).toContain(`## ${h}\n`);
+    }
+    const validate = (await byName(tools, 'evolith-agent-validate').execute({ name: 'architect', dir })) as { valid: boolean };
+    expect(validate.valid).toBe(true);
+  });
+
+  it('installs the whole suite with one call, and then suggests nothing', async () => {
+    const install = (await byName(tools, 'evolith-agent-install').execute({ name: 'sdlc', dir })) as {
+      suite: string;
+      count: number;
+      agents: Array<{ agent: string }>;
+    };
+    expect(install.suite).toBe('sdlc');
+    expect(install.agents.map(a => a.agent)).toEqual(expect.arrayContaining(['kratos', 'winston', 'architect', 'devops']));
+    const after = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { suggested: unknown[]; suites: unknown[]; count: number };
+    expect(after.count).toBe(install.count);
     expect(after.suggested).toEqual([]);
+    expect(after.suites).toEqual([]);
   });
 });
