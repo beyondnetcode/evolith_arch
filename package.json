@@ -48,5 +48,11 @@
     "hono": "4.13.26",
     "qs": "6.17.2",
     "baseline-browser-mapping": "2.11.23"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "protobufjs": true,
+    "@parcel/watcher": true,
+    "@scarf/scarf": false
   }
 }
