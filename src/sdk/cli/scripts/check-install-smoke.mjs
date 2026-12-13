@@ -90,7 +90,10 @@ export function collectWorkspaceSpecifiers(dir) {
       if (entry.isDirectory()) {
         if (entry.name === 'node_modules') continue;
         walk(full);
-      } else if (entry.name.endsWith('.js') || entry.name.endsWith('.cjs') || entry.name.endsWith('.mjs')) {
+      } else if (/\.(?:c|m)?js$/.test(entry.name) || /\.d\.(?:c|m)?ts$/.test(entry.name)) {
+        // Declaration files count too: a package whose sibling imports are type-only
+        // (`import type`, erased from the .js) still makes every TypeScript consumer
+        // resolve them, and without this the scan read "zero" and failed as vacuous.
         const src = readFileSync(full, 'utf8');
         let m;
         while ((m = SPECIFIER_RE.exec(src)) !== null) found.add(m[1]);
