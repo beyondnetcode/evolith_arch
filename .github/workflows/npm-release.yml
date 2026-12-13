@@ -141,7 +141,7 @@ jobs:
           # landed in the CLI, byte for byte. Paths are taken from the canonical side so
           # nothing here names a file that only exists after the copy.
           CLI=src/sdk/cli
-          for src in reference/governance/sdlc/gates/*.json src/rulesets/sdlc/artifact-registry.json src/rulesets/opa/policy.wasm; do
+          for src in reference/governance/sdlc/gates/*.json src/rulesets/sdlc/artifact-registry.json src/rulesets/opa/*.wasm; do
             dst="$CLI/${src#src/}"
             cmp -s "$src" "$dst" || { echo "::error::$dst does not match $src after bundling"; exit 1; }
           done
