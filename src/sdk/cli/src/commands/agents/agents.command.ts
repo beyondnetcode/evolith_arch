@@ -8,11 +8,16 @@ import { AgentRegistryService, AgentInfo } from '../../infrastructure/adapters/a
 import { buildAgentRuleset } from '@beyondnet/evolith-core-domain/application/agents/agent-ruleset-builder';
 import {
   BUILTIN_AGENTS,
+  BUILTIN_AGENT_SUITES,
   BuiltinAgent,
+  BuiltinAgentSuite,
   buildBuiltinAgentRuleset,
   findBuiltinAgent,
+  findBuiltinAgentSuite,
   KRATOS,
   renderBuiltinAgentInstructions,
+  SDLC_SUITE,
+  suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { EvolithRestClient } from '@beyondnet/evolith-sdk';
@@ -165,23 +170,14 @@ export class AgentsCommand extends BaseEvolithCommand {
     }
 
     try {
-      // Built-in agents (Kratos) are always offered: `--install kratos` installs
-      // one with no prompt at all, and the interactive flow lists them first.
-      const requested = typeof options?.install === 'string' ? options.install : undefined;
-      let builtin = findBuiltinAgent(requested);
-      if (!builtin && !requested) {
-        const choice = String(await this.promptService.select({
-          message: 'Which agent do you want to install?',
-          options: [
-            ...BUILTIN_AGENTS.map(a => ({
-              value: a.name,
-              label: `${a.displayName}${a.recommended ? ' (recommended)' : ''}`,
-              hint: a.description.en,
-            })),
-            { value: '__custom__', label: 'Custom agent', hint: 'Choose a name, template, ADRs and rulesets' },
-          ],
-        }));
-        builtin = findBuiltinAgent(choice);
+      // Built-in agents (Kratos and the SDLC personas) are always offered:
+      // `--install kratos` / `--install architect` installs one with no prompt,
+      // `--install sdlc` (or `all`) installs the whole suite, and the
+      // interactive flow lists them first.
+      const { builtin, suite } = await this.resolveBuiltinChoice(options);
+      if (suite) {
+        await this.installBuiltinSuite(suite, options, { meta, startedAt });
+        return;
       }
       if (builtin) {
         await this.installBuiltinAgent(builtin, options, { meta, startedAt });
@@ -299,14 +295,33 @@ export class AgentsCommand extends BaseEvolithCommand {
    * Install a built-in agent exactly as the Core defines it — no prompts, so it
    * works the same from a TTY, a script, `--format json` or `--dry-run`.
    */
-  private async installBuiltinAgent(
-    agent: BuiltinAgent,
+  /**
+   * Which built-in agent or suite `--install [name]` asks for. A name that is
+   * neither is a custom agent; with no name the user picks from a menu that
+   * lists the built-in agents first, then the suites, then "Custom agent".
+   */
+  private async resolveBuiltinChoice(
     options: AgentsCommandOptions | undefined,
-    run: { meta: Omit<Parameters<typeof createSuccessEnvelope>[1], 'durationMs'>; startedAt: number },
-  ): Promise<void> {
-    const { meta, startedAt } = run;
-    const isJson = options?.format === 'json';
-    const dryRun = Boolean(options?.dryRun);
+  ): Promise<{ builtin?: BuiltinAgent; suite?: BuiltinAgentSuite }> {
+    const requested = typeof options?.install === 'string' ? options.install : undefined;
+    if (requested) return { builtin: findBuiltinAgent(requested), suite: findBuiltinAgentSuite(requested) };
+    const choice = String(await this.promptService.select({
+      message: 'Which agent do you want to install?',
+      options: [
+        ...BUILTIN_AGENTS.map(a => ({
+          value: a.name,
+          label: `${a.displayName}${a.recommended ? ' (recommended)' : ''}`,
+          hint: a.description.en,
+        })),
+        ...BUILTIN_AGENT_SUITES.map(s => ({ value: s.name, label: s.displayName, hint: s.description.en })),
+        { value: '__custom__', label: 'Custom agent', hint: 'Choose a name, template, ADRs and rulesets' },
+      ],
+    }));
+    return { builtin: findBuiltinAgent(choice), suite: findBuiltinAgentSuite(choice) };
+  }
+
+  /** Writes (or, dry, plans) one built-in agent: config, ruleset and instructions file. */
+  private async writeBuiltinAgent(agent: BuiltinAgent, dryRun: boolean): Promise<{ config: AgentInfo; plannedPaths: string[] }> {
     const config: AgentInfo = {
       name: agent.name,
       version: '1.0.0',
@@ -323,6 +338,18 @@ export class AgentsCommand extends BaseEvolithCommand {
       await this.registry.installAgent(process.cwd(), config, buildBuiltinAgentRuleset(agent));
       await this.registry.writeAgentFiles(process.cwd(), agent.name, extraFiles);
     }
+    return { config, plannedPaths };
+  }
+
+  private async installBuiltinAgent(
+    agent: BuiltinAgent,
+    options: AgentsCommandOptions | undefined,
+    run: { meta: Omit<Parameters<typeof createSuccessEnvelope>[1], 'durationMs'>; startedAt: number },
+  ): Promise<void> {
+    const { meta, startedAt } = run;
+    const isJson = options?.format === 'json';
+    const dryRun = Boolean(options?.dryRun);
+    const { config, plannedPaths } = await this.writeBuiltinAgent(agent, dryRun);
     const result = {
       success: true,
       dryRun,
@@ -349,15 +376,83 @@ export class AgentsCommand extends BaseEvolithCommand {
     this.promptService.showOutro(chalk.green('Agent installation complete.'));
   }
 
+  /**
+   * Install every agent of a suite (`--install sdlc`), with no prompts. The
+   * agents are written one after another; a failure stops the run and the
+   * error names the agent that failed.
+   */
+  private async installBuiltinSuite(
+    suite: BuiltinAgentSuite,
+    options: AgentsCommandOptions | undefined,
+    run: { meta: Omit<Parameters<typeof createSuccessEnvelope>[1], 'durationMs'>; startedAt: number },
+  ): Promise<void> {
+    const { meta, startedAt } = run;
+    const isJson = options?.format === 'json';
+    const dryRun = Boolean(options?.dryRun);
+    const agents = suiteAgents(suite);
+    const plannedPaths: string[] = [];
+    for (const agent of agents) {
+      try {
+        const written = await this.writeBuiltinAgent(agent, dryRun);
+        plannedPaths.push(...written.plannedPaths);
+      } catch (error: unknown) {
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new Error(`Installing '${agent.name}' from suite '${suite.name}' failed: ${reason}`);
+      }
+    }
+    const result = {
+      success: true,
+      dryRun,
+      builtin: true,
+      suite: suite.name,
+      agents: agents.map(a => ({ name: a.name, handle: a.handle ?? null, template: a.template, description: a.description.en })),
+      count: agents.length,
+      ...(dryRun ? { wouldWrite: [...new Set(plannedPaths)] } : {}),
+      message: dryRun
+        ? `Dry run: suite '${suite.name}' (${agents.length} agents) was NOT written`
+        : `Suite '${suite.name}' installed: ${agents.length} agents`,
+    };
+    if (isJson) {
+      console.log(JSON.stringify(createSuccessEnvelope(result, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+      return;
+    }
+    if (dryRun) {
+      this.promptService.showSuccess(`\n[DRY-RUN] Suite '${suite.name}' (${agents.length} agents) was NOT written`);
+      this.promptService.showInfo(`Would write:\n${result.wouldWrite!.map(p => `  ${p}`).join('\n')}`);
+      this.promptService.showOutro(chalk.yellow('Dry run complete — nothing changed on disk.'));
+      return;
+    }
+    this.promptService.showSuccess(`\n✓ ${suite.displayName} installed (${agents.length} agents)`);
+    this.promptService.showInfo(
+      agents.map(a => `  • ${a.displayName} — rulesets/agents/${a.name}/${a.instructionsFile}`).join('\n') +
+        `\nNext steps:\n  1. Load the AGENT.md of the persona you need in your AI assistant\n  2. Validate: evolith agents validate`,
+    );
+    this.promptService.showOutro(chalk.green('Agent suite installation complete.'));
+  }
+
   /** Built-in agents not installed yet: always offered by `agents list`. */
   private suggestedAgents(installed: readonly AgentInfo[]) {
     const names = new Set(installed.map(a => a.name));
     return BUILTIN_AGENTS.filter(a => !names.has(a.name)).map(a => ({
       name: a.name,
       displayName: a.displayName,
+      handle: a.handle ?? null,
       description: a.description.en,
       recommended: a.recommended,
       install: `evolith agents --install ${a.name}`,
+    }));
+  }
+
+  /** Suites that still have an agent to install. */
+  private suggestedSuites(installed: readonly AgentInfo[]) {
+    const names = new Set(installed.map(a => a.name));
+    return BUILTIN_AGENT_SUITES.filter(s => s.members.some(m => !names.has(m))).map(s => ({
+      name: s.name,
+      displayName: s.displayName,
+      description: s.description.en,
+      members: [...s.members],
+      missing: s.members.filter(m => !names.has(m)),
+      install: `evolith agents --install ${s.name}`,
     }));
   }
 
@@ -387,6 +482,7 @@ export class AgentsCommand extends BaseEvolithCommand {
         })),
         count: agents.length,
         suggested: this.suggestedAgents(agents),
+        suites: this.suggestedSuites(agents),
       };
 
       if (isJson) {
@@ -394,18 +490,31 @@ export class AgentsCommand extends BaseEvolithCommand {
       } else {
         const suggested = result.suggested;
         const showSuggested = () => {
-          for (const s of suggested) {
+          // Recommended agents get the full card; the personas one line each.
+          for (const s of suggested.filter(x => x.recommended)) {
             this.promptService.showInfo(
-              chalk.yellow(`  ★ ${s.displayName}${s.recommended ? ' (recommended)' : ''} — not installed`) +
+              chalk.yellow(`  ★ ${s.displayName} (recommended) — not installed`) +
                 chalk.gray(`\n    ${s.description}\n    Install: ${s.install}`),
             );
+          }
+          const others = suggested.filter(x => !x.recommended);
+          if (others.length > 0) {
+            this.promptService.showInfo(
+              chalk.yellow('  SDLC personas — not installed:\n') +
+                others.map(s => chalk.gray(`    ${s.handle ?? s.name}  ${s.displayName} — ${s.install}`)).join('\n'),
+            );
+          }
+          for (const s of result.suites) {
+            this.promptService.showInfo(chalk.yellow(`  ▣ ${s.displayName}`) + chalk.gray(`\n    Install all: ${s.install}`));
           }
         };
 
         if (agents.length === 0) {
           this.promptService.showWarning('No agents installed.');
           showSuggested();
-          this.promptService.showInfo(`Run "evolith agents --install ${KRATOS.name}" to install the Evolith expert, or "evolith agents install" for a custom agent.`);
+          this.promptService.showInfo(
+            `Run "evolith agents --install ${KRATOS.name}" to install the Evolith expert, "evolith agents --install ${SDLC_SUITE.name}" for the whole agent suite, or "evolith agents install" for a custom agent.`,
+          );
           return;
         }
 
@@ -417,7 +526,7 @@ export class AgentsCommand extends BaseEvolithCommand {
           this.promptService.showInfo(chalk.gray(`    Version: ${agent.version} | Template: ${agent.template}`));
         }
 
-        if (suggested.length > 0) {
+        if (suggested.length > 0 || result.suites.length > 0) {
           this.promptService.showInfo('\nAvailable built-in agents:');
           showSuggested();
         }
@@ -768,7 +877,7 @@ export class AgentsCommand extends BaseEvolithCommand {
     }
   }
 
-  @Option({ flags: '-i, --install [name]', description: 'Install a new agent; `--install kratos` installs the built-in Evolith expert without prompts' })
+  @Option({ flags: '-i, --install [name]', description: 'Install a new agent; `--install kratos` installs the Evolith expert, `--install <persona>` (architect, dev, qa…) one SDLC persona, and `--install sdlc` the whole suite, all without prompts' })
   parseInstall(val: string): string { return val; }
 
   @Option({ flags: '-r, --remove [name]', description: 'Remove an agent' })

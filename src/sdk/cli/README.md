@@ -494,6 +494,24 @@ governance, skipped is not passed, bilingual output) it writes
 evolith agents --install kratos
 ```
 
+**The SDLC personas and the agent suite (built-in).** The personas defined in
+`.harness/agents/agent-specs.md` are built-in agents too: `winston` (principal architect), `po`,
+`analyst`, `pm`, `architect`, `sm`, `dev`, `qa`, `docs` and `devops`, plus `orchestrator` (the
+router, from `router-agent.md`) and `discovery` (the Phase 00/01.1 intake pipeline, from
+`discovery-agents.md`). Each one installs without prompts, by name or by `@handle`, and writes a
+ruleset (the enterprise principles plus the Shared Operating Contract as `SDLC-01..05`) and an
+`AGENT.md` with the seven sections AGENTS.md requires: scope, inputs, outputs, constraints,
+handoff, validation checklist and audit output format. `--install sdlc` (aliases `all`, `suite`)
+installs the whole suite, Kratos included. `agents --list` and MCP `evolith-agent-list` offer the
+personas under `suggested` and the suite under `suites` until they are installed. The Claude Code
+plugin `evolith-governance` ships the same agents as subagents.
+
+```bash
+evolith agents --install architect   # one persona (also: --install @architect)
+evolith agents --install sdlc        # Kratos and every persona
+evolith agents --install sdlc --dry-run
+```
+
 **Available agent templates (custom agents):**
 
 | Template | Description |
