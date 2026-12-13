@@ -145,7 +145,7 @@ jobs:
             dst="$CLI/${src#src/}"
             cmp -s "$src" "$dst" || { echo "::error::$dst does not match $src after bundling"; exit 1; }
           done
-          echo "CLI assets bundled: $(ls src/sdk/cli/reference/governance/sdlc/gates | wc -l) gate(s), $(find src/sdk/cli/rulesets -type f | wc -l) corpus file(s)"
+          echo "CLI assets bundled: $(ls "$CLI/reference/governance/sdlc/gates" | wc -l) gate(s), $(find "$CLI/rulesets" -type f | wc -l) corpus file(s)"
 
       - name: Publish
         env:
