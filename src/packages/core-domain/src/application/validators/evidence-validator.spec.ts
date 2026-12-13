@@ -227,6 +227,39 @@ describe('EvidenceValidator — GT-314', () => {
       expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Schema file not found'));
     });
 
+    it("does not read a legitimate enum value such as 'Pending' as an open decision", async () => {
+      (mockFs.exists as jest.Mock).mockResolvedValue(true);
+      (mockFs.readFile as jest.Mock).mockImplementation((p: string) => {
+        if (p.includes('.schema.json')) {
+          return Promise.resolve(JSON.stringify({
+            type: 'object',
+            properties: { title: { type: 'string' }, status: { type: 'string', enum: ['Pending', 'Approved'] } },
+          }));
+        }
+        return Promise.resolve(JSON.stringify({ title: 'My PRD', status: 'Pending' }));
+      });
+
+      const results = await validator.validateEvidence(gate, SATELLITE_ROOT);
+
+      expect(results[0].passed).toBe(true);
+      expect(results[0].evidenceStatus).toBe('valid');
+    });
+
+    it('reports an artifact with both malformed and TBD fields as invalid, listing the pending ones', async () => {
+      (mockFs.exists as jest.Mock).mockResolvedValue(true);
+      (mockFs.readFile as jest.Mock).mockImplementation((p: string) => {
+        if (p.includes('.schema.json')) return Promise.resolve(validSchema);
+        return Promise.resolve(JSON.stringify({ title: 'TBD' }));
+      });
+
+      const results = await validator.validateEvidence(gate, SATELLITE_ROOT);
+
+      expect(results[0].passed).toBe(false);
+      expect(results[0].evidenceStatus).toBe('invalid');
+      expect(results[0].pendingFields).toEqual(['/title']);
+      expect(results[0].validationMessage).toContain("must have required property 'status'");
+    });
+
     it('skips AJV when no schemaRef is defined (completeness-only artifact)', async () => {
       const gateNoSchema: PhaseGateDefinition = {
         ...gate,

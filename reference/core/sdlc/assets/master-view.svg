@@ -100,7 +100,7 @@
 <text x="66" y="485" font-size="12.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
 <text x="84" y="486" font-size="14.5" fill="#155E78" font-weight="700" letter-spacing="0.6" data-role="title">THE CORE · repo evolith_arch — stateless engine + the Constitution (ADR-0101)</text>
 <g id="region-engine" data-bbox="56 496 1024 250">
-<text x="56" y="508" font-size="13" fill="#155E78" font-weight="800">STATELESS EVALUATION ENGINE — @beyondnet/evolith-core-domain 1.4.2</text>
+<text x="56" y="508" font-size="13" fill="#155E78" font-weight="800">STATELESS EVALUATION ENGINE — @beyondnet/evolith-core-domain 1.4.3</text>
 <g id="region-formula" data-bbox="56 516 1024 48">
 <rect x="56" y="516" width="1024" height="48" rx="10" fill="url(#domg)" stroke="#155E78" stroke-width="1"/>
 <text x="72" y="546" font-size="22" fill="#A3D3B2" font-weight="800" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">EvaluationContext → EvaluationResult</text>
