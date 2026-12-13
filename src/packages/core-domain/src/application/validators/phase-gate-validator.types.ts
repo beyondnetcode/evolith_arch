@@ -53,6 +53,16 @@ export interface EvidenceValidationResult {
   schemaValid: boolean;
   validationMessage: string;
   required: boolean;
+  /**
+   * Why the evidence did or did not pass. `pending` means the artifact is well
+   * formed but some schema field still holds a decision marker (TBD, «por
+   * decidir»…): it fails the gate exactly like `invalid`, and is reported apart so
+   * the owner knows what to decide rather than what to fix. Optional for
+   * backward compatibility with results built outside EvidenceValidator.
+   */
+  evidenceStatus?: 'valid' | 'missing' | 'invalid' | 'pending';
+  /** JSON Pointers of the schema fields that hold a decision marker. */
+  pendingFields?: string[];
 }
 
 export interface BlockingCheckResult {
