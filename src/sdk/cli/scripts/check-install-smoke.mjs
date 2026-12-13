@@ -74,7 +74,7 @@ const REPO_ROOT = (() => {
 const SPECIFIER_RE = /(?:require\(|from\s*)["'](@beyondnet\/[^"']+)["']/g;
 
 /**
- * Every `@beyondnet/*` specifier the built JavaScript imports, subpaths included.
+ * Every `@beyondnet/*` specifier the built JavaScript and its declarations import, subpaths included.
  * Subpaths are the point: the package name alone is what the existing release-drift
  * guard already checks, and it is not what broke 1.2.0.
  *
@@ -90,7 +90,12 @@ export function collectWorkspaceSpecifiers(dir) {
       if (entry.isDirectory()) {
         if (entry.name === 'node_modules') continue;
         walk(full);
-      } else if (entry.name.endsWith('.js') || entry.name.endsWith('.cjs') || entry.name.endsWith('.mjs')) {
+      } else if (/\.(c|m)?js$/.test(entry.name) || /\.d\.(c|m)?ts$/.test(entry.name)) {
+        // Declarations too: a package whose sibling imports are all `import type`
+        // (the SDK re-exports agent-runtime and core-domain types) emits them only in
+        // `.d.ts`. Its consumers' TypeScript resolves those specifiers just as Node
+        // resolves the `.js` ones, and scanning `.js` alone found ZERO and failed the
+        // 2.0.1 release as "vacuous" when the dependencies were real.
         const src = readFileSync(full, 'utf8');
         let m;
         while ((m = SPECIFIER_RE.exec(src)) !== null) found.add(m[1]);
