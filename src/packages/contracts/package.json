@@ -66,10 +66,10 @@
     "ts-jest": "29.4.15",
     "typescript": "6.0.3"
   },
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/packages/contracts"
   }
 }

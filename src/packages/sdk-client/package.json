@@ -57,10 +57,10 @@
     "@beyondnet/evolith-agent-runtime": "1.3.0",
     "@beyondnet/evolith-core-domain": "1.4.1"
   },
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/packages/sdk-client"
   },
   "publishConfig": {

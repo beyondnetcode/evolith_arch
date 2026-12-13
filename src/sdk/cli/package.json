@@ -49,12 +49,12 @@
     "satellite-repository",
     "clean-architecture"
   ],
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "author": "Beyondnet <dev@beyondnetcode.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/sdk/cli"
   },
   "engines": {
@@ -94,7 +94,7 @@
     "iconv-lite": "0.7.2",
     "inherits": "2.0.4",
     "nest-commander": "3.20.1",
-    "path-to-regexp": "8.4.2",
+    "path-to-regexp": "9.0.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {
