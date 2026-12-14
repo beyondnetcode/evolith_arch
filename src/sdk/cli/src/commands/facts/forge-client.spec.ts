@@ -13,9 +13,14 @@ function fakeFetch(routes: (path: string) => unknown) {
   return { urls, fetchImpl };
 }
 
-const closed = (n: number, merged: boolean) => ({
+/** An ISO timestamp `k` minutes before 2026-12-20, so a larger `k` is older. */
+const ago = (k: number) => new Date(Date.UTC(2026, 11, 20) - k * 60_000).toISOString();
+
+/** A closed pull request updated `n` minutes before 2026-12-20; merged then unless `mergedAt` says earlier. */
+const closed = (n: number, merged: boolean, times: { mergedAt?: string } = {}) => ({
   number: n,
-  merged_at: merged ? `2026-12-${String((n % 28) + 1).padStart(2, '0')}T00:00:00Z` : null,
+  merged_at: merged ? (times.mergedAt ?? ago(n)) : null,
+  updated_at: ago(n),
   head: { ref: `feature/A-${n}-x` },
   base: { ref: 'develop' },
   user: { login: 'alice' },
@@ -33,6 +38,24 @@ describe('ADR-0132 · GitHubForgeClient', () => {
     const pulls = await client.mergedPulls(30);
 
     expect(pulls).toHaveLength(30);
+    expect(urls.filter((u) => u.includes('/pulls?'))).toHaveLength(2);
+  });
+
+  it('selects the window by merge time: a pull merged long ago and edited since does not stop the read', async () => {
+    // Page 1: 30 old merges (January) edited recently, 70 unmerged; page 2: 100 merged in December.
+    const january = (i: number) => new Date(Date.UTC(2026, 0, 10) - i * 60_000).toISOString();
+    const { urls, fetchImpl } = fakeFetch((path) => {
+      const page = Number(/[?&]page=(\d+)/.exec(path)?.[1]);
+      return Array.from({ length: 100 }, (_, i) => {
+        const k = (page - 1) * 100 + i;
+        return page === 1 ? closed(k, i < 30, { mergedAt: january(i) }) : closed(k, true);
+      });
+    });
+    const pulls = await new GitHubForgeClient('acme/app', 't', { apiUrl: 'https://api.example', fetchImpl }).mergedPulls(30);
+
+    expect(pulls).toHaveLength(30);
+    expect(pulls.every((p) => p.mergedAt.startsWith('2026-12'))).toBe(true);
+    expect(pulls[0].number).toBe(100);
     expect(urls.filter((u) => u.includes('/pulls?'))).toHaveLength(2);
   });
 

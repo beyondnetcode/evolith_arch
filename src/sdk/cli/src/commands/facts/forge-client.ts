@@ -67,6 +67,7 @@ type FetchLike = (url: string, init: { headers: Record<string, string> }) => Pro
 interface GitHubPull {
   number: number;
   merged_at: string | null;
+  updated_at: string;
   head: { ref: string };
   base: { ref: string };
   user: { login: string } | null;
@@ -118,17 +119,20 @@ export class GitHubForgeClient implements ForgeClient {
   }
 
   /**
-   * Closed pull requests come newest-updated first and unmerged ones among them, so
-   * pages are read until `limit` merged ones are in hand (merging updates a pull
-   * request, so a page boundary never hides a newer merge), or the history ends, or
-   * `MAX_PULL_PAGES` is reached; the window then reports how many it actually holds.
+   * The window is the newest `limit` pull requests BY MERGE TIME. Closed pull
+   * requests come newest-UPDATED first, so a merged one edited later can sit ahead
+   * of newer merges: holding `limit` merged ones is not enough to stop. Merging
+   * updates a pull request, so `updated_at >= merged_at`; once the last pull on a
+   * page was updated before the `limit`-th newest merge in hand, no later page can
+   * hold a newer merge. Pages are read until then, the end of the history, or
+   * `MAX_PULL_PAGES`; the window reports how many it actually holds.
    */
   async mergedPulls(limit: number): Promise<ForgePull[]> {
     const merged: GitHubPull[] = [];
-    for (let page = 1; page <= GitHubForgeClient.MAX_PULL_PAGES && merged.length < limit; page++) {
+    for (let page = 1; page <= GitHubForgeClient.MAX_PULL_PAGES; page++) {
       const pulls = await this.get<GitHubPull[]>(`/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`);
       merged.push(...pulls.filter((p) => p.merged_at));
-      if (pulls.length < 100) break;
+      if (pulls.length < 100 || GitHubForgeClient.windowSettled(merged, pulls, limit)) break;
     }
     return merged
       .map((p) => ({
@@ -140,6 +144,13 @@ export class GitHubForgeClient implements ForgeClient {
       }))
       .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))
       .slice(0, limit);
+  }
+
+  /** True when no pull after `page` can be merged later than the `limit`-th newest merge in hand. */
+  private static windowSettled(merged: GitHubPull[], page: GitHubPull[], limit: number): boolean {
+    if (merged.length < limit) return false;
+    const cutoff = merged.map((p) => p.merged_at as string).sort((a, b) => b.localeCompare(a))[limit - 1];
+    return page[page.length - 1].updated_at < cutoff;
   }
 
   async reviews(pull: number): Promise<ForgeReview[]> {
