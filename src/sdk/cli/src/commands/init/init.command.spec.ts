@@ -157,6 +157,23 @@ describe('InitCommand', () => {
       expect(mockAskInitOptions).toHaveBeenCalled();
     });
 
+    it('C-03: keeps --languages through the interactive wizard (it does not ask for it)', async () => {
+      mockAskInitOptions.mockResolvedValue(defaultSelection);
+
+      await command.run([], { languages: 'es' });
+
+      expect(mockAskInitOptions).toHaveBeenCalled();
+      expect(mockExecute).toHaveBeenCalledWith(expect.objectContaining({ languages: ['es'] }), expect.anything());
+    });
+
+    it('C-03: without --languages the wizard result stays bilingual (no languages key)', async () => {
+      mockAskInitOptions.mockResolvedValue(defaultSelection);
+
+      await command.run([], {});
+
+      expect(mockExecute.mock.calls[0][0]).not.toHaveProperty('languages');
+    });
+
     it('should call InitializeProjectUseCase with correct input', async () => {
       mockAskInitOptions.mockResolvedValue(defaultSelection);
 

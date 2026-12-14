@@ -40,14 +40,14 @@ export class NativeEvaluator implements IRuleEvaluatorStrategy {
       new CliExitTaxonomyRuleHandler(fs),
       new McpRuleHandler(fs),
       new DependencyRuleHandler(fs),
-      new TaxonomyRuleHandler(fs),
+      new TaxonomyRuleHandler(fs, configParser),
       new GovernanceRuleHandler(fs, configParser),
       new ArchitectureRuleHandler(fs),
       new SdlcRuleHandler(fs),
       new CrossCuttingRuleHandler(fs),
       new ExecutiveScorecardRuleHandler(fs),
       new SatelliteContractRuleHandler(fs, configParser),
-      new SsdfRuleHandler(fs),
+      new SsdfRuleHandler(fs, configParser),
       // GT-665: SLSA-* — the SLSA Build track's file-decidable half. Native
       // rather than an adapter, unlike ISO/IEC 5055: what Build L1/L2 ask of a
       // PRODUCER is declared in workflow files and package manifests, so a

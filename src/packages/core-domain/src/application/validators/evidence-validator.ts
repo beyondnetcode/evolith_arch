@@ -1,7 +1,9 @@
 import * as path from 'node:path';
 import { IFileSystem, ILogger } from '../../domain/interfaces';
 import { PhaseGateDefinition, EvidenceRequirement, EvidenceValidationResult } from './phase-gate-validator.types';
+import yaml from 'yaml';
 import { resolveArtifactPath } from './artifact-path-resolver';
+import { readArtifactPathOverrides } from './satellite-contract';
 import { probeRulesetsLocation } from '../paths/rulesets-location';
 
 /**
@@ -29,9 +31,19 @@ interface SchemaCheck {
   /** Human-readable reason, already prefixed for the validation message. */
   detail?: string;
   pendingFields?: string[];
+  /**
+   * What AJV said about the artifact, independent of the gate's verdict. A
+   * free-text field may accept a TBD marker, so an artifact can be
+   * schema-valid and still pending; reporting `schemaValid: false` for it
+   * would read as a schema error. Absent when no schema was evaluated.
+   */
+  schemaValid?: boolean;
 }
 
 export class EvidenceValidator {
+  /** C-02 — `spec.artifacts.paths` per satellite root, read once per run. */
+  private readonly artifactOverrides = new Map<string, Record<string, string>>();
+
   constructor(
     private readonly fs: IFileSystem,
     private readonly logger: ILogger,
@@ -41,6 +53,7 @@ export class EvidenceValidator {
   ) {}
 
   async validateEvidence(gate: PhaseGateDefinition, projectPath: string): Promise<EvidenceValidationResult[]> {
+    await this.primeArtifactOverrides(projectPath);
     const results: EvidenceValidationResult[] = [];
 
     for (const evidence of gate.mandatoryEvidence) {
@@ -94,7 +107,7 @@ export class EvidenceValidator {
       artifact: evidence.artifact,
       passed: check.valid,
       found: true,
-      schemaValid: check.valid,
+      schemaValid: check.schemaValid ?? check.valid,
       evidenceStatus: check.status,
       ...(check.pendingFields?.length ? { pendingFields: check.pendingFields } : {}),
       validationMessage,
@@ -110,7 +123,28 @@ export class EvidenceValidator {
    * satellite-native-first / Core-template-fallback ordering.
    */
   resolveArtifactPath(artifact: string, satelliteBasePath: string): string {
-    return resolveArtifactPath(artifact, satelliteBasePath, this.corePath);
+    return resolveArtifactPath(artifact, satelliteBasePath, { corePath: this.corePath, overrides: this.artifactOverrides.get(satelliteBasePath) });
+  }
+
+  /**
+   * C-02 — read the satellite's declared artifact locations
+   * (`spec.artifacts.paths` in its `evolith.yaml`) so that
+   * {@link resolveArtifactPath} honours them. Idempotent per satellite root;
+   * an absent or unreadable manifest declares nothing and the Core defaults
+   * apply.
+   */
+  async primeArtifactOverrides(satelliteBasePath: string): Promise<void> {
+    if (this.artifactOverrides.has(satelliteBasePath)) return;
+    let declared: Record<string, string> = {};
+    const manifest = path.join(satelliteBasePath, 'evolith.yaml');
+    try {
+      if (await this.fs.exists(manifest)) {
+        declared = readArtifactPathOverrides(yaml.parse(await this.fs.readFile(manifest)));
+      }
+    } catch (error) {
+      this.logger.warn(`Could not read spec.artifacts.paths from ${manifest}: ${(error as Error).message}`);
+    }
+    this.artifactOverrides.set(satelliteBasePath, declared);
   }
 
   /**
@@ -214,7 +248,7 @@ export class EvidenceValidator {
 
       if (malformed.length === 0 && pendingFields.length === 0) return { valid: true, status: 'valid' };
       if (malformed.length === 0) {
-        return { valid: false, status: 'pending', pendingFields, detail: `decide ${pendingFields.join(', ')}` };
+        return { valid: false, status: 'pending', schemaValid, pendingFields, detail: `decide ${pendingFields.join(', ')}` };
       }
 
       const summary = malformed.slice(0, 5).join('; ') + (malformed.length > 5 ? `; … (${malformed.length} errors)` : '');

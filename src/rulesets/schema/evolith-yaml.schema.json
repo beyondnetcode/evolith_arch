@@ -68,6 +68,56 @@
               "type": "array",
               "items": { "type": "string" },
               "description": "Chain of inheritance if satellite extends another satellite."
+            },
+            "path": {
+              "type": "string",
+              "description": "Optional local path to an Evolith Core checkout, used by commands that read the Core (for example `evolith validate --core`)."
+            }
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where the satellite keeps its package workspace and tests, when it differs from the Core default (workspace at the root, tests under tests/).",
+          "properties": {
+            "workspaceRoot": {
+              "type": "string",
+              "pattern": "^(?!/)(?!\\.\\.(/|$))[^\\\\]+$",
+              "description": "Directory, relative to the satellite root, that holds package.json, the lockfile and src/ (for example `src` in a .NET + Nx monorepo). Read by TAX-06, GIT-08 and SSDF-PW.4.1. Default: the satellite root."
+            },
+            "tests": {
+              "type": "string",
+              "enum": ["directory", "colocated"],
+              "description": "`directory` (default): a tests/ tree at the root. `colocated`: tests live next to the code they test, so TAX-06 does not require tests/."
+            }
+          }
+        },
+        "documentation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Documentation conventions of the satellite.",
+          "properties": {
+            "languages": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "enum": ["en", "es"] },
+              "description": "Languages the satellite documents in. Default: [en, es] (bilingual pairs, R-01/R-19). `evolith init` scaffolds only the declared languages; [es] writes Spanish-only files with no .es.md pairs and no English section."
+            }
+          }
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Satellite-specific locations of SDLC evidence artifacts.",
+          "properties": {
+            "paths": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^(?!/)(?!\\.\\.(/|$))[^\\\\]+$"
+              },
+              "description": "Logical artifact name (as gates F1-F5 name it, for example `PRD`, `ADR Registry`, `Test Summary Report`) to a path relative to the satellite root. Overrides the Core default location for that artifact."
             }
           }
         },

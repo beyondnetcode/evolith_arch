@@ -369,6 +369,7 @@ Response shape (captured live):
           "evidenceResults": [
             {
               "artifact": "<string>",
+              "evidenceStatus": "<string>",
               "found": "<boolean>",
               "passed": "<boolean>",
               "required": "<boolean>",

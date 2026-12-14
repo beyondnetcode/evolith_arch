@@ -2,7 +2,25 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+### Fixed
+
+- **Gate evidence: `schemaValid` no longer reports a schema error for pending-only evidence.** When AJV accepts a free-text TBD marker, the evidence stays `pending` and fails the gate, but `schemaValid` is now `true`; it is `false` only when AJV rejected the artifact.
+
 ### Features
+
+* **contract:** a satellite contract can describe a real satellite (C-01..C-04, from the first external adoption).
+  * **C-01:** INH-02 and `validate` read the canonical `spec.coreRef`, with top-level `coreRef` as the legacy fallback. A manifest that satisfies `evolith-yaml.schema.json` used to fail INH-02, and the only workaround violated `additionalProperties: false`. `spec.coreRef.path` is now declared.
+  * **C-02:** new `spec.layout.workspaceRoot` (for example `src` in a .NET + Nx monorepo) and `spec.layout.tests: colocated`:
+    * TAX-06 checks the package workspace there and stops requiring `tests/` when tests sit next to the code;
+    * GIT-08 looks for commitlint at the git root and in the workspace;
+    * SSDF-PW.4.1 judges the product lockfile in the workspace instead of a tooling lockfile at the root.
+  * **C-02:** new `spec.artifacts.paths` maps a gate artifact (`PRD`, `Test Summary Report`, …) to the satellite's own location. Gate evidence (`EvidenceValidator`, blocking criteria) and MCP `sdlc` status read it before the Core defaults. `resolveArtifactPath` takes `{ corePath, overrides }`; a plain `corePath` string still works.
+  * Paths that escape the satellite (absolute or `..`) are refused, both by the schema and by the readers.
+  * **C-03:** new `spec.documentation.languages` (`[en, es]` by default). `evolith init --languages es` (or `languages` in `--config`) writes each document once as `X.md` in that language: no `.es.md` pairs, no bilingual navigation line and no section in the other language. The choice is recorded in `evolith.yaml`.
+  * **C-04:** TAX-07 and TAX-08 declare `audience: core`. They inspect only the Core's ADR tree, so a satellite sees them as not applicable instead of carrying a blocking skip it cannot fix.
+  * One reader, `application/validators/satellite-contract`, serves every consumer.
 
 * **agents:** the SDLC personas are built-in agents, like Kratos. `evolith agents --install <persona>` (or `@<persona>`) installs one of `winston`, `po`, `analyst`, `pm`, `architect`, `sm`, `dev`, `qa`, `docs`, `devops`, plus `orchestrator` (the router) and `discovery` (the Phase 00/01.1 intake pipeline), with no prompts. `evolith agents --install sdlc` (aliases `all`, `suite`) installs the whole suite, Kratos included. Each persona writes a ruleset (enterprise base plus the Shared Operating Contract as `SDLC-01..05`) and an `AGENT.md` with the seven AGENTS.md sections. `agents --list` and MCP `evolith-agent-list` offer the personas (`suggested`) and the suite (`suites`) until they are installed; MCP `evolith-agent-install` accepts the same names. Source of the roles: `.harness/agents/agent-specs.md`, `router-agent.md`, `discovery-agents.md`.
 * **plugin:** the Claude Code plugin `evolith-governance` ships Kratos and every SDLC persona as subagents (`plugins/evolith-governance/agents/*.md`), generated from the same catalog by `.harness/scripts/generate-plugin-agents.mjs` (`--check` detects drift; a core-domain test asserts the files match byte for byte). The marketplace entry moves to 1.4.0 and its `homepage`/`repository` point at `beyondnetcode/evolith_arch`.
@@ -10,6 +28,8 @@
 * **agents:** Kratos, the built-in Evolith expert, is always offered. It comes first and is marked recommended in the interactive install. `agents --list` and MCP `evolith-agent-list` (`suggested`) offer it until it is installed. `evolith agents --install kratos` installs it without prompts on both the CLI and MCP surfaces. It installs its ruleset (enterprise principles plus `KRA-01..05`) and an `AGENT.md` with its expertise, knowledge sources and operating principles. One shared definition lives in `core-domain/application/agents/builtin-agents.ts`. The `init` next step now reads `evolith agents --install kratos`.
 
 ### Bug Fixes
+
+* **release:** 1.5.0 — `@beyondnet/evolith-core-domain`, `@beyondnet/evolith-cli` and `@beyondnet/evolith-mcp` move to **1.5.0** (minor: the satellite contract C-01..C-04 adds manifest fields and the `init --languages` flag), every exact internal pin and the lockfile move to `core-domain@1.5.0`, and the `evolith-governance` plugin entry moves to 1.5.0. The CLI and MCP import `application/validators/satellite-contract`, which earlier `core-domain` releases do not have.
 
 * **gate:** `evolith gate evaluate` can pass schema-backed evidence again. The artifact registry composed `schemaRef` as `src/rulesets/schema/<file>`, which the evidence validator joined onto `<core>/rulesets/sdlc`, a path that exists in no layout. Every artifact with a schema failed with *schema validation failed*, valid or not. The reference is now `../schema/<file>`, and the validator finds the corpus by content (`<core>/rulesets` in the published package, `<core>/src/rulesets` in the monorepo).
 * **gate:** Markdown evidence (`docs/prd.md`, `docs/discovery-canvas.md`, `docs/technical-feasibility.md`, `docs/ballpark-estimation.md`) is validated through its YAML frontmatter instead of `JSON.parse`, which a `.md` can never pass. A Markdown artifact without frontmatter fails with an explicit *no YAML frontmatter*. Schema errors now appear in the violation message.

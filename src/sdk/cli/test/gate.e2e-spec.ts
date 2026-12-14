@@ -56,8 +56,7 @@ describe('Gate Command (e2e) — ADR-0073 contract', () => {
     commandInstance = await CommandTestFactory.createTestingCommand({
       imports: [AppModule],
     }).overrideProvider(PromptService).useClass(MockPromptService).compile();
-    projectPath = path.join(os.tmpdir(), `evolith-gate-e2e-${process.pid}`);
-    await fs.ensureDir(projectPath);
+    projectPath = await fs.mkdtemp(path.join(os.tmpdir(), 'evolith-gate-e2e-'));
   });
 
   afterAll(async () => {
@@ -242,7 +241,8 @@ technicalConstraints:
     commandInstance = await CommandTestFactory.createTestingCommand({
       imports: [AppModule],
     }).overrideProvider(PromptService).useClass(MockPromptService).compile();
-    root = path.join(os.tmpdir(), `evolith-gate-f1-e2e-${process.pid}`);
+    // A unique, owner-only directory (mkdtemp), not a predictable name in the shared temp dir.
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'evolith-gate-f1-e2e-'));
   });
 
   afterAll(async () => {

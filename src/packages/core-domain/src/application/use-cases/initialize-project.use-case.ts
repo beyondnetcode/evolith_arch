@@ -88,7 +88,7 @@ export class InitializeProjectUseCase {
       // The standard satellite taxonomy: the directories validate, the phase
       // gates, sdlc, adr and the agents look in. Each gets a bilingual README
       // saying what belongs there; nothing that already exists is touched.
-      await this.projectScaffolder.scaffoldTaxonomy(projectDir);
+      await this.projectScaffolder.scaffoldTaxonomy(projectDir, safeInput.languages);
       if (!input.features.includes('hooks')) {
         warnings.push(
           'Conventional Commits are configured (commitlint.config.mjs) but nothing runs them: '

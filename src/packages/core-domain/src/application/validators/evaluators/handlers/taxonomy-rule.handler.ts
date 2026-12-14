@@ -1,11 +1,13 @@
 import * as path from 'path';
-import { IFileSystem } from '../../../../domain/interfaces';
+import { IFileSystem, IConfigParser } from '../../../../domain/interfaces';
+import { loadSatelliteContract, readTestsLayout, readWorkspaceRoot } from '../../satellite-contract';
 import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
 
 export class TaxonomyRuleHandler implements INativeRuleHandler {
-  constructor(private readonly fs: IFileSystem) {}
+  /** `configParser` is optional so callers that only check Core layout keep working. */
+  constructor(private readonly fs: IFileSystem, private readonly configParser?: IConfigParser) {}
 
   canHandle(rule: NormalizedRule): boolean {
     return rule.id === 'TAX-05' || rule.id === 'TAX-06' || rule.id === 'TAX-07' || rule.id === 'TAX-08';
@@ -35,11 +37,17 @@ export class TaxonomyRuleHandler implements INativeRuleHandler {
       if (ctx.satellitePath === ctx.corePath) {
         return { rule, result: 'skipped', message: 'Not applicable when validating Core itself' };
       }
-      const hasPkg = await this.fs.exists(path.join(ctx.satellitePath, 'package.json'));
+      // C-02: the package workspace may live below the root
+      // (`spec.layout.workspaceRoot`), and tests may sit next to the code they
+      // test (`spec.layout.tests: colocated`) instead of in a `tests/` tree.
+      const contract = await loadSatelliteContract(this.fs, this.configParser, ctx.satellitePath);
+      const workspaceRel = readWorkspaceRoot(contract);
+      const workspace = workspaceRel === '.' ? ctx.satellitePath : path.join(ctx.satellitePath, workspaceRel);
+      const hasPkg = await this.fs.exists(path.join(workspace, 'package.json'));
       if (!hasPkg) {
-        return { rule, result: 'skipped', message: 'Satellite has no package.json — directory structure check not applicable' };
+        return { rule, result: 'skipped', message: `Satellite has no package.json${workspaceRel === '.' ? '' : ` in ${workspaceRel}/`} — directory structure check not applicable` };
       }
-      const required = ['src', 'tests', 'docs'];
+      const required = readTestsLayout(contract) === 'colocated' ? ['src', 'docs'] : ['src', 'tests', 'docs'];
       const missing = [];
       for (const dir of required) {
         if (!await this.fs.exists(path.join(ctx.satellitePath, dir))) missing.push(dir);
