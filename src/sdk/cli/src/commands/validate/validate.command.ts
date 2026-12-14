@@ -19,6 +19,7 @@ import {
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { CLI_EXIT_CODES, exitCodeForErrorCode, exitWith } from '../../infrastructure/cli/exit-codes';
 import { readFactsFile } from './facts-file';
+import { mergeManifest, readManifestFile } from './manifest-file';
 import type { EvaluationFacts } from '@beyondnet/evolith-core-domain/domain/satellite-manifest';
 
 interface ValidateCommandOptions {
@@ -34,7 +35,8 @@ interface ValidateCommandOptions {
   engine?: string;
   /** GT-676 — coverage floor: fail when more than this fraction of applicable rules did not run. */
   maxSkippedFraction?: number;
-  manifest?: string;
+  /** `true` when `-m` is given bare (enables the pipeline); a path when a file is named. */
+  manifest?: string | boolean;
   /** C-22 — path to an `EvaluationFacts` JSON document the satellite declares. */
   facts?: string;
   phase?: string;
@@ -273,9 +275,19 @@ export class ValidateCommand extends BaseEvolithCommand {
     // missing or malformed document is the caller's input being wrong (exit 3),
     // never a run that quietly proceeds without the facts the caller declared.
     let facts: EvaluationFacts | undefined;
-    if (options?.facts) {
+    // C-22 — what a `--manifest <file>` declares, joined with the flags. Read
+    // here, with the facts, for the same reason: a wrong file is exit 3.
+    let manifestFields: { topologies?: readonly string[]; phase?: string; facts?: EvaluationFacts } | undefined;
+    if (options?.facts || typeof options?.manifest === 'string') {
       try {
-        facts = readFactsFile(options.facts);
+        if (options?.facts) facts = readFactsFile(options.facts);
+        if (typeof options?.manifest === 'string') {
+          manifestFields = mergeManifest(
+            readManifestFile(options.manifest),
+            { satellitePath, corePath, topologies: options?.topology, phase: options?.phase, facts },
+            options.manifest,
+          );
+        }
       } catch (err) {
         const message = (err as Error).message;
         if (json) {
@@ -388,10 +400,19 @@ export class ValidateCommand extends BaseEvolithCommand {
               // from one identical command line. `topology` stays the scalar
               // display envelope (its first member); `topologies` is what the
               // applicability filter reads.
-              topology: options?.topology?.[0],
-              ...(options?.topology?.length ? { topologies: options.topology } : {}),
-              phase: options?.phase,
-              ...(facts ? { facts } : {}),
+              //
+              // C-22: with `--manifest <file>` the composition, phase and facts
+              // come from `manifestFields`, already joined with the flags.
+              ...(() => {
+                const topologies = manifestFields ? manifestFields.topologies : options?.topology;
+                const runFacts = manifestFields ? manifestFields.facts : facts;
+                return {
+                  topology: topologies?.[0],
+                  ...(topologies?.length ? { topologies } : {}),
+                  phase: manifestFields ? manifestFields.phase : options?.phase,
+                  ...(runFacts ? { facts: runFacts } : {}),
+                };
+              })(),
             },
           });
           result = out.result;
@@ -970,7 +991,9 @@ export class ValidateCommand extends BaseEvolithCommand {
 
   @Option({
     flags: '-m, --manifest [path]',
-    description: 'Path to the SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline)',
+    description:
+      'Path to a SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline). '
+      + 'Its topology, topologies, phase and facts are read; a field also given by a flag exits 3.',
   })
   parseManifest(val: string): string {
     return val;

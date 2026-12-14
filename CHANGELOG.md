@@ -4,6 +4,7 @@
 
 ### Features
 
+* **cli:** `validate --manifest <file>` reads the file (C-22). It used to be declared and never opened, so a manifest's facts, composition or phase were silently ignored. Its `topology`/`topologies`, `phase` and `facts` now reach the pipeline; `satellitePath` and `corePath` resolve against the file's directory. A field also given by `-t`, `--phase` or `--facts`, or a path naming another satellite or Core, exits 3 instead of being resolved by a hidden precedence. `-m` given bare still only enables the pipeline.
 * **cli:** `validate --facts <file>` and the Action input `facts-path` (C-22, first slice). They take an `EvaluationFacts` document; its `satellite` key reaches the engine as `facts.satellite`, the channel every `needs-supplied-facts` skip names. Today the OPA engine reads it, so it decides those rules under `--engine opa`. A missing or malformed document exits 3, and an unknown top-level key is refused, so a typo cannot silently drop the declared facts. A run without `--facts` makes exactly the call it made before.
 
 ## [1.6.1] - 2026-12-14
