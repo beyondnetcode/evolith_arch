@@ -87,6 +87,11 @@ jobs:
           node .harness/scripts/ci/67-validate-declared-exports.mjs --verbose
           node --test .harness/scripts/ci/67-validate-declared-exports.test.mjs
 
+      # C-09 — the plugin's PreToolUse guard denies edits to the standard inside a
+      # satellite and allows everything in the Core. Dependency-free, ~0.2 s.
+      - name: The plugin guard protects the standard in satellites (C-09)
+        run: node --test .harness/scripts/plugin-guard-standard.test.mjs
+
       # GT-704 — the two engines are allowed to disagree about COVERAGE and never
       # about FACTS, and until this step nothing measured whether they did.
       #
