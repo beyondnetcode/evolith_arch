@@ -308,6 +308,8 @@ describe('readEvidencePath (C-19)', () => {
     [{ spec: { evidence: { path: './reporting/evidence/' } } }, 'reporting/evidence'],
     [{ spec: { evidence: { path: 'reporting\\evidence' } } }, 'reporting/evidence'],
     [{ spec: { evidence: { path: '/etc/evidence' } } }, undefined],
+    [{ spec: { evidence: { path: 'C:/evidence' } } }, undefined],
+    [{ spec: { evidence: { path: 'c:\\evidence' } } }, undefined],
     [{ spec: { evidence: { path: '../core/.harness/evidence' } } }, undefined],
     [{ spec: { evidence: { path: '.' } } }, undefined],
     [{ spec: { evidence: { path: 42 } } }, undefined],
@@ -333,3 +335,14 @@ describe('resolveEvidenceDir (C-19)', () => {
       .resolves.toEqual({ dir: '/sat/reporting/evidence', label: 'reporting/evidence' });
   });
 });
+
+describe('Windows drive paths never resolve inside the satellite', () => {
+  it('readWorkspaceRoot falls back to the root', () => {
+    expect(readWorkspaceRoot({ spec: { layout: { workspaceRoot: 'D:/work' } } })).toBe('.');
+  });
+
+  it('readArtifactPathOverrides drops the entry', () => {
+    expect(readArtifactPathOverrides({ spec: { artifacts: { paths: { PRD: 'C:/docs/prd.md', ADR: 'docs/adr' } } } })).toEqual({ ADR: 'docs/adr' });
+  });
+});
+
