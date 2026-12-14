@@ -56,8 +56,7 @@ describe('Gate Command (e2e) — ADR-0073 contract', () => {
     commandInstance = await CommandTestFactory.createTestingCommand({
       imports: [AppModule],
     }).overrideProvider(PromptService).useClass(MockPromptService).compile();
-    projectPath = path.join(os.tmpdir(), `evolith-gate-e2e-${process.pid}`);
-    await fs.ensureDir(projectPath);
+    projectPath = await fs.mkdtemp(path.join(os.tmpdir(), 'evolith-gate-e2e-'));
   });
 
   afterAll(async () => {
@@ -178,5 +177,118 @@ describe('Gate Command (e2e) — ADR-0073 contract', () => {
     expect(payload.verdict).toBe('failed');
     expect(payload.rulesetRef).toBe('rulesets/sdlc/phase-gates.rules.json');
     expect(payload.gateId).toBeTruthy();
+  });
+});
+
+/**
+ * Gate F1 on a satellite fixture — the two evidence-validation defects of CLI 1.4.0:
+ * every schema-backed artifact failed because the schema path never resolved, and a
+ * Markdown artifact (docs/prd.md, …) could never pass because it was parsed as JSON.
+ * The fixture holds one valid JSON artifact, one Markdown artifact with valid
+ * frontmatter, one with broken frontmatter, one with none, and one whose numeric
+ * NFRs are still TBD. Each must be reported for what it is.
+ */
+describe('Gate Command (e2e) — F1 evidence on a satellite fixture', () => {
+  let commandInstance: TestingModule;
+  let logSpy: jest.SpyInstance;
+  let root: string;
+
+  const SUMMARY = 'A modular monolith with a relational store, deployed as an API and a worker behind ports.';
+  const BUILD_VS_COMPOSE = {
+    initiative: 'fixture-initiative',
+    alternatives: [
+      { name: 'Vendor X', kind: 'commercial', functionalCoverage: 'full' },
+      { name: 'oss-y', kind: 'open-source', functionalCoverage: 'partial' },
+    ],
+    disposition: 'Integrate',
+    threeYearCost: { currency: 'USD', totalCost: 120000, operatingBurden: '0.5 FTE' },
+    licensing: { license: 'MIT', redistributionConstraints: 'none' },
+    security: { tenantIsolation: 'row-level per tenant', dataOwnership: 'tenant-owned' },
+    providerReplaceability: 'High — adapter behind an ACL port',
+    proofOfConcept: { required: false },
+  };
+  const techFeasibility = (latency: string, concurrency: string) => `---
+initiativeId: "docs/discovery-canvas.md"
+technicalSummary: "${SUMMARY}"
+qualityAttributes:
+  latencyMs: ${latency}
+  concurrencyRequestsSec: ${concurrency}
+  availabilitySla: "99.5%"
+technicalConstraints:
+  - "Authorised stack only"
+---
+# Technical Feasibility
+`;
+
+  async function satellite(name: string, files: Record<string, string>): Promise<string> {
+    const dir = path.join(root, name);
+    for (const [rel, content] of Object.entries(files)) {
+      await fs.outputFile(path.join(dir, rel), content);
+    }
+    return dir;
+  }
+
+  async function violationsFor(projectPath: string): Promise<Array<{ location: string; message: string }>> {
+    await runCommand(commandInstance, [
+      'gate', 'evaluate', '--phase', 'discovery', '--project', projectPath, '--core', REPO_ROOT, '--format', 'json',
+    ]);
+    const payload = logSpy.mock.calls.map(c => String(c[0])).join('\n');
+    const envelope = JSON.parse(payload) as { data: { violations: Array<{ location: string; message: string }> } };
+    return envelope.data.violations;
+  }
+
+  beforeAll(async () => {
+    commandInstance = await CommandTestFactory.createTestingCommand({
+      imports: [AppModule],
+    }).overrideProvider(PromptService).useClass(MockPromptService).compile();
+    // A unique, owner-only directory (mkdtemp), not a predictable name in the shared temp dir.
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'evolith-gate-f1-e2e-'));
+  });
+
+  afterAll(async () => {
+    await fs.remove(root);
+  });
+
+  beforeEach(() => {
+    logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+  });
+
+  it('accepts a valid JSON artifact and a Markdown artifact with valid frontmatter', async () => {
+    const project = await satellite('valid', {
+      '.evolith/build-vs-compose.json': JSON.stringify(BUILD_VS_COMPOSE),
+      'docs/technical-feasibility.md': techFeasibility('300', '50'),
+    });
+    const violations = await violationsFor(project);
+    expect(violations.find(v => v.location === 'Build-versus-Compose Analysis')).toBeUndefined();
+    expect(violations.find(v => v.location === 'Technical Feasibility Canvas')).toBeUndefined();
+  });
+
+  it('rejects broken frontmatter and a missing frontmatter with an explicit reason', async () => {
+    const project = await satellite('invalid', {
+      'docs/technical-feasibility.md': '---\ninitiativeId: 42\n---\n# Technical Feasibility\n',
+      'docs/discovery-canvas.md': '# Discovery Canvas\n\nProse only.\n',
+    });
+    const violations = await violationsFor(project);
+    const tf = violations.find(v => v.location === 'Technical Feasibility Canvas');
+    expect(tf?.message).toContain('schema validation failed');
+    expect(tf?.message).toContain('technicalSummary');
+    const canvas = violations.find(v => v.location === 'Discovery Canvas');
+    expect(canvas?.message).toMatch(/no YAML frontmatter/i);
+  });
+
+  it('keeps the gate failed on TBD numeric NFRs and reports them as pending decisions', async () => {
+    const project = await satellite('pending', {
+      'docs/technical-feasibility.md': techFeasibility('"TBD — decision required"', '"TBD — decision required"'),
+    });
+    const violations = await violationsFor(project);
+    const tf = violations.find(v => v.location === 'Technical Feasibility Canvas');
+    expect(tf).toBeDefined();
+    expect(tf?.message).toMatch(/pending decision/i);
+    expect(tf?.message).toContain('/qualityAttributes/latencyMs');
+    expect(tf?.message).not.toContain('schema validation failed');
   });
 });

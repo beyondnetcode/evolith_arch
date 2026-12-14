@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+### Fixed
+
+- **Gate evidence: `schemaValid` no longer reports a schema error for pending-only evidence.** When AJV accepts a free-text TBD marker, the evidence stays `pending` and fails the gate, but `schemaValid` is now `true`; it is `false` only when AJV rejected the artifact.
+
 ### Features
 
 * **contract:** a satellite contract can describe a real satellite (C-01..C-04, from the first external adoption).
@@ -22,6 +28,13 @@
 * **agents:** Kratos, the built-in Evolith expert, is always offered. It comes first and is marked recommended in the interactive install. `agents --list` and MCP `evolith-agent-list` (`suggested`) offer it until it is installed. `evolith agents --install kratos` installs it without prompts on both the CLI and MCP surfaces. It installs its ruleset (enterprise principles plus `KRA-01..05`) and an `AGENT.md` with its expertise, knowledge sources and operating principles. One shared definition lives in `core-domain/application/agents/builtin-agents.ts`. The `init` next step now reads `evolith agents --install kratos`.
 
 ### Bug Fixes
+
+* **release:** 1.5.0 — `@beyondnet/evolith-core-domain`, `@beyondnet/evolith-cli` and `@beyondnet/evolith-mcp` move to **1.5.0** (minor: the satellite contract C-01..C-04 adds manifest fields and the `init --languages` flag), every exact internal pin and the lockfile move to `core-domain@1.5.0`, and the `evolith-governance` plugin entry moves to 1.5.0. The CLI and MCP import `application/validators/satellite-contract`, which earlier `core-domain` releases do not have.
+
+* **gate:** `evolith gate evaluate` can pass schema-backed evidence again. The artifact registry composed `schemaRef` as `src/rulesets/schema/<file>`, which the evidence validator joined onto `<core>/rulesets/sdlc`, a path that exists in no layout. Every artifact with a schema failed with *schema validation failed*, valid or not. The reference is now `../schema/<file>`, and the validator finds the corpus by content (`<core>/rulesets` in the published package, `<core>/src/rulesets` in the monorepo).
+* **gate:** Markdown evidence (`docs/prd.md`, `docs/discovery-canvas.md`, `docs/technical-feasibility.md`, `docs/ballpark-estimation.md`) is validated through its YAML frontmatter instead of `JSON.parse`, which a `.md` can never pass. A Markdown artifact without frontmatter fails with an explicit *no YAML frontmatter*. Schema errors now appear in the violation message.
+* **gate:** fields holding a decision marker (`TBD`, `por decidir`, …) fail the evidence as *pending decision(s)* with the field list, apart from malformed artifacts, including free-text fields the schema accepts. The gate is not relaxed. New optional `evidenceStatus` and `pendingFields` on `EvidenceValidationResult`.
+* **release:** bump `@beyondnet/evolith-core-domain` to **1.4.3** and move every exact internal pin and the lockfile to it, so the CLI and MCP pick up the gate fix.
 
 * **release:** bump `@beyondnet/evolith-core-domain` to **1.4.2** and move every exact internal pin and the lockfile to it: the CLI and MCP import `application/agents/sdlc-personas` and the new suite exports of `builtin-agents`, which `core-domain@1.4.1` on the registry does not have.
 * **init:** merging the Evolith section into an existing README is idempotent. A README written by CLI 1.3.2 (no `<!-- evolith:satellite -->` marker) or one that already has an `Evolith governance` / `Gobernanza Evolith` / `Evolith` heading is kept as it is instead of receiving a second section.
