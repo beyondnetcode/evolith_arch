@@ -130,6 +130,9 @@ describe('PhaseGateValidatorService', () => {
         }
         if (p.includes('adr-matrix.json')) return Promise.resolve(JSON.stringify({ adrs: [{ id: 'ADR-0001' }] }));
         if (p.includes('phase-gates.rules.json')) return Promise.resolve(JSON.stringify(mockRuleset));
+        // Markdown evidence carries its schema fields in YAML frontmatter; a bare
+        // `{}` used to pass only because `.md` files went through JSON.parse.
+        if (p.endsWith('.md')) return Promise.resolve('---\ntitle: Fixture\n---\n# Fixture\n');
         return Promise.resolve(JSON.stringify({})); // default valid JSON
       }),
     });

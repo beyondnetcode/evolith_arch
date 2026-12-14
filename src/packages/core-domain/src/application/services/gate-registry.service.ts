@@ -138,7 +138,12 @@ export class GateRegistryService {
             return {
               ...a,
               ...(entry?.schemaId
-                ? { schemaRef: `src/rulesets/schema/${entry.schemaId.split('/').pop()}` }
+                ? // Relative to the ruleset's `sdlc/` directory, the convention every
+                  // EvidenceRequirement.schemaRef follows (`../schema/<file>`). The old
+                  // repo-relative `src/rulesets/schema/<file>` resolved to
+                  // `<core>/rulesets/sdlc/src/rulesets/schema/<file>`, which exists in no
+                  // layout, so every schema-backed artifact failed regardless of content.
+                  { schemaRef: `../schema/${entry.schemaId.split('/').pop()}` }
                 : {}),
               ...(entry?.producedBy ? { producedBy: entry.producedBy } : {}),
             };

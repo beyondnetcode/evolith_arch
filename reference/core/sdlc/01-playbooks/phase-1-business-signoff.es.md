@@ -38,6 +38,13 @@ Cada fila se corresponde con una entrada `mandatoryEvidence` de la compuerta de 
 | 5 | Matriz MoSCoW | Worksheet MoSCoW | Al menos un MUST y distribución Must/Should/Could/Won't válida. |
 | 6 | Análisis Build-versus-Compose | [`build-vs-compose.schema.json`](../../../../src/rulesets/schema/build-vs-compose.schema.json) | Disposición Adoptar / Embeber / Integrar / Extender / Construir / Rechazar con costo a 3 años, licenciamiento, aislamiento por tenant, reemplazabilidad y requisitos de PoC (Product Vision §5.3) |
 
+### 2.1 Cómo lee la evidencia `evolith gate evaluate`
+
+- **Artefactos JSON** (`.evolith/build-vs-compose.json`, …): se validan completos contra su esquema.
+- **Artefactos Markdown** (`docs/prd.md`, `docs/discovery-canvas.md`, `docs/technical-feasibility.md`, `docs/ballpark-estimation.md`): llevan los campos del esquema en un bloque frontmatter YAML inicial (`---` … `---`). Solo se valida el frontmatter; el cuerpo es prosa libre. Un Markdown sin frontmatter falla con *no YAML frontmatter*.
+- **Decisiones pendientes.** Un campo cuyo valor es un marcador de decisión (`TBD`, `TBC`, `to be decided`, `por decidir`, `por definir`) es una decisión abierta, no un valor. La evidencia **falla**: la compuerta no se relaja, porque un NFR sin decidir es un criterio de aceptación incumplido. Se informa como *pending decision(s) (TBD)* con la lista de campos, distinto de *schema validation failed*, que indica un artefacto mal formado. Vale también para un campo de texto libre que el esquema aceptaría, como `availabilitySla: "TBD"`. Las palabras que también son valores legítimos (`Pending`, `TODO`) solo cuentan como marcador en un campo que el esquema ya rechaza, como `latencyMs: "pending"`.
+- El resultado incluye `evidenceStatus` (`valid` · `missing` · `invalid` · `pending`) y `pendingFields` (JSON Pointers), para las herramientas que necesiten distinguir ambos fallos.
+
 ---
 
 ## 3. Procedimiento de Revisión de la Compuerta

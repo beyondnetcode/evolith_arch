@@ -1,6 +1,6 @@
 {
   "name": "@beyondnet/evolith-core-domain",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Shared Domain and Application logic for Evolith Core",
   "keywords": [
     "evolith",
