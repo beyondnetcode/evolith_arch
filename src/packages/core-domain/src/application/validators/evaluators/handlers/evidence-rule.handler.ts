@@ -64,8 +64,12 @@ export class EvidenceRuleHandler implements INativeRuleHandler {
           break;
         }
         case 'EVD-03': {
+          // `blockingFailures: 0` (or `[]`) is the outcome of a clean run, not a
+          // missing field. `evidence.rego` builds `{k | manifest[k]}`, where only
+          // an absent key or `false` drops out; the native check matches it, so
+          // the engines agree on a clean run (GT-704).
           const required = ['status', 'evaluatedRules', 'blockingFailures'];
-          const missing = required.filter(k => !manifest[k]);
+          const missing = required.filter(k => manifest[k] === undefined || manifest[k] === false);
           if (missing.length > 0) {
             return { rule, result: 'failed', message: `${file} missing fields: ${missing.join(', ')}` };
           }

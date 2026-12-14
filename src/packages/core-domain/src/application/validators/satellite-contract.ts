@@ -23,6 +23,19 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+
+/**
+ * A normalized, `/`-separated relative path that would leave the satellite:
+ * POSIX-absolute, a Windows drive path (`C:/…`, which `path.posix` reads as
+ * relative), or one that climbs above the root.
+ */
+function leavesSatellite(normalized: string): boolean {
+  return path.posix.isAbsolute(normalized)
+    || /^[A-Za-z]:/.test(normalized)
+    || normalized === '..'
+    || normalized.startsWith('../');
+}
+
 export interface SatelliteCoreRef {
   version?: string;
   rulesetVersion?: string;
@@ -58,7 +71,7 @@ export function readWorkspaceRoot(doc: unknown): string {
   if (!raw) return '.';
   const normalized = path.posix.normalize(raw.replace(/\\/g, '/')).replace(/\/+$/, '');
   if (normalized === '' || normalized === '.') return '.';
-  if (path.posix.isAbsolute(normalized) || normalized === '..' || normalized.startsWith('../')) return '.';
+  if (leavesSatellite(normalized)) return '.';
   return normalized;
 }
 
@@ -112,7 +125,7 @@ export function readArtifactPathOverrides(doc: unknown): Record<string, string> 
     const rel = text(value);
     if (!rel) continue;
     const normalized = path.posix.normalize(rel.replace(/\\/g, '/'));
-    if (path.posix.isAbsolute(normalized) || normalized === '..' || normalized.startsWith('../')) continue;
+    if (leavesSatellite(normalized)) continue;
     out[artifact] = normalized;
   }
   return out;
@@ -132,7 +145,7 @@ export function readEvidencePath(doc: unknown): string | undefined {
   const rel = text(record(record(record(doc)?.['spec'])?.['evidence'])?.['path']);
   if (!rel) return undefined;
   const normalized = path.posix.normalize(rel.replace(/\\/g, '/')).replace(/\/+$/, '');
-  if (!normalized || normalized === '.' || path.posix.isAbsolute(normalized) || normalized === '..' || normalized.startsWith('../')) {
+  if (!normalized || normalized === '.' || leavesSatellite(normalized)) {
     return undefined;
   }
   return normalized;

@@ -6,6 +6,11 @@
 
 * **contract:** a satellite declares where its evidence manifests live (`spec.evidence.path`, C-19). EVD-01..04 then judge the satellite's own manifests under its root, in both engines. Undeclared, the Core's `.harness/evidence` is still read, so no verdict changes for existing satellites.
 
+### Fixed
+
+* **contract:** a Windows drive path (`C:/…`) in `spec.layout.workspaceRoot`, `spec.artifacts.paths` or `spec.evidence.path` no longer resolves inside the satellite: the schema rejects it and the readers fall back as they do for any path that leaves the satellite.
+* **evidence:** EVD-03 no longer fails a clean run. A manifest with `blockingFailures: 0` (or `[]`) was reported as missing the field by the native engine, while `evidence.rego` accepted it; both engines now treat only an absent key or `false` as missing.
+
 ## [1.5.0] - 2026-12-14
 
 ### Fixed
