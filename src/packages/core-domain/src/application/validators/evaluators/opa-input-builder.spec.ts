@@ -255,4 +255,32 @@ describe('AAI-R10 crosses to OPA as one boolean · GT-683 AC6', () => {
     });
     expect(input.satellite.agenticAi.hasNoSandboxBoundaryBreach).toBe(false);
   });
+
+  describe('C-19 — evidence directory', () => {
+    const manifest = { id: 'm', source: 'ci' };
+    const fsFor = (files: Record<string, string>, dirs: Record<string, string[]>) => mockFs({
+      exists: async (p: string) => p in files || p in dirs,
+      readFile: async (p: string) => files[p] ?? '',
+      readdirNames: async (p: string) => dirs[p] ?? [],
+      readJson: async (p: string) => JSON.parse(files[p] ?? '{}'),
+    });
+    const parser = { parse: (s: string) => JSON.parse(s) } as never;
+
+    it('feeds core.evidence from the directory the satellite declares', async () => {
+      const fs = fsFor({
+        '/test/satellite/evolith.yaml': JSON.stringify({ spec: { evidence: { path: 'reporting/evidence' } } }),
+        '/test/satellite/reporting/evidence/m.json': JSON.stringify(manifest),
+      }, { '/test/satellite/reporting/evidence': ['m.json'] });
+      const input = (await new OpaInputBuilder(fs, parser).build(makeContext())) as { core: { evidence: Record<string, unknown> } };
+      expect(Object.keys(input.core.evidence)).toEqual(['m.json']);
+    });
+
+    it('keeps the Core .harness/evidence when nothing is declared', async () => {
+      const fs = fsFor({
+        '/test/core/.harness/evidence/c.json': JSON.stringify(manifest),
+      }, { '/test/core/.harness/evidence': ['c.json'] });
+      const input = (await new OpaInputBuilder(fs, parser).build(makeContext())) as { core: { evidence: Record<string, unknown> } };
+      expect(Object.keys(input.core.evidence)).toEqual(['c.json']);
+    });
+  });
 });

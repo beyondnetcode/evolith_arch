@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features
+
+* **contract:** a satellite declares where its evidence manifests live (`spec.evidence.path`, C-19). EVD-01..04 then judge the satellite's own manifests under its root, in both engines. Undeclared, the Core's `.harness/evidence` is still read, so no verdict changes for existing satellites.
+
 ## [1.5.0] - 2026-12-14
 
 ### Fixed

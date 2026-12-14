@@ -121,6 +121,19 @@
             }
           }
         },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where the satellite keeps its evidence manifests (EVD-01..04).",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!/)(?!\\.\\.(/|$))[^\\\\]+$",
+              "default": ".harness/evidence",
+              "description": "Directory of evidence manifests, relative to the satellite root. A satellite that consumes the standard from a plugin has no `.harness/`, so it declares where its evidence lives. Defaults to `.harness/evidence`."
+            }
+          }
+        },
         "runtime": {
           "type": "object",
           "required": ["language", "framework"],
