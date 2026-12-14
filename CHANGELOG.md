@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-14
+
 ### Fixed
 
-* **dependencies:** DEP-04 and DEP-09 judge the satellite's own files. The Core's `package-lock.json` and `.github/dependabot.yml` no longer satisfy them, which made both pass for any satellite validated with `--core`. DEP-04 also finds the lockfile under the declared `spec.layout.workspaceRoot`. Both engines and `ci-cd.rego` agree.
+* **dependencies:** DEP-04 and DEP-09 judge the satellite's own files. The Core's `package-lock.json` and `.github/dependabot.yml` no longer satisfy them, which made both pass for any satellite validated with `--core`. DEP-04 also finds the lockfile under the declared `spec.layout.workspaceRoot`. Both engines and `ci-cd.rego` agree, including the OPA evaluator of `SatelliteEvaluationPipeline`, which now receives the config parser.
 
 ## [1.6.0] - 2026-12-14
 
