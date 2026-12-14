@@ -45,6 +45,14 @@ test('denies the standard paths in a satellite', (t) => {
   }
 });
 
+test('denies case variants of the protected paths (case-insensitive file systems)', (t) => {
+  const root = repo(SATELLITE);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const p of ['Rulesets/x.json', 'SCHEMA/a.json', '.Harness/m.json', '.claude/Agents/k.md', '.Claude/Settings.json', 'docs/Guia.EN.md']) {
+    assert.ok(decide({ toolName: 'Edit', filePath: join(root, p), cwd: root }), `${p} should be denied`);
+  }
+});
+
 test('allows ordinary files, other tools and relative paths resolved from a subdirectory', (t) => {
   const root = repo(SATELLITE);
   t.after(() => rmSync(root, { recursive: true, force: true }));

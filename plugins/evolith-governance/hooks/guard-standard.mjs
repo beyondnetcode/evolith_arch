@@ -99,15 +99,20 @@ export function decide({ toolName, filePath, cwd }) {
   const rel = relative(root, abs);
   if (!rel || rel.startsWith('..') || isAbsolute(rel)) return undefined;
 
+  // Compared case-insensitively: on the default macOS and Windows file systems
+  // `Rulesets/x.json` IS `rulesets/x.json`, and a case-sensitive prefix would
+  // let it through. On a case-sensitive system the cost is only that a
+  // satellite cannot name its own directory `Rulesets/`.
+  const key = rel.toLowerCase();
   for (const dir of PROTECTED_DIRS) {
-    if (rel === dir || rel.startsWith(dir + sep)) {
+    if (key === dir || key.startsWith(dir + sep)) {
       return `\`${rel}\` is under \`${dir}/\`, which a satellite consumes from the Evolith Core and does not edit. Propose the change in evolith_arch, or declare a satellite path in evolith.yaml.`;
     }
   }
-  if (PROTECTED_FILES.includes(rel)) {
+  if (PROTECTED_FILES.includes(key)) {
     return `\`${rel}\` holds the repository's permissions and hooks: only its owner changes it, by hand.`;
   }
-  if (rel.endsWith('.en.md') && manifest.languages && manifest.languages.length > 0 && !manifest.languages.includes('en')) {
+  if (key.endsWith('.en.md') && manifest.languages && manifest.languages.length > 0 && !manifest.languages.includes('en')) {
     return `\`${rel}\` is an English document, and this satellite declares its documentation languages as [${manifest.languages.join(', ')}] (spec.documentation.languages).`;
   }
   return undefined;
