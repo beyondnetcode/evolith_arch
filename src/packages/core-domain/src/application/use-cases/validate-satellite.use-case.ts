@@ -125,6 +125,7 @@ export class ValidateSatelliteUseCase {
       (validator as any).logger,
       validator,
       corePath,
+      (validator as any).configParser,
     );
 
     const verdict = await pipeline.evaluate(manifest, plan);

@@ -1,4 +1,4 @@
-import { IFileSystem, ILogger } from '../../domain/interfaces';
+import { IConfigParser, IFileSystem, ILogger } from '../../domain/interfaces';
 import { findCoreFromSatellite } from '../paths/rulesets-location';
 import { SatelliteManifest, PipelineGateResult, RuleEvaluation, EvaluationSeverity, EvaluationFacts } from '../../domain/satellite-manifest';
 import { TopologyCatalogService, TopologyManifest } from './topology-catalog.service';
@@ -76,10 +76,13 @@ export class SatelliteEvaluationPipeline {
     private readonly logger: ILogger,
     private readonly validator: RulesetValidatorService,
     corePath: string,
+    configParser?: IConfigParser,
   ) {
     this.topologyCatalog = new TopologyCatalogService(fs, logger);
     this.sdlcDataLoader = new SdlcDataLoaderService(fs, logger, corePath);
-    this.opaEvaluator = new OpaEvaluator(fs, logger);
+    // The parser lets the OPA input read the satellite contract
+    // (`spec.layout.workspaceRoot`, `spec.evidence.path`) as the native engine does.
+    this.opaEvaluator = new OpaEvaluator(fs, logger, configParser);
   }
 
   async evaluate(
