@@ -367,6 +367,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           return rules.map(rule => ({
             rule,
             result: 'failed' as const,
+            notAVerdict: true as const,
             message: `OPA policy not compiled — enforcement blocked. Expected wasm at: ${wasmPath}`,
           }));
         }
@@ -405,6 +406,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           failedResults.push({
             rule,
             result: 'failed',
+            notAVerdict: true,
             message: `OPA Input Schema Validation Failed: ${schemaError}`,
           });
         } else {
@@ -456,6 +458,11 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
         const declared = this.readDeclaredRuleIds(policyCache, opaUrl);
         // GT-716 AC1 — and what each of them reads, so an absent fact is a skip below.
         const inputPaths = declared ? this.readRuleInputPaths(policyCache, opaUrl) : null;
+        // ADR-0131 — a verdict needs both tables: the declared ids say the bundle can
+        // decide the rule, the input paths say the premise it reads was supplied.
+        // Without the second, a predicate over an absent facet passes (or fires) on
+        // nothing, so the outcome is reported but never stands in for a native skip.
+        const verdictKnown = declared !== null && inputPaths !== null;
 
         opaResults = passedRules.map(rule => {
           const ruleViolations = violations.filter((v: Record<string, unknown>) =>
@@ -473,6 +480,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
               rule,
               result: 'failed',
               message: ruleViolations.map((v: Record<string, unknown>) => v.message).join('; '),
+              ...(verdictKnown ? {} : { notAVerdict: true as const }),
             };
           }
           if (declared && !declared.has(rule.id)) {
@@ -486,10 +494,11 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
                 + 'Not evaluated; this is not a verdict about the repository.',
             } as RuleEvaluationResult;
           }
-          return {
-            rule,
-            result: 'passed'
-          };
+          // ADR-0131 — without both tables this `passed` only means "no
+          // violation matched", which is not a verdict; say so on the result.
+          return verdictKnown
+            ? { rule, result: 'passed' }
+            : { rule, result: 'passed', notAVerdict: true };
         });
 
         const orphans = violations.filter((v) => !claimed.has(v));
@@ -514,6 +523,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
       return rules.map(rule => ({
         rule,
         result: 'failed' as const,
+        notAVerdict: true as const,
         message: `OPA engine error — enforcement blocked: ${msg}`,
       }));
     }

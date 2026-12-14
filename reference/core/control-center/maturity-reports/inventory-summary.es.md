@@ -7,8 +7,8 @@ Este es el conteo automatizado del inventario de la arquitectura de referencia c
 
 | Tipo de Artefacto | Conteo | Ubicación |
 |---|:---:|---|
-| **Architecture Decision Records (ADR)** | 145 | `reference/core/architecture/adrs/` |
-| **Rulesets Legibles por Máquina** | 185 | `src/rulesets/` (en 21 categorías) |
+| **Architecture Decision Records (ADR)** | 146 | `reference/core/architecture/adrs/` |
+| **Rulesets Legibles por Máquina** | 186 | `src/rulesets/` (en 21 categorías) |
 | **Schemas de Phase-Gates** | 50 | `src/rulesets/schema/` |
 
-*Última Actualización: 2026-12-12*
+*Última Actualización: 2026-12-14*
