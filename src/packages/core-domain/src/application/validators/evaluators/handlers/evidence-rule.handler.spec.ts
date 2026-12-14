@@ -70,6 +70,14 @@ describe('EvidenceRuleHandler', () => {
     expect((await withManifest('EVD-04', { owner: 'o', retentionPeriod: '90d' })).result).toBe('passed');
   });
 
+  it('EVD-03 accepts a clean run whose blockingFailures is 0 or empty', async () => {
+    const base = { status: 'pass', evaluatedRules: ['A-01'] };
+    expect((await withManifest('EVD-03', { ...base, blockingFailures: 0 })).result).toBe('passed');
+    expect((await withManifest('EVD-03', { ...base, blockingFailures: [] })).result).toBe('passed');
+    expect((await withManifest('EVD-03', { ...base })).result).toBe('failed');
+    expect((await withManifest('EVD-03', { ...base, blockingFailures: false })).result).toBe('failed');
+  });
+
   describe('C-19 — a satellite that declares spec.evidence.path is judged on its own evidence', () => {
     const good = { id: 'x', source: 's', generatedAt: 't', producer: 'p', relatedGateId: 'g' };
     const parser = { parse: (s: string) => JSON.parse(s) } as never;
