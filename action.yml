@@ -67,6 +67,16 @@ inputs:
       targeted ruleset.
     required: false
     default: ''
+  facts-path:
+    description: >
+      C-22 — path, relative to the workspace, to an EvaluationFacts JSON document
+      with facts the satellite declares about itself (branch protection, CI gate
+      configuration, tenancy…). Its `satellite` key reaches the engine as
+      `facts.satellite`, the channel every `needs-supplied-facts` skip names.
+      Forwarded as `validate --facts`. Empty (default) declares nothing. A missing
+      or malformed document exits 3 (invalid input).
+    required: false
+    default: ''
   node-version:
     description: 'Node.js version to install'
     required: false
@@ -121,7 +131,7 @@ runs:
     # ------------------------------------------------------------------
     - name: Setup Node.js ${{ inputs.node-version }}
       if: ${{ inputs.cli-command == '' }}
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
 
@@ -151,6 +161,7 @@ runs:
         INPUT_CORE_PATH: ${{ inputs.core-path }}
         INPUT_RULESET: ${{ inputs.ruleset }}
         INPUT_SELECT: ${{ inputs.select }}
+        INPUT_FACTS_PATH: ${{ inputs.facts-path }}
         INPUT_CLI_COMMAND: ${{ inputs.cli-command }}
         INPUT_FAIL_ON_VIOLATION: ${{ inputs.fail-on-violation }}
       run: |
@@ -181,6 +192,11 @@ runs:
             REF="$(printf '%s' "${REF}" | tr -d '[:space:]')"
             [ -n "${REF}" ] && ARGS+=(--select "${REF}")
           done <<< "$(printf '%s' "${INPUT_SELECT}" | tr ',' '\n')"
+        fi
+
+        # C-22: declared satellite facts, forwarded as one `--facts` flag.
+        if [ -n "${INPUT_FACTS_PATH}" ]; then
+          ARGS+=(--facts "${INPUT_FACTS_PATH}")
         fi
 
         CLI_CMD="${INPUT_CLI_COMMAND}"

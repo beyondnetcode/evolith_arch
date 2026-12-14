@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
+### Features
+
+* **engine:** a native run has the OPA engine decide the rules it skips for lack of supplied facts (ADR-0131, C-22). Only when the run supplies `facts.satellite`, rules native skips as `needs-supplied-facts` or `needs-external-system` are evaluated by OPA; an OPA `pass`/`fail` that is a verdict replaces the skip, is marked on the issue and listed in `opaDecidedRuleIds`. A rule native decided is never re-judged, and without facts the verdict is unchanged. `OpaEvaluator` now marks results that are not verdicts (`notAVerdict`: policy not compiled, input schema rejected, engine error, or a pass the bundle could not confirm).
+* **cli:** `validate --manifest <file>` reads the file (C-22). It used to be declared and never opened, so a manifest's facts, composition or phase were silently ignored. Its `topology`/`topologies`, `phase` and `facts` now reach the pipeline; `satellitePath` and `corePath` resolve against the file's directory. A field also given by `-t`, `--phase` or `--facts`, or a path naming another satellite or Core, exits 3 instead of being resolved by a hidden precedence. `-m` given bare still only enables the pipeline.
+* **cli:** `validate --facts <file>` and the Action input `facts-path` (C-22, first slice). They take an `EvaluationFacts` document; its `satellite` key reaches the engine as `facts.satellite`, the channel every `needs-supplied-facts` skip names. Today the OPA engine reads it, so it decides those rules under `--engine opa`. A missing or malformed document exits 3, and an unknown top-level key is refused, so a typo cannot silently drop the declared facts. A run without `--facts` makes exactly the call it made before.
+
+### Fixed
+
+* **engine:** an OPA outcome stands in for a native skip only when the bundle declares both the rule ids it decides and what each rule reads. A bundle with the first table and not the second cannot tell an absent fact from a passing one, so its outcomes are reported but marked as not a verdict.
+* **cli:** `validate --facts` checks every entry, not only the top-level types: a malformed `waiver`, `evidence`, `gate` or `qualityEvidence` entry (such as `{"waiver":[{}]}`) exits 3 naming its path instead of reaching OPA.
+* **cli:** `validate --facts` (or a `--manifest` with facts) together with `--composable`, `--adr` or `--file` exits 3. Those modes evaluate without supplied facts, so the facts were read and silently dropped.
+* **build:** the lockfile carries `uri-js` and `punycode` again. ajv 6 (pinned for eslint) requires them; without them every `lint:boundaries` job failed with `Cannot find module 'uri-js'`.
+
 ## [1.6.1] - 2026-12-14
 
 ### Fixed

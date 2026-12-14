@@ -34,7 +34,8 @@ Command: `evolith-cli validate`
 | `-t, --topology [id]` | Canonical topology to validate (repeatable): modular-monolith, distributed-modules,  |
 | `-e, --engine [engine]` | Validation engine to use: native (default) or opa |
 | `--max-skipped-fraction <fraction>` | Coverage floor: fail if the fraction of applicable rules NOT evaluated exceeds this value (0..1).  |
-| `-m, --manifest [path]` | Path to the SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline) |
+| `--facts <path>` | Path to an EvaluationFacts JSON document with facts the satellite declares about itself  |
+| `-m, --manifest [path]` | Path to a SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline).  |
 | `-p, --phase [phase]` | Fase SDLC a evaluar: discovery, design, construction, qa, release. Activa pipeline GT-281 |
 | `--adr [id]` | Validate against specific ADR rules (adr-0002, adr-0005, adr-0010, adr-0018, adr-0032, adr-0040, adr-0050) |
 | `--file [path]` | Validate a single file (ad-hoc mode) |
@@ -359,7 +360,8 @@ Command: `evolith-cli validate --composable`
 | `-t, --topology [id]` | Canonical topology to validate (repeatable): modular-monolith, distributed-modules,  |
 | `-e, --engine [engine]` | Validation engine to use: native (default) or opa |
 | `--max-skipped-fraction <fraction>` | Coverage floor: fail if the fraction of applicable rules NOT evaluated exceeds this value (0..1).  |
-| `-m, --manifest [path]` | Path to the SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline) |
+| `--facts <path>` | Path to an EvaluationFacts JSON document with facts the satellite declares about itself  |
+| `-m, --manifest [path]` | Path to a SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline).  |
 | `-p, --phase [phase]` | Fase SDLC a evaluar: discovery, design, construction, qa, release. Activa pipeline GT-281 |
 | `--adr [id]` | Validate against specific ADR rules (adr-0002, adr-0005, adr-0010, adr-0018, adr-0032, adr-0040, adr-0050) |
 | `--file [path]` | Validate a single file (ad-hoc mode) |

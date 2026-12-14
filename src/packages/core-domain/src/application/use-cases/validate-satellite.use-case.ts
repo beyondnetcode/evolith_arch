@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { rebuildValidatorForEngine } from '../validators/ruleset-validator.rebuild';
 import { RulesetValidatorService, ValidationResult } from '../../application/validators/ruleset-validator.service';
 import { SatelliteEvaluationPipeline } from '../services/satellite-evaluation-pipeline.service';
-import { SatelliteManifest } from '../../domain/satellite-manifest';
+import { EvaluationFacts, SatelliteManifest } from '../../domain/satellite-manifest';
 import type {
   PipelineExecutionPlan,
   PipelineVerdict,
@@ -35,6 +35,16 @@ export interface ValidateSatelliteInput {
    * Absent ⇒ no floor, which is what every recorded verdict was produced under.
    */
   maxSkippedFraction?: number;
+  /**
+   * C-22 — facts the satellite DECLARES about itself (`validate --facts`), as an
+   * `EvaluationFacts` document. Forwarded to the validator as `declared.facts`,
+   * and onto the manifest when the pipeline runs and the manifest carries none.
+   *
+   * Absent ⇒ nothing is declared, which is what every recorded verdict was
+   * produced under. Not applied to `rulesetId`, whose path loads one ruleset's
+   * issues without running an engine.
+   */
+  facts?: EvaluationFacts;
   /**
    * Optional manifest to trigger the end-to-end evaluation pipeline.
    * When provided, the use case resolves topology from the manifest,
@@ -73,13 +83,16 @@ export class ValidateSatelliteUseCase {
   }
 
   async execute(input: ValidateSatelliteInput): Promise<ValidateSatelliteOutput> {
-    const { satellitePath, corePath, rulesetId, rulesetRefs, engine, manifest, plan, maxSkippedFraction } = input;
+    const { satellitePath, corePath, rulesetId, rulesetRefs, engine, manifest, plan, maxSkippedFraction, facts } = input;
 
     // If a manifest was provided, run the end-to-end evaluation pipeline
     if (manifest) {
       // GT-614: the plan travels with the manifest, so the selection made from
       // `ctx.kinds` reaches the pipeline instead of stopping at this boundary.
-      return this.executeWithPipeline(manifest, plan, engine);
+      // C-22: declared facts reach the pipeline on the manifest; a manifest that
+      // already carries its own facts keeps them.
+      const withFacts = facts && !manifest.facts ? { ...manifest, facts } : manifest;
+      return this.executeWithPipeline(withFacts, plan, engine);
     }
 
     // Fall back to the standard validation logic
@@ -107,7 +120,12 @@ export class ValidateSatelliteUseCase {
         timestamp: new Date().toISOString(),
       };
     } else {
-      result = await activeValidator.validate(satellitePath, corePath, rulesetRefs?.length ? { policyRefs: rulesetRefs } : undefined);
+      const selection = rulesetRefs?.length ? { policyRefs: rulesetRefs } : undefined;
+      // C-22: the fourth argument is passed only when facts were declared, so a
+      // run that declares nothing makes exactly the call it made before.
+      result = facts
+        ? await activeValidator.validate(satellitePath, corePath, selection, { facts })
+        : await activeValidator.validate(satellitePath, corePath, selection);
     }
 
     return { result };

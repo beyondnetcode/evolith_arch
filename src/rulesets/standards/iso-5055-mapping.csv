@@ -159,6 +159,7 @@ CORE-0127-01,adr/generated/adr-0127-knowledge-first-discovery-is-retired-and-wit
 CORE-0128-01,adr/generated/adr-0128-llm-providers-are-a-catalog-the-core-publishes-and-a-choice-.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0129-01,adr/generated/adr-0129-the-tenant-master-is-ums-and-the-suite-projects-a-versioned-.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0130-01,adr/generated/adr-0130-runtime-maturity-evidence-is-renewed-from-green-runs-and-its.rules.json,architecture-decision,,,none,no,documentation-only
+CORE-0131-01,adr/generated/adr-0131-a-native-run-delegates-the-rules-it-cannot-decide-without-su.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0001-01,adr/generated/adr-ai-augmented-0001-harness-engineering-for-ai-augmented-development.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0002-01,adr/generated/adr-ai-augmented-0002-mcp-integration-protocol-for-agent-tool-invocation.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0003-01,adr/generated/adr-ai-augmented-0003-model-selection-governance-for-ai-augmented-workflows.rules.json,architecture-decision,,,none,no,documentation-only

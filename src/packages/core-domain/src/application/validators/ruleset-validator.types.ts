@@ -118,6 +118,12 @@ export interface ValidationResult {
    * below; `RulesetValidatorService.validate` always populates it.
    */
   engine?: 'native' | 'opa';
+  /**
+   * ADR-0131 — the rules of a native run that the OPA engine decided from
+   * supplied facts. Present only when there is at least one, so a run that
+   * supplies no facts reports exactly what it reported before.
+   */
+  opaDecidedRuleIds?: string[];
   rulesChecked: number;
   /**
    * GT-569 coverage denominator. Declared OPTIONAL only so the wire envelope

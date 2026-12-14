@@ -18,6 +18,9 @@ import {
   elapsedMsSince,
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { CLI_EXIT_CODES, exitCodeForErrorCode, exitWith } from '../../infrastructure/cli/exit-codes';
+import { readFactsFile } from './facts-file';
+import { mergeManifest, readManifestFile } from './manifest-file';
+import type { EvaluationFacts } from '@beyondnet/evolith-core-domain/domain/satellite-manifest';
 
 interface ValidateCommandOptions {
   format?: string;
@@ -32,7 +35,10 @@ interface ValidateCommandOptions {
   engine?: string;
   /** GT-676 — coverage floor: fail when more than this fraction of applicable rules did not run. */
   maxSkippedFraction?: number;
-  manifest?: string;
+  /** `true` when `-m` is given bare (enables the pipeline); a path when a file is named. */
+  manifest?: string | boolean;
+  /** C-22 — path to an `EvaluationFacts` JSON document the satellite declares. */
+  facts?: string;
   phase?: string;
   adr?: string;
   file?: string;
@@ -265,6 +271,36 @@ export class ValidateCommand extends BaseEvolithCommand {
       process.exit(1);
     }
 
+    // C-22 — the declared facts are read BEFORE anything is evaluated: a
+    // missing or malformed document is the caller's input being wrong (exit 3),
+    // never a run that quietly proceeds without the facts the caller declared.
+    let facts: EvaluationFacts | undefined;
+    // C-22 — what a `--manifest <file>` declares, joined with the flags. Read
+    // here, with the facts, for the same reason: a wrong file is exit 3.
+    let manifestFields: { topologies?: readonly string[]; phase?: string; facts?: EvaluationFacts } | undefined;
+    if (options?.facts || typeof options?.manifest === 'string') {
+      try {
+        if (options?.facts) facts = readFactsFile(options.facts);
+        if (typeof options?.manifest === 'string') {
+          manifestFields = mergeManifest(
+            readManifestFile(options.manifest),
+            { satellitePath, corePath, topologies: options?.topology, phase: options?.phase, facts },
+            options.manifest,
+          );
+        }
+      } catch (err) {
+        const message = (err as Error).message;
+        if (json) {
+          console.log(JSON.stringify(createErrorEnvelope('SCHEMA_INVALID', message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+        } else {
+          this.promptService.showError(message);
+          this.promptService.showOutro('Validation aborted.');
+        }
+        exitWith(exitCodeForErrorCode('SCHEMA_INVALID'));
+        return;
+      }
+    }
+
     if (!json) {
       this.promptService.startSpinner('Analyzing repository...');
     }
@@ -300,6 +336,23 @@ export class ValidateCommand extends BaseEvolithCommand {
           // passing locally in milliseconds, the fall-through doing real work against a
           // corpus that a developer's tree has cached and a fresh checkout does not.
           process.exit(1);
+          return;
+        }
+        // C-22 — the composable modes build their own evaluation context and never
+        // hand supplied facts to the evaluator, so `--facts` (or a manifest's facts)
+        // would be read and then silently dropped. Refused, like a composition above,
+        // rather than letting the caller believe the facts were used.
+        if (facts || manifestFields?.facts) {
+          const message =
+            '--facts (or a --manifest with facts) is not read by --composable/--adr/--file: these modes ' +
+            'evaluate without supplied facts, so the declared facts would be ignored. Re-run without ' +
+            '--composable/--adr/--file to use them.';
+          if (json) {
+            console.log(JSON.stringify(createErrorEnvelope('SCHEMA_INVALID', message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+          } else {
+            this.promptService.showError(message);
+          }
+          exitWith(exitCodeForErrorCode('SCHEMA_INVALID'));
           return;
         }
         const context = {
@@ -364,9 +417,19 @@ export class ValidateCommand extends BaseEvolithCommand {
               // from one identical command line. `topology` stays the scalar
               // display envelope (its first member); `topologies` is what the
               // applicability filter reads.
-              topology: options?.topology?.[0],
-              ...(options?.topology?.length ? { topologies: options.topology } : {}),
-              phase: options?.phase,
+              //
+              // C-22: with `--manifest <file>` the composition, phase and facts
+              // come from `manifestFields`, already joined with the flags.
+              ...(() => {
+                const topologies = manifestFields ? manifestFields.topologies : options?.topology;
+                const runFacts = manifestFields ? manifestFields.facts : facts;
+                return {
+                  topology: topologies?.[0],
+                  ...(topologies?.length ? { topologies } : {}),
+                  phase: manifestFields ? manifestFields.phase : options?.phase,
+                  ...(runFacts ? { facts: runFacts } : {}),
+                };
+              })(),
             },
           });
           result = out.result;
@@ -397,6 +460,7 @@ export class ValidateCommand extends BaseEvolithCommand {
             // the empty-vs-absent distinction on both paths.
             rulesetRefs: this.resolveSelection(options?.select),
             maxSkippedFraction: options?.maxSkippedFraction,
+            ...(facts ? { facts } : {}),
           })).result;
         }
 
@@ -924,9 +988,29 @@ export class ValidateCommand extends BaseEvolithCommand {
     return parsed;
   }
 
+  /**
+   * C-22 — the channel every `needs-supplied-facts` skip points at. The document
+   * is an `EvaluationFacts`; its `satellite` key reaches the engine as
+   * `facts.satellite`. Today only the OPA engine reads supplied facts, so they
+   * decide rules under `--engine opa`; the native engine still reports those
+   * rules as skipped.
+   */
+  @Option({
+    flags: '--facts <path>',
+    description:
+      'Path to an EvaluationFacts JSON document with facts the satellite declares about itself '
+      + '(its `satellite` key reaches the engine as `facts.satellite`). Read by the OPA engine. '
+      + 'A missing or malformed document exits 3.',
+  })
+  parseFacts(val: string): string {
+    return val;
+  }
+
   @Option({
     flags: '-m, --manifest [path]',
-    description: 'Path to the SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline)',
+    description:
+      'Path to a SatelliteManifest JSON for end-to-end evaluation (enables the GT-281 pipeline). '
+      + 'Its topology, topologies, phase and facts are read; a field also given by a flag exits 3.',
   })
   parseManifest(val: string): string {
     return val;

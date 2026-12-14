@@ -823,6 +823,36 @@ describe('a rule whose fact this run did not supply is skipped, not decided · G
     expect(result.result).toBe('passed');
   });
 
+  it('(c″) a bundle with declared ids but NO input table reports, but never as a verdict (ADR-0131)', async () => {
+    // GT-675 bundles that predate GT-716 cannot say what a rule reads, so an absent
+    // facet looks exactly like a passing one. The outcome is kept for the OPA run;
+    // `notAVerdict` stops it from replacing a native skip under the fallback.
+    const quiet = bundle({ declared: ['GIT-01'], inputs: null });
+    const [passed] = await quiet.evaluator.evaluateAll([rule('GIT-01')], ctx);
+    expect(passed).toMatchObject({ result: 'passed', notAVerdict: true });
+
+    const loud = bundle({ declared: ['CICD-03'], inputs: null, violations: [fired('CICD-03', 'opa-ci')] });
+    const [failed] = await loud.evaluator.evaluateAll([rule('CICD-03')], ctx);
+    expect(failed).toMatchObject({ result: 'failed', notAVerdict: true });
+  });
+
+  it('(c‴) with both tables a supplied facet is a verdict: no `notAVerdict` either way', async () => {
+    const facts = { satellite: { git: { branchNameInvalid: true } } };
+    const loud = bundle({
+      declared: ['GIT-01'],
+      inputs: { 'GIT-01': ['input.satellite.git.branchNameInvalid'] },
+      violations: [fired('GIT-01', 'opa-gitflow-branching')],
+    });
+    const [failed] = await loud.evaluator.evaluateAll([rule('GIT-01')], { ...ctx, facts });
+    expect(failed.result).toBe('failed');
+    expect(failed.notAVerdict).toBeUndefined();
+
+    const quiet = bundle({ declared: ['GIT-01'], inputs: { 'GIT-01': ['input.satellite.git.branchNameInvalid'] } });
+    const [passed] = await quiet.evaluator.evaluateAll([rule('GIT-01')], { ...ctx, facts });
+    expect(passed.result).toBe('passed');
+    expect(passed.notAVerdict).toBeUndefined();
+  });
+
   it('(d) a facet the builder OBSERVES never blocks a verdict, whatever it observed', async () => {
     // `satellite.files` is always emitted (an empty listing is a fact) and
     // `satellite.packageJson` is `null` when there is none — both are answers.
