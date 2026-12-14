@@ -16,12 +16,6 @@
       "properties": {
         "ci": {
           "type": "object",
-          "required": [
-            "hasCodeql",
-            "hasDependencyAudit",
-            "hasSecretDetection",
-            "gatesRequiredBeforeMerge"
-          ],
           "properties": {
             "hasCodeql": {
               "type": "boolean"
@@ -35,7 +29,8 @@
             "gatesRequiredBeforeMerge": {
               "type": "boolean"
             }
-          }
+          },
+          "description": "No facet is required: a collector that cannot establish one (branch protection unreadable) omits it, and only the rule reading it is skipped (GT-716, ADR-0132)."
         },
         "findings": {
           "type": "object",

@@ -2,7 +2,7 @@ import type { ForgeClient, ForgeCommit, ForgePull, ForgeReview } from './forge-c
 import {
   approvers,
   collectForgeFacts,
-  hotfixPathIsValid,
+  hotfixPathViolated,
   isConventionalSubject,
   isHigherEnvironment,
   isSemverReleaseTag,
@@ -16,7 +16,7 @@ function fakeForge(opts: {
   reviews?: Record<number, ForgeReview[]>;
   commits?: ForgeCommit[];
   owners?: Record<string, number[]>;
-  tags?: string[];
+  releases?: string[];
   protection?: { enforcementLevel: string; requiredChecks: number };
   failing?: Array<keyof ForgeClient>;
 }): ForgeClient {
@@ -31,7 +31,7 @@ function fakeForge(opts: {
     reviews: (n) => guard('reviews', opts.reviews?.[n] ?? []),
     commits: (_b, limit) => guard('commits', (opts.commits ?? []).slice(0, limit)),
     pullsForCommit: (sha) => guard('pullsForCommit', opts.owners?.[sha] ?? []),
-    tags: () => guard('tags', opts.tags ?? []),
+    releaseTags: () => guard('releaseTags', opts.releases ?? []),
   };
 }
 
@@ -47,6 +47,9 @@ const approve = (user: string): ForgeReview => ({ user, state: 'APPROVED' });
 describe('ADR-0132 · ADR-0050 derivations', () => {
   it.each([
     ['feature/UMS-123-user-onboarding', true],
+    ['feature/UMS-123-user-onboarding-api', true],
+    ['bugfix/UMS-231-fix-token-refresh', true],
+    ['chore/OPS-45-update-ci-cache', true],
     ['hotfix/PROD-789-patch-login-timeout', true],
     ['release/1.4.0', true],
     ['develop', true],
@@ -86,11 +89,15 @@ describe('ADR-0132 · ADR-0050 derivations', () => {
     expect(promotionIsValid(pr(1, 'feature/X-1-y', 'develop'))).toBeNull();
   });
 
-  it('a hotfix into main needs its back-merge into develop', () => {
+  it('GIT-06: a hotfix path is established only when the window shows BOTH its main and develop merges', () => {
     const toMain = pr(1, 'hotfix/P-1-x', 'main');
-    expect(hotfixPathIsValid(toMain, [toMain])).toBe(false);
-    expect(hotfixPathIsValid(toMain, [toMain, pr(2, 'hotfix/P-1-x', 'develop')])).toBe(true);
-    expect(hotfixPathIsValid(pr(3, 'hotfix/P-1-x', 'feature/X-1-y'), [])).toBe(false);
+    const toDevelop = pr(2, 'hotfix/P-1-x', 'develop');
+    expect(hotfixPathViolated([toMain, toDevelop])).toBe(false);
+    // One side only: the other may lie outside the window — unknown, not a pass or a fail.
+    expect(hotfixPathViolated([toMain])).toBeNull();
+    expect(hotfixPathViolated([toDevelop])).toBeNull();
+    // A merge into a branch ADR-0050 does not allow is proven by the window itself.
+    expect(hotfixPathViolated([toMain, toDevelop, pr(3, 'hotfix/P-2-y', 'feature/X-1-y')])).toBe(true);
   });
 });
 
@@ -106,7 +113,7 @@ describe('ADR-0132 · collectForgeFacts', () => {
           { sha: 'b', subject: 'Merge pull request #3', parents: 2 },
         ],
         owners: { a: [1], b: [3] },
-        tags: ['v1.0.0'],
+        releases: ['v1.0.0'],
         protection: { enforcementLevel: 'non_admins', requiredChecks: 3 },
       }),
       30,
@@ -124,7 +131,7 @@ describe('ADR-0132 · collectForgeFacts', () => {
     });
     expect(facts.ci).toEqual({ gatesRequiredBeforeMerge: true });
     expect(facts.omitted).toEqual([]);
-    expect(facts.window).toEqual({ branch: 'main', pulls: 4, commits: 2, tags: 1 });
+    expect(facts.window).toEqual({ branch: 'main', pulls: 4, commits: 2, releases: 1 });
   });
 
   it('reports violations as true: an unreviewed PR, a direct push, a bad name, a bad tag, no protection', async () => {
@@ -134,7 +141,7 @@ describe('ADR-0132 · collectForgeFacts', () => {
         reviews: { 1: [approve('alice')] },
         commits: [{ sha: 'x', subject: 'quick fix', parents: 1 }],
         owners: { x: [] },
-        tags: ['cli-v1.0.0'],
+        releases: ['cli-v1.0.0'],
       }),
       30,
     );
@@ -176,6 +183,24 @@ describe('ADR-0132 · collectForgeFacts', () => {
       expect(facts.git).not.toHaveProperty(facet);
       expect(facts.omitted.map((o) => o.facet)).toContain(`git.${facet}`);
     }
+  });
+
+  it('UNKNOWN IS ABSENT: a hotfix merged into develop with no main merge in the window omits GIT-06', async () => {
+    const facts = await collectForgeFacts(
+      fakeForge({ pulls: [pr(1, 'hotfix/APP-2-fix', 'develop')], reviews: { 1: [approve('bob')] } }),
+      30,
+    );
+    expect(facts.git).not.toHaveProperty('hotfixNotExpeditedPath');
+    expect(facts.omitted).toContainEqual({
+      facet: 'git.hotfixNotExpeditedPath',
+      reason: 'a hotfix/* branch shows only one of its main and develop merges in the window',
+    });
+  });
+
+  it('UNKNOWN IS ABSENT: no published release omits GIT-04', async () => {
+    const facts = await collectForgeFacts(fakeForge({}), 30);
+    expect(facts.git).not.toHaveProperty('releaseTagInvalid');
+    expect(facts.omitted).toContainEqual({ facet: 'git.releaseTagInvalid', reason: 'the repository has no published release' });
   });
 
   it('honours the window', async () => {

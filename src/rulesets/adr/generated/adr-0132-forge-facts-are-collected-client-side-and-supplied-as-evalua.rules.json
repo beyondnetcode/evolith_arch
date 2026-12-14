@@ -7,7 +7,7 @@
   "audience": "core",
   "adrId": "ADR-0132",
   "adrTitle": "Forge Facts Are Collected Client-Side and Supplied as Evaluation Facts",
-  "status": "Proposed — 2026-12-14, pending ratification by the repository owner.",
+  "status": "Accepted — 2026-12-14, ratified by the repository owner. In force.",
   "date": "2026-12-14",
   "rules": [
     {

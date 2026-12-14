@@ -49,7 +49,7 @@ class FactsInputError extends Error {}
 @Command({
   name: 'facts',
   description:
-    'Collect the facts a forge can establish about a satellite (branch protection, reviews, branches, tags, CI workflows) ' +
+    'Collect the facts a forge can establish about a satellite (branch protection, reviews, branches, releases, CI workflows) ' +
     'as an EvaluationFacts document for `validate --facts` (ADR-0132). Unestablished facets are omitted, never guessed.',
 })
 export class FactsCommand extends BaseEvolithCommand {
@@ -155,7 +155,7 @@ export class FactsCommand extends BaseEvolithCommand {
   }): void {
     const w = report.window;
     this.promptService.showIntro(`Evolith facts — ${report.repository}`);
-    this.promptService.showInfo(`Window: ${w.pulls} merged pull request(s), ${w.commits} commit(s) on ${w.branch}, ${w.tags} tag(s)`);
+    this.promptService.showInfo(`Window: ${w.pulls} merged pull request(s), ${w.commits} commit(s) on ${w.branch}, ${w.releases} release(s)`);
     for (const [group, values] of Object.entries(report.facts.satellite ?? {})) {
       for (const [facet, value] of Object.entries(values as Record<string, unknown>)) {
         this.promptService.showInfo(`  ${group}.${facet}: ${String(value)}`);

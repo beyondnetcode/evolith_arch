@@ -6,7 +6,7 @@ import type { ForgeClient, ForgeCommit, ForgePull, ForgeReview } from './forge-c
  *
  * One rule governs every facet: **unknown is absent.** A facet whose request
  * failed, or for which the window holds no applicable evidence (no hotfix pull
- * request to judge the hotfix path by, no tag to judge tags by), is omitted and
+ * request to judge the hotfix path by, no release to judge release tags by), is omitted and
  * listed in `omitted` with its reason. ADR-0131 then keeps its rule skipped as
  * `supplied-facet-absent`. Writing `false` or `true` there instead would be a
  * verdict nobody made.
@@ -34,15 +34,15 @@ export interface CollectedForgeFacts {
   readonly git: Partial<Record<GitFacet, boolean>>;
   readonly ci: { gatesRequiredBeforeMerge?: boolean };
   readonly omitted: OmittedFacet[];
-  readonly window: { readonly branch: string; readonly pulls: number; readonly commits: number; readonly tags: number };
+  readonly window: { readonly branch: string; readonly pulls: number; readonly commits: number; readonly releases: number };
 }
 
 const LONG_LIVED = ['main', 'master', 'develop', 'qa', 'uat'];
 
-/** ADR-0050 §Branch Naming: `feature|hotfix/<TICKET-123>-<description>`, `release/<semver>`, or a long-lived branch (promotion PRs). */
+/** ADR-0050 §Branch Naming (GIT-01): `feature|bugfix|hotfix|chore/<TICKET-123>-<description>`, `release/<semver>`, or a long-lived branch (promotion PRs). */
 export function isValidBranchName(head: string): boolean {
   return (
-    /^(feature|hotfix)\/[A-Za-z][A-Za-z0-9]*-\d+-[a-z0-9][a-z0-9-]*$/.test(head) ||
+    /^(feature|bugfix|hotfix|chore)\/[A-Za-z][A-Za-z0-9]*-\d+-[a-z0-9][a-z0-9-]*$/.test(head) ||
     /^release\/\d+\.\d+\.\d+$/.test(head) ||
     LONG_LIVED.includes(head)
   );
@@ -82,12 +82,20 @@ export function promotionIsValid(pull: ForgePull): boolean | null {
   return null;
 }
 
-/** ADR-0050: `hotfix/*` merges to `main` and back to `develop` (or an impacted qa/uat/release). */
-export function hotfixPathIsValid(pull: ForgePull, all: readonly ForgePull[]): boolean {
-  const allowed = ['main', 'master', 'develop', 'qa', 'uat'].includes(pull.base) || pull.base.startsWith('release/');
-  if (!allowed) return false;
-  if (pull.base !== 'main' && pull.base !== 'master') return true;
-  return all.some((p) => p.head === pull.head && p.base === 'develop');
+const HOTFIX_BASES = ['main', 'master', 'develop', 'qa', 'uat'];
+
+/**
+ * GIT-06: a `hotfix/*` branch merges into `main` AND back into `develop` (and into an
+ * impacted qa/uat/release). `true` when a hotfix merged anywhere else (a violation the
+ * window proves), `false` when every hotfix branch in the window shows BOTH merges, and
+ * `null` when one shows only one side: the other may lie outside the window, so the
+ * window cannot establish the path either way.
+ */
+export function hotfixPathViolated(hotfixes: readonly ForgePull[]): boolean | null {
+  if (hotfixes.some((p) => !HOTFIX_BASES.includes(p.base) && !p.base.startsWith('release/'))) return true;
+  const bases = new Map<string, Set<string>>();
+  for (const p of hotfixes) bases.set(p.head, (bases.get(p.head) ?? new Set()).add(p.base === 'master' ? 'main' : p.base));
+  return [...bases.values()].every((b) => b.has('main') && b.has('develop')) ? false : null;
 }
 
 type Recorder = (facets: readonly string[], reason: string) => void;
@@ -107,7 +115,9 @@ function derivePullFacets(pulls: readonly ForgePull[], git: CollectedForgeFacts[
   if (promotions.length) git.promotionSequenceInvalid = promotions.includes(false);
   else omit(['git.promotionSequenceInvalid'], 'no promotion pull request (into qa, uat or main) in the window');
   const hotfixes = pulls.filter((p) => p.head.startsWith('hotfix/'));
-  if (hotfixes.length) git.hotfixNotExpeditedPath = hotfixes.some((p) => !hotfixPathIsValid(p, pulls));
+  const hotfixVerdict = hotfixes.length ? hotfixPathViolated(hotfixes) : null;
+  if (hotfixVerdict !== null) git.hotfixNotExpeditedPath = hotfixVerdict;
+  else if (hotfixes.length) omit(['git.hotfixNotExpeditedPath'], 'a hotfix/* branch shows only one of its main and develop merges in the window');
   else omit(['git.hotfixNotExpeditedPath'], 'no hotfix/* pull request in the window');
 }
 
@@ -165,9 +175,11 @@ async function collectCommits(client: ForgeClient, scope: { branch: string; wind
 }
 
 async function collectTags(client: ForgeClient, sink: Sink): Promise<number> {
-  const tags = await attempt(['git.releaseTagInvalid'], sink.omit, () => client.tags(100));
+  // GIT-04 governs RELEASE tags. A forge release is the record that a tag is one; other
+  // tags (`nightly`, a moving `v1`) are not judged by it.
+  const tags = await attempt(['git.releaseTagInvalid'], sink.omit, () => client.releaseTags(100));
   if (!tags) return 0;
-  if (!tags.length) sink.omit(['git.releaseTagInvalid'], 'the repository has no tag');
+  if (!tags.length) sink.omit(['git.releaseTagInvalid'], 'the repository has no published release');
   else sink.git.releaseTagInvalid = tags.some((t) => !isSemverReleaseTag(t));
   return tags.length;
 }
@@ -184,6 +196,6 @@ export async function collectForgeFacts(client: ForgeClient, window: number): Pr
 
   const pulls = await collectPulls(client, window, sink);
   const commits = await collectCommits(client, { branch, window }, sink);
-  const tags = await collectTags(client, sink);
-  return { git: sink.git, ci, omitted, window: { branch, pulls, commits, tags } };
+  const releases = await collectTags(client, sink);
+  return { git: sink.git, ci, omitted, window: { branch, pulls, commits, releases } };
 }

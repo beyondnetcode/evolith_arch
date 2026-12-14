@@ -4,11 +4,11 @@
 
 ### Features
 
-* **cli:** `evolith facts --forge github` collects what a forge can establish about a satellite as an `EvaluationFacts` document for `validate --facts` (ADR-0132, C-22). Client-side: the token comes from `GH_TOKEN`/`GITHUB_TOKEN`, is used for read requests only, and never reaches the output or the Core. It derives `satellite.git` (GIT-01..04/06/09/10) from the last `--window` merged pull requests, commits and tags as ADR-0050 states them, with no invented exemption, and `satellite.ci` from the workflow files plus branch protection. A facet the window holds no evidence for, or whose request failed, is omitted and listed in `omitted` with its reason, never written as a guess.
+* **cli:** `evolith facts --forge github` collects what a forge can establish about a satellite as an `EvaluationFacts` document for `validate --facts` (ADR-0132, C-22). Client-side: the token comes from `GH_TOKEN`/`GITHUB_TOKEN`, is used for read requests only, and never reaches the output or the Core. It derives `satellite.git` (GIT-01..04/06/09/10) from the last `--window` merged pull requests, commits and tags as ADR-0050 states them, with no invented exemption (GIT-04 reads the tags of published releases; a hotfix path needs both its `main` and `develop` merges in the window), and `satellite.ci` from the workflow files plus branch protection. A facet the window holds no evidence for, or whose request failed, is omitted and listed in `omitted` with its reason, never written as a guess.
 
 ### Fixed
 
-* **engine:** a facet the caller supplies is judged field by field. A `satellite.git` that carries `branchNameInvalid` but not `releaseTagInvalid` used to make GIT-04 read `undefined` as "no violation" and pass; it is now skipped as `supplied-facet-absent`. The `gitflow-branching` input schema no longer requires every `git` field, so one omitted field no longer invalidates the whole category.
+* **engine:** a facet the caller supplies is judged field by field. A `satellite.git` that carries `branchNameInvalid` but not `releaseTagInvalid` used to make GIT-04 read `undefined` as "no violation" and pass; it is now skipped as `supplied-facet-absent`. The `gitflow-branching` and `cicd-quality-gates` input schemas no longer require `satellite.git` or any `git`/`ci` field, so an omitted fact no longer invalidates the whole category.
 
 ## [1.7.0] - 2026-12-14
 

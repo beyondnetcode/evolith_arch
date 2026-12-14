@@ -4,7 +4,11 @@
 
 ## Status
 
-Proposed — 2026-12-14, pending ratification by the repository owner.
+Accepted — 2026-12-14, ratified by the repository owner. In force.
+
+<!-- implementation-status: src/sdk/cli/src/commands/facts/facts.command.ts, src/sdk/cli/src/commands/facts/forge-facts.ts, src/sdk/cli/src/commands/facts/forge-client.ts, src/sdk/cli/src/commands/facts/workflow-facts.ts, src/packages/core-domain/src/application/validators/evaluators/opa-evaluator.ts -->
+
+> **Implementation status in this repository: complete** (2026-12-14). `evolith facts --forge github` (`FactsCommand`) collects `satellite.git` and `satellite.ci` through `GitHubForgeClient`; `collectForgeFacts` derives each facet and omits what it cannot establish; `OpaEvaluator` judges a supplied facet field by field.
 
 ## Date
 
@@ -35,7 +39,7 @@ Decide where forge facts are collected, from what, and how a fact that cannot be
 
 - **Token.** Read from `GH_TOKEN` or `GITHUB_TOKEN` and used only for the forge's read API. It is never written to the output and never passed to the Core.
 - **Window.** The last *N* merged pull requests into the default branch's long-lived bases and the last *N* commits on the default branch (`--window`, default 30). The window is printed, so the same command over the same history yields the same facts.
-- **Derivation, not default.** Each facet is derived from ADR-0050 as written: branch naming (§Branch Naming), approvals (one for `develop`, two for `qa`, `uat`, `main`, `release/*` and `hotfix/*`, the author never counting), PR-only changes to protected branches, semver release tags, hotfix and promotion paths. No exemption is invented: a bot-authored pull request is judged like any other, because ADR-0050 grants none.
+- **Derivation, not default.** Each facet is derived from ADR-0050 as written: branch naming (§Branch Naming), approvals (one for `develop`, two for `qa`, `uat`, `main`, `release/*` and `hotfix/*`, the author never counting), PR-only changes to protected branches, semver release tags, hotfix and promotion paths. No exemption is invented: a bot-authored pull request is judged like any other, because ADR-0050 grants none. Three readings are fixed: branch types are the five GIT-01 lists (`feature`, `bugfix`, `hotfix`, `release`, `chore`); GIT-04 judges the tags of **published releases**, not every tag (a `nightly` or a moving `v1` is no release); and a hotfix path is established only when the window shows **both** its `main` and `develop` merges — one side alone is unknown, so the facet is omitted.
 - **Unknown is absent.** A facet the collector cannot establish (API error, missing permission, no evidence in the window for a facet that needs some) is **omitted**, never written as `true` or `false`. ADR-0131 then keeps the rule skipped as `supplied-facet-absent`. A collected fact is evidence; a guessed one would be a verdict nobody made. For the same reason a facet the caller supplies is judged **field by field**: the evaluator skips a rule whose own field (`satellite.git.releaseTagInvalid`) is missing even when its facet (`satellite.git`) is present, and the `gitflow-branching` input schema requires none of the fields, so one omission does not invalidate the category.
 - **CI facets** come from the satellite's own workflow files (CodeQL, dependency audit, secret detection) and from the forge's branch protection (`gatesRequiredBeforeMerge`).
 - **Output.** A valid `EvaluationFacts` document (checked with the same parser as `validate --facts`), so collection and evaluation stay two inspectable steps.
@@ -44,7 +48,7 @@ Option 4 is rejected because it hides the facts and binds evaluation to the netw
 
 ## Evidence and Evaluation Criteria
 
-- Run on unimar-xms with a read token (measured 2026-12-14, window 30), the collector established ten facets and omitted two with their reason (no `hotfix/*` pull request, no tag). GIT-01/02/03/09/10 moved from skipped to decided, each verdict traceable to the pull requests or commits that produced it; GIT-04 and GIT-06 stayed skipped as `supplied-facet-absent`, which is what the absence of evidence calls for.
+- Run on unimar-xms with a read token (measured 2026-12-14, window 30), the collector established ten facets and omitted two with their reason (no `hotfix/*` pull request, no published release). GIT-01/02/03/09/10 moved from skipped to decided, each verdict traceable to the pull requests or commits that produced it; GIT-04 and GIT-06 stayed skipped as `supplied-facet-absent`, which is what the absence of evidence calls for.
 - No credential appears in the output, the logs or the Core's input.
 - A facet whose API call fails is absent from the output and its rule stays skipped.
 - The collector is tested against a fake forge for every facet, both values and the omitted case.

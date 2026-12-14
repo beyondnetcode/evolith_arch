@@ -46,7 +46,8 @@ export interface ForgeClient {
   commits(branch: string, limit: number): Promise<ForgeCommit[]>;
   /** Numbers of the pull requests a commit belongs to; empty for a direct push. */
   pullsForCommit(sha: string): Promise<number[]>;
-  tags(limit: number): Promise<string[]>;
+  /** Tag names of the published (non-draft) releases, newest first, at most `limit`. */
+  releaseTags(limit: number): Promise<string[]>;
 }
 
 /** A forge request that did not answer. Carries the path and status, never the token. */
@@ -74,6 +75,7 @@ interface GitHubPull {
 /** GitHub REST v3, read-only. `repository` is `owner/name`. */
 export class GitHubForgeClient implements ForgeClient {
   readonly name = 'github';
+  static readonly MAX_PULL_PAGES = 10;
 
   private readonly apiUrl: string;
   private readonly fetchImpl: FetchLike;
@@ -115,10 +117,20 @@ export class GitHubForgeClient implements ForgeClient {
     };
   }
 
+  /**
+   * Closed pull requests come newest-updated first and unmerged ones among them, so
+   * pages are read until `limit` merged ones are in hand (merging updates a pull
+   * request, so a page boundary never hides a newer merge), or the history ends, or
+   * `MAX_PULL_PAGES` is reached; the window then reports how many it actually holds.
+   */
   async mergedPulls(limit: number): Promise<ForgePull[]> {
-    const pulls = await this.get<GitHubPull[]>('/pulls?state=closed&sort=updated&direction=desc&per_page=100');
-    return pulls
-      .filter((p) => p.merged_at)
+    const merged: GitHubPull[] = [];
+    for (let page = 1; page <= GitHubForgeClient.MAX_PULL_PAGES && merged.length < limit; page++) {
+      const pulls = await this.get<GitHubPull[]>(`/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`);
+      merged.push(...pulls.filter((p) => p.merged_at));
+      if (pulls.length < 100) break;
+    }
+    return merged
       .map((p) => ({
         number: p.number,
         head: p.head.ref,
@@ -148,7 +160,8 @@ export class GitHubForgeClient implements ForgeClient {
     return (await this.get<Array<{ number: number }>>(`/commits/${sha}/pulls`)).map((p) => p.number);
   }
 
-  async tags(limit: number): Promise<string[]> {
-    return (await this.get<Array<{ name: string }>>(`/tags?per_page=${limit}`)).map((t) => t.name);
+  async releaseTags(limit: number): Promise<string[]> {
+    const releases = await this.get<Array<{ tag_name: string; draft: boolean }>>(`/releases?per_page=${limit}`);
+    return releases.filter((r) => !r.draft).map((r) => r.tag_name);
   }
 }

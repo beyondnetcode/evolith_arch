@@ -81,7 +81,7 @@ Decisiones aplicables a cualquier producto construido sobre el framework, sin im
 | [ADR 0129: El maestro de Tenant es UMS](./core/0129-ums-is-the-tenant-master.es.md) | UMS posee el tenant y publica un retrato versionado que la suite proyecta | Poner la frontera del tenant donde está el código | ADR Core | Sí |
 | [ADR 0130: La evidencia de madurez se renueva desde corridas verdes](./core/0130-maturity-evidence-renewed-from-green-runs.es.md) | La evidencia de madurez se vuelve a tomar sola desde corridas verdes; su antigüedad bloquea las promociones a main, no cada PR | Mantener la ventana de 30 días sin bloquear la integración | ADR Core | Sí |
 | [ADR 0131: Una ejecución native delega en OPA las reglas de hechos aportados](./core/0131-native-runs-delegate-supplied-fact-rules-to-opa.es.md) | Con `facts.satellite` aportado, una ejecución native hace que OPA decida las reglas que native salta por falta de hechos; modifica el ADR-0041 | Que aportar hechos nunca encoja el veredicto | ADR Core | Sí |
-| [ADR 0132: Los hechos del forge se recogen del lado del cliente](./core/0132-forge-facts-are-collected-client-side-and-supplied-as-evaluation-facts.es.md) | `evolith facts --forge github` deriva `satellite.git` y `satellite.ci` del forge fuera del Core; una faceta no establecida se omite | Reglas del forge decididas con evidencia, no con afirmaciones | ADR Core | No |
+| [ADR 0132: Los hechos del forge se recogen del lado del cliente](./core/0132-forge-facts-are-collected-client-side-and-supplied-as-evaluation-facts.es.md) | `evolith facts --forge github` deriva `satellite.git` y `satellite.ci` del forge fuera del Core; una faceta no establecida se omite | Reglas del forge decididas con evidencia, no con afirmaciones | ADR Core | Sí |
 
 ---
 

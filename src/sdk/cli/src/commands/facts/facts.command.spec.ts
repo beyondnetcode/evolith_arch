@@ -21,7 +21,7 @@ const forge = (overrides: Partial<ForgeClient> = {}): ForgeClient => ({
   reviews: async () => [],
   commits: async () => [{ sha: 'a', subject: 'feat: x', parents: 1 }],
   pullsForCommit: async () => [1],
-  tags: async () => [],
+  releaseTags: async () => [],
   ...overrides,
 });
 
@@ -84,7 +84,7 @@ describe('ADR-0132 · evolith facts', () => {
     expect(doc.satellite.ci).toEqual({ hasCodeql: false, hasDependencyAudit: false, hasSecretDetection: false, gatesRequiredBeforeMerge: false });
     expect(doc.satellite.git).toMatchObject({ branchNameInvalid: true, prHasMinimumReview: false, directPushToProtectedBranch: false });
     const envelope = printed();
-    expect(envelope).toMatchObject({ success: true, data: { repository: 'acme/app', window: { branch: 'main', pulls: 1, commits: 1, tags: 0 } } });
+    expect(envelope).toMatchObject({ success: true, data: { repository: 'acme/app', window: { branch: 'main', pulls: 1, commits: 1, releases: 0 } } });
     expect(envelope.data.omitted.map((o: { facet: string }) => o.facet)).toContain('git.releaseTagInvalid');
     expect(JSON.stringify(envelope) + fs.readFileSync(out, 'utf8')).not.toContain('secret-token-value');
     expect(process.exitCode).toBeUndefined();

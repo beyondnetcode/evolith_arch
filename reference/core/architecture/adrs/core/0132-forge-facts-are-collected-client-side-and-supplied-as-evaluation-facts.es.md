@@ -4,7 +4,11 @@
 
 ## Estado
 
-Proposed — 2026-12-14, pendiente de ratificación por el propietario del repositorio.
+Accepted — 2026-12-14, ratificado por el propietario del repositorio. En vigor.
+
+<!-- implementation-status: src/sdk/cli/src/commands/facts/facts.command.ts, src/sdk/cli/src/commands/facts/forge-facts.ts, src/sdk/cli/src/commands/facts/forge-client.ts, src/sdk/cli/src/commands/facts/workflow-facts.ts, src/packages/core-domain/src/application/validators/evaluators/opa-evaluator.ts -->
+
+> **Estado de implementación en este repositorio: completa** (2026-12-14). `evolith facts --forge github` (`FactsCommand`) recoge `satellite.git` y `satellite.ci` mediante `GitHubForgeClient`; `collectForgeFacts` deriva cada faceta y omite la que no puede establecer; `OpaEvaluator` juzga campo a campo una faceta aportada.
 
 ## Fecha
 
@@ -35,7 +39,7 @@ Decidir dónde se recogen los hechos del forge, de qué fuente y cómo se repres
 
 - **Token.** Se lee de `GH_TOKEN` o `GITHUB_TOKEN` y solo se usa para la API de lectura del forge. Nunca se escribe en la salida ni se pasa al Core.
 - **Ventana.** Los últimos *N* pull requests fusionados en las bases de larga vida y los últimos *N* commits de la rama por omisión (`--window`, 30 por omisión). La ventana se imprime, así que el mismo comando sobre la misma historia da los mismos hechos.
-- **Derivación, no valor por omisión.** Cada faceta se deriva del ADR-0050 tal como está escrito: nombres de rama (§Branch Naming), aprobaciones (una para `develop`, dos para `qa`, `uat`, `main`, `release/*` y `hotfix/*`, sin contar nunca al autor), cambios solo por PR en ramas protegidas, etiquetas de release semver y caminos de hotfix y promoción. No se inventa ninguna excepción: un pull request de un bot se juzga como cualquier otro, porque el ADR-0050 no concede ninguna.
+- **Derivación, no valor por omisión.** Cada faceta se deriva del ADR-0050 tal como está escrito: nombres de rama (§Branch Naming), aprobaciones (una para `develop`, dos para `qa`, `uat`, `main`, `release/*` y `hotfix/*`, sin contar nunca al autor), cambios solo por PR en ramas protegidas, etiquetas de release semver y caminos de hotfix y promoción. No se inventa ninguna excepción: un pull request de un bot se juzga como cualquier otro, porque el ADR-0050 no concede ninguna. Tres lecturas quedan fijadas: los tipos de rama son los cinco que lista GIT-01 (`feature`, `bugfix`, `hotfix`, `release`, `chore`); GIT-04 juzga los tags de las **releases publicadas**, no todo tag (un `nightly` o un `v1` móvil no es una release); y el camino de un hotfix solo se establece cuando la ventana muestra **ambas** fusiones, a `main` y a `develop`: un solo lado es desconocido, así que la faceta se omite.
 - **Lo desconocido se omite.** Una faceta que el recolector no puede establecer (error de la API, falta de permiso, ausencia de evidencia en la ventana para una faceta que la necesita) se **omite**; nunca se escribe como `true` ni `false`. El ADR-0131 mantiene entonces la regla saltada como `supplied-facet-absent`. Un hecho recogido es evidencia; uno adivinado sería un veredicto que nadie emitió. Por la misma razón, una faceta que aporta quien llama se juzga **campo a campo**: el evaluador salta una regla cuyo propio campo (`satellite.git.releaseTagInvalid`) falta aunque su faceta (`satellite.git`) esté presente, y el esquema de entrada de `gitflow-branching` no exige ninguno de los campos, para que una omisión no invalide la categoría.
 - **Facetas de CI**, de los propios workflows del satélite (CodeQL, auditoría de dependencias, detección de secretos) y de la protección de rama del forge (`gatesRequiredBeforeMerge`).
 - **Salida.** Un documento `EvaluationFacts` válido (comprobado con el mismo parser que `validate --facts`), para que recogida y evaluación sigan siendo dos pasos inspeccionables.
@@ -44,7 +48,7 @@ Se descarta la opción 4 porque oculta los hechos y ata la evaluación a la red;
 
 ## Evidencia y criterios de evaluación
 
-- Ejecutado en unimar-xms con un token de lectura (medido el 2026-12-14, ventana 30), el recolector estableció diez facetas y omitió dos con su motivo (ningún pull request `hotfix/*`, ningún tag). GIT-01/02/03/09/10 pasaron de saltadas a decididas, cada veredicto trazable a los pull requests o commits que lo producen; GIT-04 y GIT-06 siguieron saltadas como `supplied-facet-absent`, que es lo que pide la ausencia de evidencia.
+- Ejecutado en unimar-xms con un token de lectura (medido el 2026-12-14, ventana 30), el recolector estableció diez facetas y omitió dos con su motivo (ningún pull request `hotfix/*`, ninguna release publicada). GIT-01/02/03/09/10 pasaron de saltadas a decididas, cada veredicto trazable a los pull requests o commits que lo producen; GIT-04 y GIT-06 siguieron saltadas como `supplied-facet-absent`, que es lo que pide la ausencia de evidencia.
 - Ninguna credencial aparece en la salida, en los logs ni en la entrada del Core.
 - Una faceta cuya llamada a la API falla no aparece en la salida y su regla sigue saltada.
 - El recolector se prueba contra un forge falso para cada faceta, con ambos valores y el caso omitido.
