@@ -31,6 +31,13 @@ interface SchemaCheck {
   /** Human-readable reason, already prefixed for the validation message. */
   detail?: string;
   pendingFields?: string[];
+  /**
+   * What AJV said about the artifact, independent of the gate's verdict. A
+   * free-text field may accept a TBD marker, so an artifact can be
+   * schema-valid and still pending; reporting `schemaValid: false` for it
+   * would read as a schema error. Absent when no schema was evaluated.
+   */
+  schemaValid?: boolean;
 }
 
 export class EvidenceValidator {
@@ -100,7 +107,7 @@ export class EvidenceValidator {
       artifact: evidence.artifact,
       passed: check.valid,
       found: true,
-      schemaValid: check.valid,
+      schemaValid: check.schemaValid ?? check.valid,
       evidenceStatus: check.status,
       ...(check.pendingFields?.length ? { pendingFields: check.pendingFields } : {}),
       validationMessage,
@@ -241,7 +248,7 @@ export class EvidenceValidator {
 
       if (malformed.length === 0 && pendingFields.length === 0) return { valid: true, status: 'valid' };
       if (malformed.length === 0) {
-        return { valid: false, status: 'pending', pendingFields, detail: `decide ${pendingFields.join(', ')}` };
+        return { valid: false, status: 'pending', schemaValid, pendingFields, detail: `decide ${pendingFields.join(', ')}` };
       }
 
       const summary = malformed.slice(0, 5).join('; ') + (malformed.length > 5 ? `; … (${malformed.length} errors)` : '');

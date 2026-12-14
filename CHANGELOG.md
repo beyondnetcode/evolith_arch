@@ -4,6 +4,10 @@
 
 ## [1.5.0] - 2026-12-14
 
+### Fixed
+
+- **Gate evidence: `schemaValid` no longer reports a schema error for pending-only evidence.** When AJV accepts a free-text TBD marker, the evidence stays `pending` and fails the gate, but `schemaValid` is now `true`; it is `false` only when AJV rejected the artifact.
+
 ### Features
 
 * **contract:** a satellite contract can describe a real satellite (C-01..C-04, from the first external adoption).

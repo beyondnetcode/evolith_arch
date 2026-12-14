@@ -227,6 +227,40 @@ describe('EvidenceValidator — GT-314', () => {
       expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Schema file not found'));
     });
 
+    it('keeps schemaValid true when AJV accepts a free-text TBD marker that leaves the evidence pending', async () => {
+      (mockFs.exists as jest.Mock).mockResolvedValue(true);
+      (mockFs.readFile as jest.Mock).mockImplementation((p: string) => {
+        if (p.includes('.schema.json')) return Promise.resolve(validSchema);
+        return Promise.resolve(JSON.stringify({ title: 'My PRD', status: 'TBD' }));
+      });
+
+      const results = await validator.validateEvidence(gate, SATELLITE_ROOT);
+
+      expect(results[0].evidenceStatus).toBe('pending');
+      expect(results[0].pendingFields).toEqual(['/status']);
+      expect(results[0].schemaValid).toBe(true);
+      expect(results[0].passed).toBe(false);
+    });
+
+    it('reports schemaValid false when the TBD marker is what AJV rejected', async () => {
+      const numericSchema = JSON.stringify({
+        type: 'object',
+        required: ['title', 'availabilitySla'],
+        properties: { title: { type: 'string' }, availabilitySla: { type: 'number' } },
+      });
+      (mockFs.exists as jest.Mock).mockResolvedValue(true);
+      (mockFs.readFile as jest.Mock).mockImplementation((p: string) => {
+        if (p.includes('.schema.json')) return Promise.resolve(numericSchema);
+        return Promise.resolve(JSON.stringify({ title: 'My PRD', availabilitySla: 'TBD' }));
+      });
+
+      const results = await validator.validateEvidence(gate, SATELLITE_ROOT);
+
+      expect(results[0].evidenceStatus).toBe('pending');
+      expect(results[0].schemaValid).toBe(false);
+      expect(results[0].passed).toBe(false);
+    });
+
     it("does not read a legitimate enum value such as 'Pending' as an open decision", async () => {
       (mockFs.exists as jest.Mock).mockResolvedValue(true);
       (mockFs.readFile as jest.Mock).mockImplementation((p: string) => {
