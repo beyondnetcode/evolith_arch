@@ -11,6 +11,7 @@
 
 ### Fixed
 
+* **plugin:** the guard reads a block-style `spec.documentation.languages` list even when a comment or blank line sits before its items; before, it read an empty list and let `*.en.md` edits through.
 * **contract:** a Windows drive path (`C:/…`) in `spec.layout.workspaceRoot`, `spec.artifacts.paths` or `spec.evidence.path` no longer resolves inside the satellite: the schema rejects it and the readers fall back as they do for any path that leaves the satellite.
 * **evidence:** EVD-03 no longer fails a clean run. A manifest with `blockingFailures: 0` (or `[]`) was reported as missing the field by the native engine, while `evidence.rego` accepted it; both engines now treat only an absent key or `false` as missing.
 
