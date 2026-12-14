@@ -18,6 +18,8 @@ import {
   elapsedMsSince,
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { CLI_EXIT_CODES, exitCodeForErrorCode, exitWith } from '../../infrastructure/cli/exit-codes';
+import { readFactsFile } from './facts-file';
+import type { EvaluationFacts } from '@beyondnet/evolith-core-domain/domain/satellite-manifest';
 
 interface ValidateCommandOptions {
   format?: string;
@@ -33,6 +35,8 @@ interface ValidateCommandOptions {
   /** GT-676 — coverage floor: fail when more than this fraction of applicable rules did not run. */
   maxSkippedFraction?: number;
   manifest?: string;
+  /** C-22 — path to an `EvaluationFacts` JSON document the satellite declares. */
+  facts?: string;
   phase?: string;
   adr?: string;
   file?: string;
@@ -265,6 +269,26 @@ export class ValidateCommand extends BaseEvolithCommand {
       process.exit(1);
     }
 
+    // C-22 — the declared facts are read BEFORE anything is evaluated: a
+    // missing or malformed document is the caller's input being wrong (exit 3),
+    // never a run that quietly proceeds without the facts the caller declared.
+    let facts: EvaluationFacts | undefined;
+    if (options?.facts) {
+      try {
+        facts = readFactsFile(options.facts);
+      } catch (err) {
+        const message = (err as Error).message;
+        if (json) {
+          console.log(JSON.stringify(createErrorEnvelope('SCHEMA_INVALID', message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+        } else {
+          this.promptService.showError(message);
+          this.promptService.showOutro('Validation aborted.');
+        }
+        exitWith(exitCodeForErrorCode('SCHEMA_INVALID'));
+        return;
+      }
+    }
+
     if (!json) {
       this.promptService.startSpinner('Analyzing repository...');
     }
@@ -367,6 +391,7 @@ export class ValidateCommand extends BaseEvolithCommand {
               topology: options?.topology?.[0],
               ...(options?.topology?.length ? { topologies: options.topology } : {}),
               phase: options?.phase,
+              ...(facts ? { facts } : {}),
             },
           });
           result = out.result;
@@ -397,6 +422,7 @@ export class ValidateCommand extends BaseEvolithCommand {
             // the empty-vs-absent distinction on both paths.
             rulesetRefs: this.resolveSelection(options?.select),
             maxSkippedFraction: options?.maxSkippedFraction,
+            ...(facts ? { facts } : {}),
           })).result;
         }
 
@@ -922,6 +948,24 @@ export class ValidateCommand extends BaseEvolithCommand {
       throw new Error(`--max-skipped-fraction must be a number between 0 and 1; got '${val}'`);
     }
     return parsed;
+  }
+
+  /**
+   * C-22 — the channel every `needs-supplied-facts` skip points at. The document
+   * is an `EvaluationFacts`; its `satellite` key reaches the engine as
+   * `facts.satellite`. Today only the OPA engine reads supplied facts, so they
+   * decide rules under `--engine opa`; the native engine still reports those
+   * rules as skipped.
+   */
+  @Option({
+    flags: '--facts <path>',
+    description:
+      'Path to an EvaluationFacts JSON document with facts the satellite declares about itself '
+      + '(its `satellite` key reaches the engine as `facts.satellite`). Read by the OPA engine. '
+      + 'A missing or malformed document exits 3.',
+  })
+  parseFacts(val: string): string {
+    return val;
   }
 
   @Option({

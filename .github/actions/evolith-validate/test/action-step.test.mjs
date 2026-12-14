@@ -359,7 +359,7 @@ describe('evolith-validate composite action', () => {
   // --------------------------------------------------------------------------
 
   /** Runs the validate step and returns the argv the stub CLI was invoked with. */
-  function argvFor(select) {
+  function argvFor(select, extraInputs = {}) {
     const work = mkdtempSync(path.join(tmpdir(), 'gt651-'));
     const argvOut = path.join(work, 'argv');
     const run = runStep(validateStep, {
@@ -368,6 +368,7 @@ describe('evolith-validate composite action', () => {
         'cli-command': `bash ${STUB_CLI}`,
         'fail-on-violation': 'false',
         ...(select === undefined ? {} : { select }),
+        ...extraInputs,
       },
       extraEnv: {
         STUB_FIXTURE: path.join(FIXTURES, 'envelope-compliant.json'),
@@ -424,6 +425,22 @@ describe('evolith-validate composite action', () => {
       'b/two.rules.json',
     ]);
     assert.equal(argv.filter((a) => a === '--select').length, 2);
+  });
+
+  test('C-22: `facts-path` declares an input with an empty default', () => {
+    const input = action.inputs?.['facts-path'];
+    assert.ok(input, 'action.yml must declare a `facts-path` input');
+    assert.equal(input.default, '', 'the default must be empty — declaring nothing');
+    assert.equal(input.required, false);
+  });
+
+  test('C-22: a facts path becomes one --facts flag, and none when empty', () => {
+    const argv = argvFor(undefined, { 'facts-path': 'governance/facts.json' });
+    assert.deepEqual(argv.slice(0, 3), ['validate', '--facts', 'governance/facts.json']);
+    for (const nothing of [undefined, '']) {
+      const none = argvFor(undefined, nothing === undefined ? {} : { 'facts-path': nothing });
+      assert.equal(none.includes('--facts'), false, `facts-path=${JSON.stringify(nothing)} produced --facts`);
+    }
   });
 
   test('GT-651: the summary distinguishes a selected run from a full-corpus run', () => {

@@ -78,6 +78,58 @@ describe('ValidateSatelliteUseCase', () => {
     });
   });
 
+  describe('declared facts · C-22', () => {
+    const facts = { satellite: { branchProtection: { requiredReviews: 2 } } };
+
+    it('FORWARDS the facts to the validator as `declared.facts`', async () => {
+      await useCase.execute({ satellitePath: '/satellite', facts });
+
+      expect(mockValidator.validate).toHaveBeenCalledWith('/satellite', undefined, undefined, { facts });
+    });
+
+    it('declares nothing when no facts were given', async () => {
+      await useCase.execute({ satellitePath: '/satellite' });
+
+      expect(mockValidator.validate.mock.calls[0]).toHaveLength(3);
+    });
+
+    it('carries the facts alongside a ruleset selection', async () => {
+      await useCase.execute({ satellitePath: '/satellite', rulesetRefs: ['standards/a.rules.json'], facts });
+
+      expect(mockValidator.validate).toHaveBeenCalledWith(
+        '/satellite',
+        undefined,
+        { policyRefs: ['standards/a.rules.json'] },
+        { facts },
+      );
+    });
+
+    it('puts the facts on the manifest when the pipeline runs', async () => {
+      const spy = jest
+        .spyOn(useCase as any, 'executeWithPipeline')
+        .mockResolvedValue({ result: mockResult });
+
+      await useCase.execute({ satellitePath: '/satellite', manifest: { satellitePath: '/satellite' } as any, facts });
+
+      expect(spy.mock.calls[0][0]).toEqual({ satellitePath: '/satellite', facts });
+    });
+
+    it('keeps facts the manifest already carries', async () => {
+      const own = { satellite: { own: true } };
+      const spy = jest
+        .spyOn(useCase as any, 'executeWithPipeline')
+        .mockResolvedValue({ result: mockResult });
+
+      await useCase.execute({
+        satellitePath: '/satellite',
+        manifest: { satellitePath: '/satellite', facts: own } as any,
+        facts,
+      });
+
+      expect((spy.mock.calls[0][0] as any).facts).toBe(own);
+    });
+  });
+
   describe('executeWithFormat', () => {
     it('should return markdown formatted output', async () => {
       const { result, formattedOutput } = await useCase.executeWithFormat(

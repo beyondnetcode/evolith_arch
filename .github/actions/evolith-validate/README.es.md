@@ -72,6 +72,7 @@ jobs:
 | `core-path` | Ruta a Evolith Core (uso en monorepo) | No | `''` |
 | `ruleset` | Ruleset a validar: `acl`, `open-core`, `inheritance`, o vacío para todos | No | `''` |
 | `select` | **(GT-659)** **Refs** de ruleset que este tenant ha adoptado, uno por línea o separados por comas. Vacío evalúa todo lo que este Core conoce; nombrar refs evalúa esos **y nada más**. Ver abajo. | No | `''` |
+| `facts-path` | **(C-22)** Ruta a un documento JSON `EvaluationFacts` con hechos que el satélite declara sobre sí mismo (protección de ramas, configuración de las puertas de CI…). Su clave `satellite` llega al motor como `facts.satellite`. Se pasa como `validate --facts`; lo lee el motor OPA. Un documento ausente o mal formado sale con código 3. | No | `''` |
 | `node-version` | Version de Node.js | No | `20` |
 | `cli-version` | Version de `@beyondnet/evolith-cli` a instalar | No | `latest` |
 | `cli-command` | Comando con el que se invoca el CLI. Vacio instala el CLI publicado; si se define (p. ej. `node ./src/sdk/cli/dist/main.js`) se usa un build local y se omiten tanto el npm install como el setup de Node.js | No | `''` |
