@@ -98,6 +98,11 @@ export class InitCommand extends BaseEvolithCommand {
       console.clear();
       this.promptService.showIntro('Evolith - Project Initialization');
       inputData = await this.promptService.askInitOptions(this.catalogLoader);
+      // C-03 — the wizard does not ask for languages, so an explicit flag must
+      // survive it; without this, `init --languages es` in a TTY scaffolded bilingual files.
+      if (inputData && options?.languages) {
+        inputData = { ...inputData, languages: normalizeDocumentationLanguages(options.languages) };
+      }
     }
 
     if (!inputData) {

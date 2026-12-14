@@ -143,3 +143,33 @@ export async function resolveWorkspaceRoot(
   const rel = readWorkspaceRoot(await loadSatelliteContract(fs, configParser, satellitePath));
   return rel === '.' ? satellitePath : path.join(satellitePath, rel);
 }
+
+/** `npm ci`, or `npm install` made lockfile-faithful, as a workflow line runs it. */
+const PINNED_INSTALL = /\bnpm\s+(?:--prefix[= ]\S+\s+)?ci\b/;
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * C-02 — does this workflow text run a pinned install FROM the declared
+ * workspace? `npm ci` reads the lockfile of the directory it runs in, so a
+ * satellite whose lockfile is `src/package-lock.json` is pinned only if CI
+ * installs there: a `working-directory:` (step or `defaults.run`), an
+ * `npm ci --prefix <ws>` / `npm --prefix <ws> ci`, or a `cd <ws>` on the same
+ * line. A root workspace (`.`) is trivially satisfied by any `npm ci`.
+ *
+ * Text-level by design, like every other SSDF check here: it reads what the
+ * workflow says, not what a runner would resolve.
+ */
+export function installsFromWorkspace(workflowText: string, workspaceRel: string): boolean {
+  if (!PINNED_INSTALL.test(workflowText)) return false;
+  const ws = workspaceRel.replace(/^\.\//, '').replace(/\/+$/, '');
+  if (ws === '' || ws === '.') return true;
+  const dir = `(?:\\./)?${escapeRegExp(ws)}/?`;
+  return [
+    new RegExp(`working-directory:\\s*['"]?${dir}['"]?\\s*$`, 'm'),
+    new RegExp(`\\bnpm\\s+(?:ci\\s+[^\\n]*)?--prefix[= ]['"]?${dir}['"]?(?:\\s|$)`, 'm'),
+    new RegExp(`\\bcd\\s+['"]?${dir}['"]?\\s*(?:&&|;)\\s*npm\\s+ci\\b`, 'm'),
+  ].some((re) => re.test(workflowText));
+}

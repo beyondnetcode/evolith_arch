@@ -22,6 +22,7 @@ import {
   readDocumentationLanguages,
   readTestsLayout,
   readWorkspaceRoot,
+  installsFromWorkspace,
 } from './satellite-contract';
 import { resolveArtifactPath } from './artifact-path-resolver';
 import { EvidenceValidator } from './evidence-validator';
@@ -78,7 +79,8 @@ function tree(files: Record<string, string>): IFileSystem {
     writeJson: async () => undefined,
     mkdir: async () => undefined,
     readdir: async () => [],
-    readdirNames: async () => [],
+    readdirNames: async (p: string) =>
+      [...new Set(Object.keys(files).filter(f => f.startsWith(`${p}/`)).map(f => f.slice(p.length + 1).split('/')[0]))],
     copy: async () => undefined,
     ensureDir: async () => undefined,
     ensureFile: async () => undefined,
@@ -100,7 +102,7 @@ const SAMPLE: Record<string, string> = {
   [`${SAT}/src/nx.json`]: '{}',
   [`${SAT}/src/apps/api/Program.cs`]: '// app',
   [`${SAT}/src/apps/api.Test/ProgramTest.cs`]: '// test',
-  [`${SAT}/.github/workflows/ci.yml`]: 'jobs:\n  a:\n    steps:\n      - run: npm ci\n',
+  [`${SAT}/.github/workflows/ci.yml`]: 'jobs:\n  a:\n    steps:\n      - run: npm ci\n        working-directory: src\n',
 };
 
 describe('C-01 · INH-02 reads the canonical spec.coreRef', () => {
@@ -173,6 +175,30 @@ describe('C-02 · per-satellite layout and artifact paths', () => {
     const fail = await new SsdfRuleHandler(tree(files), parser).evaluate(rule('SSDF-PW.4.1'), ctx);
     expect(fail.result).toBe('failed');
     expect(fail.message).toContain('src/package-lock.json');
+  });
+
+  it('SSDF-PW.4.1 fails when CI runs npm ci from the git root of a nested workspace', async () => {
+    const files = { ...SAMPLE, [`${SAT}/.github/workflows/ci.yml`]: 'jobs:\n  a:\n    steps:\n      - run: npm ci\n' };
+    const res = await new SsdfRuleHandler(tree(files), parser).evaluate(rule('SSDF-PW.4.1'), ctx);
+    expect(res.result).toBe('failed');
+    expect(res.message).toContain('declared workspace `src`');
+  });
+
+  it.each([
+    ['step working-directory', 'jobs:\n  a:\n    steps:\n      - run: npm ci\n        working-directory: ./src\n', true],
+    ['defaults.run working-directory', 'defaults:\n  run:\n    working-directory: "src"\njobs:\n  a:\n    steps:\n      - run: npm ci\n', true],
+    ['--prefix', 'jobs:\n  a:\n    steps:\n      - run: npm ci --prefix src\n', true],
+    ['npm --prefix ci', 'jobs:\n  a:\n    steps:\n      - run: npm --prefix=src ci\n', true],
+    ['cd && npm ci', 'jobs:\n  a:\n    steps:\n      - run: cd src && npm ci\n', true],
+    ['root npm ci', 'jobs:\n  a:\n    steps:\n      - run: npm ci\n', false],
+    ['another directory', 'jobs:\n  a:\n    steps:\n      - run: npm ci\n        working-directory: srcx\n', false],
+    ['no install at all', 'jobs:\n  a:\n    steps:\n      - run: echo hi\n        working-directory: src\n', false],
+  ])('installsFromWorkspace · %s', (_label, text, expected) => {
+    expect(installsFromWorkspace(text, 'src')).toBe(expected);
+  });
+
+  it('installsFromWorkspace · a root workspace accepts any npm ci', () => {
+    expect(installsFromWorkspace('run: npm ci', '.')).toBe(true);
   });
 
   it('a declared artifact path wins over the Core default, undeclared ones keep it', () => {
