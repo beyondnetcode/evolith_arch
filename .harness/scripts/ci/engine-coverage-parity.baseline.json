@@ -5,7 +5,7 @@
     "changed class fails. ADR-0041 never promised equal coverage; this file makes every coverage difference a diff somebody reads.",
     "`why` is measured — the class the report states, the facets the policy reads — and `followUp` says what would REMOVE the entry."
   ],
-  "measuredOn": "2026-12-12",
+  "measuredOn": "2026-12-14",
   "method": "evolith validate --engine {native,opa} --format json, on an export of the tracked tree (git ls-files + policy.wasm) and on a satellite fresh from `evolith init` with --core pointed at that export; outcomes per 68-validate-engine-verdict-parity.mjs.",
   "scenarios": {
     "repository": {
@@ -654,16 +654,6 @@
           "class": "supplied-facet-absent",
           "why": "The policy reads repository, which the input builder does not emit on a bare run.",
           "followUp": "Supply the facet through `facts.satellite` (GT-694), or stop reading it in the policy."
-        },
-        "TAX-07": {
-          "class": "supplied-facet-absent",
-          "why": "The report states the policy reads repository this run did not supply.",
-          "followUp": "Supply the facet through `facts.satellite` (GT-694), or stop reading it in the policy."
-        },
-        "TAX-08": {
-          "class": "supplied-facet-absent",
-          "why": "The report states the policy reads repository this run did not supply.",
-          "followUp": "Supply the facet through `facts.satellite` (GT-694), or stop reading it in the policy."
         }
       },
       "opaOnly": {}
@@ -716,11 +706,11 @@
     },
     "init-satellite": {
       "native": {
-        "inScope": 151,
-        "decided": 51,
+        "inScope": 149,
+        "decided": 49,
         "skipped": 100,
         "errored": 0,
-        "notApplicable": 265,
+        "notApplicable": 267,
         "byClass": {
           "needs-supplied-facts": 30,
           "unimplemented-native": 6,
@@ -737,19 +727,19 @@
         }
       },
       "opa": {
-        "inScope": 151,
+        "inScope": 149,
         "decided": 2,
-        "skipped": 149,
+        "skipped": 147,
         "errored": 0,
-        "notApplicable": 265,
+        "notApplicable": 267,
         "byClass": {
-          "supplied-facet-absent": 117,
+          "supplied-facet-absent": 115,
           "no-policy-in-bundle": 22,
           "unimplemented-native": 9,
           "needs-runtime": 1
         },
         "grouped": {
-          "supplied": 117,
+          "supplied": 115,
           "adapter": 1,
           "documentation": 0,
           "debt": 31,

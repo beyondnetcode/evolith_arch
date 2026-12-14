@@ -13,14 +13,14 @@ Full audit of our own claims, with what blocks each pending item and who can unb
 `evolith validate` runs the native evaluator by default; `--engine opa` evaluates with the compiled Rego bundle. They decide different parts of the same corpus and neither is a superset of the other. What each one decides, and why it skips the rest, is measured by CI on every run — `73-validate-engine-coverage-parity.mjs`, on an export of the tracked tree and on a satellite fresh from `init` — and the table below is written by that guard, not by hand: when the numbers move, CI fails until the guard rewrites them (GT-716 AC5).
 
 <!-- engine-coverage:begin -->
-_Measured 2026-12-12 by `73-validate-engine-coverage-parity.mjs --write` — one `evolith validate --engine <e> --format json` per engine and scenario, on an export of the tracked tree and on a satellite fresh from `evolith init`. CI regenerates this table and fails when it differs from the measurement; edit the guard, not the table._
+_Measured 2026-12-14 by `73-validate-engine-coverage-parity.mjs --write` — one `evolith validate --engine <e> --format json` per engine and scenario, on an export of the tracked tree and on a satellite fresh from `evolith init`. CI regenerates this table and fails when it differs from the measurement; edit the guard, not the table._
 
 | Scenario | Engine | In scope | Decided | Skipped | …fact not supplied | …adapter needed | …documentation | …engine debt | Not applicable |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | this repository | native (default) | 356 | 109 | 247 | 37 | 65 | 139 | 6 | 60 |
 | this repository | `--engine opa` | 356 | 28 | 328 | 146 | 1 | 139 | 42 | 60 |
-| satellite fresh from `init` | native (default) | 151 | 51 | 100 | 30 | 60 | 4 | 6 | 265 |
-| satellite fresh from `init` | `--engine opa` | 151 | 2 | 149 | 117 | 1 | 0 | 31 | 265 |
+| satellite fresh from `init` | native (default) | 149 | 49 | 100 | 30 | 60 | 4 | 6 | 267 |
+| satellite fresh from `init` | `--engine opa` | 149 | 2 | 147 | 115 | 1 | 0 | 31 | 267 |
 <!-- engine-coverage:end -->
 
 **How to read it.** *Fact not supplied* is a posture only the repository's owners can declare — tenant filtering, the runtime intent, the CI system's findings; the OPA policies decide those when the caller supplies them through `facts.satellite` (GT-694), and the native engine never does. That is the one reason left to run `--engine opa`, and it is not coverage: on a bare run the default decides more, on both rows. *Adapter needed* is an external or running system nobody has wired through the enforcer seam yet. *Documentation* is a rule with no check as written — mostly the generated ADR-conformance placeholders, `documentation-only` on both engines by decision. *Engine debt* is a handler or a policy nobody wrote; every one carries a recorded decision in [`engine-coverage-decisions.json`](../.harness/scripts/ci/engine-coverage-decisions.json), and the OPA-only side of the [coverage baseline](../.harness/scripts/ci/engine-coverage-parity.baseline.json) is empty. The report says the same thing in the same groups: when an engine skips more than it checks, its `GOV-ENGINE-COVERAGE` row states that run's split.
