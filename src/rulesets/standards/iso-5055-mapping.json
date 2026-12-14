@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 185,
-    "rules": 418,
+    "rulesetFiles": 186,
+    "rules": 419,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 418,
+    "rules": 419,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 381,
-    "adoptedFraction": 0.0885,
+    "noInternationalEquivalent": 382,
+    "adoptedFraction": 0.0883,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.11,
-    "analyserAdoptableFractionIncludingPartial": 0.1651,
+    "analyserAdoptableFraction": 0.1098,
+    "analyserAdoptableFractionIncludingPartial": 0.1647,
     "byClass": {
       "architecture-decision": {
-        "rules": 168,
+        "rules": 169,
         "mapped": 12,
         "adoptable": 6
       },
@@ -155,7 +155,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 139,
+        "rules": 140,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3436,6 +3436,25 @@
       "sourceFile": "adr/generated/adr-0130-runtime-maturity-evidence-is-renewed-from-green-runs-and-its.rules.json",
       "title": "Conform to ADR-0130: Runtime Maturity Evidence Is Renewed From Green Runs, and Its Age Blocks Promotions, Not Every PR",
       "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0131-01",
+      "sourceFile": "adr/generated/adr-0131-a-native-run-delegates-the-rules-it-cannot-decide-without-su.rules.json",
+      "title": "Honor design decision in ADR-0131: A Native Run Delegates the Rules It Cannot Decide Without Supplied Facts to the OPA Engine",
+      "severity": "SHOULD",
       "ruleClass": "architecture-decision",
       "iso5055": {
         "cwes": [],
