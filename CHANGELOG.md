@@ -5,6 +5,7 @@
 ### Features
 
 * **contract:** a satellite declares where its evidence manifests live (`spec.evidence.path`, C-19). EVD-01..04 then judge the satellite's own manifests under its root, in both engines. Undeclared, the Core's `.harness/evidence` is still read, so no verdict changes for existing satellites.
+* **plugin:** `evolith-governance` ships a PreToolUse guard for satellites (C-09). Inside a satellite that is not the Core it denies Edit/Write/MultiEdit/NotebookEdit on `rulesets/`, `schema/`, `.harness/`, `.claude/agents/` and `.claude/settings.json`, and on `*.en.md` when `spec.documentation.languages` omits `en`. The Core, which governs itself with a `kind: Satellite` contract, is recognised by `metadata.audience: core` or by its contract schema.
 
 ### Fixed
 

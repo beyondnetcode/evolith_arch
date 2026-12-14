@@ -504,7 +504,11 @@ ruleset (the enterprise principles plus the Shared Operating Contract as `SDLC-0
 handoff, validation checklist and audit output format. `--install sdlc` (aliases `all`, `suite`)
 installs the whole suite, Kratos included. `agents --list` and MCP `evolith-agent-list` offer the
 personas under `suggested` and the suite under `suites` until they are installed. The Claude Code
-plugin `evolith-governance` ships the same agents as subagents.
+plugin `evolith-governance` ships the same agents as subagents. In a satellite (`kind: Satellite`
+that is not the Core) its PreToolUse hook denies edits to `rulesets/`, `schema/`, `.harness/`,
+`.claude/agents/` and `.claude/settings.json`, and to `*.en.md` when
+`spec.documentation.languages` omits `en`. It guards the editing tools only: a shell command that
+writes those paths is not intercepted, and INH-01 in CI remains the backstop.
 
 ```bash
 evolith agents --install architect   # one persona (also: --install @architect)
