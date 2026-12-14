@@ -9,7 +9,7 @@ Inventario generado de la superficie instalable de Evolith CLI y MCP. No editar 
 |---|---|
 | Package | `@beyondnet/evolith-cli@1.7.0` |
 | Binary | `evolith`, `evolith-cli` |
-| CLI commands | 38 |
+| CLI commands | 39 |
 | MCP tools | 55 |
 | MCP resources | 12 |
 | MCP prompts | 8 |

@@ -9,21 +9,9 @@
   "properties": {
     "satellite": {
       "type": "object",
-      "required": [
-        "git"
-      ],
       "properties": {
         "git": {
           "type": "object",
-          "required": [
-            "branchNameInvalid",
-            "directPushToProtectedBranch",
-            "prHasMinimumReview",
-            "releaseTagInvalid",
-            "commitMessageInvalid",
-            "promotionSequenceInvalid",
-            "higherEnvPrHasTwoApprovals"
-          ],
           "properties": {
             "branchNameInvalid": {
               "type": "boolean"
@@ -58,9 +46,11 @@
               "type": "boolean",
               "description": "Read by gitflow-branching.rego. Declared by GT-695."
             }
-          }
+          },
+          "description": "No facet is required: an absent facet is a skip for the one rule that reads it (GT-716, ADR-0131), so a collector that cannot establish one omits it (ADR-0132) without losing the others."
         }
-      }
+      },
+      "description": "`git` is not required either: a collector that could establish no git field omits the facet, and each rule reading it is skipped as `supplied-facet-absent` (ADR-0131, ADR-0132) instead of failing the category's schema."
     }
   }
 }

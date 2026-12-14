@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 186,
-    "rules": 419,
+    "rulesetFiles": 187,
+    "rules": 420,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 419,
+    "rules": 420,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 382,
-    "adoptedFraction": 0.0883,
+    "noInternationalEquivalent": 383,
+    "adoptedFraction": 0.0881,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1098,
-    "analyserAdoptableFractionIncludingPartial": 0.1647,
+    "analyserAdoptableFraction": 0.1095,
+    "analyserAdoptableFractionIncludingPartial": 0.1643,
     "byClass": {
       "architecture-decision": {
-        "rules": 169,
+        "rules": 170,
         "mapped": 12,
         "adoptable": 6
       },
@@ -155,7 +155,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 140,
+        "rules": 141,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3455,6 +3455,25 @@
       "sourceFile": "adr/generated/adr-0131-a-native-run-delegates-the-rules-it-cannot-decide-without-su.rules.json",
       "title": "Honor design decision in ADR-0131: A Native Run Delegates the Rules It Cannot Decide Without Supplied Facts to the OPA Engine",
       "severity": "SHOULD",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0132-01",
+      "sourceFile": "adr/generated/adr-0132-forge-facts-are-collected-client-side-and-supplied-as-evalua.rules.json",
+      "title": "Conform to ADR-0132: Forge Facts Are Collected Client-Side and Supplied as Evaluation Facts",
+      "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {
         "cwes": [],

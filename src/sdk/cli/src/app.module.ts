@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { InitCommand } from './commands/init/init.command';
 import { AgentsCommand } from './commands/agents/agents.command';
 import { ValidateCommand } from './commands/validate/validate.command';
+import { FactsCommand } from './commands/facts/facts.command';
 import { EvaluateCommand } from './commands/evaluate/evaluate.command';
 import { AliasService } from './config/alias.service';
 import { AliasCommand } from './commands/alias/alias.command';
@@ -71,6 +72,7 @@ import { PluginModule } from './infrastructure/plugins/plugin.module';
     InitCommand,
     AgentsCommand,
     ValidateCommand,
+    FactsCommand,
     EvaluateCommand,
     DocsCommand,
     UpgradeCommand,
