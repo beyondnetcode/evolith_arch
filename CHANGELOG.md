@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features
+
+* **cli:** `validate --facts <file>` and the Action input `facts-path` (C-22, first slice). They take an `EvaluationFacts` document; its `satellite` key reaches the engine as `facts.satellite`, the channel every `needs-supplied-facts` skip names. Today the OPA engine reads it, so it decides those rules under `--engine opa`. A missing or malformed document exits 3, and an unknown top-level key is refused, so a typo cannot silently drop the declared facts. A run without `--facts` makes exactly the call it made before.
+
 ## [1.6.1] - 2026-12-14
 
 ### Fixed

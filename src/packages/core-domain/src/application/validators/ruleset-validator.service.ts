@@ -67,7 +67,7 @@ function describeSkipSplit(byClass: Record<string, number> | undefined, opa: boo
   if (supplied > 0) {
     parts.push(
       `${supplied} read a fact this run did not supply (${opa ? 'supplied-facet-absent' : 'needs-supplied-facts'}) — ` +
-        "a posture only the repository's owners can declare; supply it through `facts.satellite` and " +
+        "a posture only the repository's owners can declare; supply it through `facts.satellite` (`validate --facts <file>`) and " +
         (opa ? 'the policy decides it' : 'the OPA engine decides it'),
     );
   }
