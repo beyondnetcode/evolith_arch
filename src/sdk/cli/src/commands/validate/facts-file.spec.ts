@@ -42,6 +42,30 @@ describe('facts-file · C-22', () => {
     expect(() => parseFactsDocument(`{"${key}": ${value}}`, 'f.json')).toThrow(message);
   });
 
+  it.each([
+    ['{"waiver": [{}]}', /'waiver\[0\]\.criterion' is required/],
+    ['{"waiver": [{"criterion": "C1"}]}', /'waiver\[0\]\.status' is required/],
+    ['{"evidence": [{"artifact": 7}]}', /'evidence\[0\]\.artifact' must be a string/],
+    ['{"evidence": ["prd.md"]}', /'evidence\[0\]' must be an object/],
+    ['{"gate": {"mandatoryEvidence": [{}]}}', /'gate\.mandatoryEvidence\[0\]\.artifact' is required/],
+    ['{"gate": {"phase": "3"}}', /'gate\.phase' must be a number/],
+    ['{"qualityEvidence": [{"calibration": {"sampleSize": "10"}}]}', /'qualityEvidence\[0\]\.calibration\.sampleSize' must be a number/],
+    ['{"qualityAdmissibilityPolicy": {"minTruePositiveRate": "0.9"}}', /'qualityAdmissibilityPolicy\.minTruePositiveRate' must be a number/],
+  ])('REFUSES A MALFORMED ENTRY, so it never reaches OPA: %s', (text, message) => {
+    expect(() => parseFactsDocument(text, 'f.json')).toThrow(message);
+  });
+
+  it('accepts well-formed nested entries unchanged', () => {
+    const doc = {
+      gate: { phase: 3, mandatoryEvidence: [{ artifact: 'prd.md' }], blockingCriteria: [{ criterion: 'C1' }] },
+      evidence: [{ artifact: 'prd.md', status: 'approved' }],
+      waiver: [{ criterion: 'C1', status: 'approved', expirationDate: '2027-01-01' }],
+      qualityEvidence: [{ source: 's', calibration: { truePositiveRate: 0.9, sampleSize: 10 } }],
+      qualityAdmissibilityPolicy: { minTruePositiveRate: 0.8 },
+    };
+    expect(parseFactsDocument(JSON.stringify(doc), 'f.json')).toEqual(doc);
+  });
+
   it('reads a file from disk', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c22-'));
     const file = path.join(dir, 'facts.json');

@@ -338,6 +338,23 @@ export class ValidateCommand extends BaseEvolithCommand {
           process.exit(1);
           return;
         }
+        // C-22 — the composable modes build their own evaluation context and never
+        // hand supplied facts to the evaluator, so `--facts` (or a manifest's facts)
+        // would be read and then silently dropped. Refused, like a composition above,
+        // rather than letting the caller believe the facts were used.
+        if (facts || manifestFields?.facts) {
+          const message =
+            '--facts (or a --manifest with facts) is not read by --composable/--adr/--file: these modes ' +
+            'evaluate without supplied facts, so the declared facts would be ignored. Re-run without ' +
+            '--composable/--adr/--file to use them.';
+          if (json) {
+            console.log(JSON.stringify(createErrorEnvelope('SCHEMA_INVALID', message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+          } else {
+            this.promptService.showError(message);
+          }
+          exitWith(exitCodeForErrorCode('SCHEMA_INVALID'));
+          return;
+        }
         const context = {
           satellitePath,
           corePath,

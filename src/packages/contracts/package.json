@@ -59,7 +59,7 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@beyondnet/evolith-core-domain": "1.6.1",
+    "@beyondnet/evolith-core-domain": "1.7.0",
     "@types/jest": "30.0.0",
     "@types/node": "26.6.1",
     "jest": "30.5.2",
