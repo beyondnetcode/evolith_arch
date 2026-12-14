@@ -1,6 +1,6 @@
 {
   "name": "@beyondnet/evolith-cli",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Evolith CLI - Governance, standards validation, and AI agent integration for satellite repositories",
   "main": "dist/main.js",
   "bin": {
@@ -72,7 +72,7 @@
   ],
   "dependencies": {
     "@beyondnet/evolith-agent-runtime": "1.3.0",
-    "@beyondnet/evolith-core-domain": "1.4.3",
+    "@beyondnet/evolith-core-domain": "1.5.0",
     "@beyondnet/evolith-infra-providers": "1.3.0",
     "@beyondnet/evolith-sdk": "2.0.1",
     "@clack/prompts": "1.8.1",
