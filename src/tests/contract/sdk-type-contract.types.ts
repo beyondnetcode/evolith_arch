@@ -368,6 +368,9 @@ export const WIRE_VALIDATION_RESULT: WireCheck<SdkValidationResult> = {
   // could ever run it. Non-empty ⇒ `status: 'failed'`, so a consumer reading the
   // verdict is entitled to the ids behind it without parsing issue text.
   blockingSkippedRuleIds: { required: false, declaredAs: 'string[]', accepts: isArray },
+  // ADR-0131: under `--engine native` with supplied facts, the rules native skipped
+  // and OPA then decided. Optional and additive: absent when OPA decided nothing.
+  opaDecidedRuleIds: { required: false, declaredAs: 'string[]', accepts: isArray },
   perRuleset: { required: false, declaredAs: 'RulesetCoverageRatio[]', accepts: isArray },
   // GT-716 AC5: `rulesSkipped` split by the evaluability class each skipped rule
   // states — a posture nobody supplied, an adapter nobody wrote, documentation, a
