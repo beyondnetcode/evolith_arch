@@ -82,7 +82,7 @@
           "properties": {
             "workspaceRoot": {
               "type": "string",
-              "pattern": "^(?!/)(?!\\.\\.(/|$))[^\\\\]+$",
+              "pattern": "^(?!/)(?![A-Za-z]:)(?!\\.\\.(/|$))[^\\\\]+$",
               "description": "Directory, relative to the satellite root, that holds package.json, the lockfile and src/ (for example `src` in a .NET + Nx monorepo). Read by TAX-06, GIT-08 and SSDF-PW.4.1. Default: the satellite root."
             },
             "tests": {
@@ -115,9 +115,22 @@
               "type": "object",
               "additionalProperties": {
                 "type": "string",
-                "pattern": "^(?!/)(?!\\.\\.(/|$))[^\\\\]+$"
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!\\.\\.(/|$))[^\\\\]+$"
               },
               "description": "Logical artifact name (as gates F1-F5 name it, for example `PRD`, `ADR Registry`, `Test Summary Report`) to a path relative to the satellite root. Overrides the Core default location for that artifact."
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where the satellite keeps its evidence manifests (EVD-01..04).",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!/)(?![A-Za-z]:)(?!\\.\\.(/|$))[^\\\\]+$",
+              "default": ".harness/evidence",
+              "description": "Directory of evidence manifests, relative to the satellite root. A satellite that consumes the standard from a plugin has no `.harness/`, so it declares where its evidence lives. Defaults to `.harness/evidence`."
             }
           }
         },

@@ -23,6 +23,19 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+
+/**
+ * A normalized, `/`-separated relative path that would leave the satellite:
+ * POSIX-absolute, a Windows drive path (`C:/…`, which `path.posix` reads as
+ * relative), or one that climbs above the root.
+ */
+function leavesSatellite(normalized: string): boolean {
+  return path.posix.isAbsolute(normalized)
+    || /^[A-Za-z]:/.test(normalized)
+    || normalized === '..'
+    || normalized.startsWith('../');
+}
+
 export interface SatelliteCoreRef {
   version?: string;
   rulesetVersion?: string;
@@ -58,7 +71,7 @@ export function readWorkspaceRoot(doc: unknown): string {
   if (!raw) return '.';
   const normalized = path.posix.normalize(raw.replace(/\\/g, '/')).replace(/\/+$/, '');
   if (normalized === '' || normalized === '.') return '.';
-  if (path.posix.isAbsolute(normalized) || normalized === '..' || normalized.startsWith('../')) return '.';
+  if (leavesSatellite(normalized)) return '.';
   return normalized;
 }
 
@@ -112,10 +125,49 @@ export function readArtifactPathOverrides(doc: unknown): Record<string, string> 
     const rel = text(value);
     if (!rel) continue;
     const normalized = path.posix.normalize(rel.replace(/\\/g, '/'));
-    if (path.posix.isAbsolute(normalized) || normalized === '..' || normalized.startsWith('../')) continue;
+    if (leavesSatellite(normalized)) continue;
     out[artifact] = normalized;
   }
   return out;
+}
+
+/** Directory of evidence manifests, relative to a repository root, when nothing else is declared. */
+export const DEFAULT_EVIDENCE_PATH = '.harness/evidence';
+
+/**
+ * C-19 — `spec.evidence.path`: directory of the satellite's own evidence
+ * manifests, relative to its root. A satellite that consumes the standard
+ * from a plugin has no `.harness/`, so it declares where its evidence lives.
+ * Returns `undefined` when undeclared, or when the value is absolute or
+ * escapes the satellite.
+ */
+export function readEvidencePath(doc: unknown): string | undefined {
+  const rel = text(record(record(record(doc)?.['spec'])?.['evidence'])?.['path']);
+  if (!rel) return undefined;
+  const normalized = path.posix.normalize(rel.replace(/\\/g, '/')).replace(/\/+$/, '');
+  if (!normalized || normalized === '.' || leavesSatellite(normalized)) {
+    return undefined;
+  }
+  return normalized;
+}
+
+/**
+ * C-19 — where EVD-01..04 read evidence manifests, for both engines.
+ *
+ * A satellite that declares `spec.evidence.path` is judged on its own
+ * manifests, under its root. Undeclared, the historical location stands: the
+ * Core's `.harness/evidence` (`core.evidence` in the rules' facts), so no
+ * existing satellite or Core self-validation changes verdict.
+ */
+export async function resolveEvidenceDir(
+  fs: IFileSystem,
+  configParser: IConfigParser | undefined,
+  ctx: { satellitePath: string; corePath: string },
+): Promise<{ dir: string; label: string }> {
+  const declared = readEvidencePath(await loadSatelliteContract(fs, configParser, ctx.satellitePath));
+  return declared
+    ? { dir: path.join(ctx.satellitePath, declared), label: declared }
+    : { dir: path.join(ctx.corePath, DEFAULT_EVIDENCE_PATH), label: DEFAULT_EVIDENCE_PATH };
 }
 
 /** Parsed `evolith.yaml` of a satellite, or `undefined` when absent or unreadable. */

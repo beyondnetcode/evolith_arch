@@ -23,6 +23,9 @@ import {
   readTestsLayout,
   readWorkspaceRoot,
   installsFromWorkspace,
+  readEvidencePath,
+  DEFAULT_EVIDENCE_PATH,
+  resolveEvidenceDir,
 } from './satellite-contract';
 import { resolveArtifactPath } from './artifact-path-resolver';
 import { EvidenceValidator } from './evidence-validator';
@@ -296,3 +299,50 @@ describe('C-04 · TAX-07/08 are Core rules, not applicable to a satellite', () =
     expect(notApplicableReason({ audience: 'core' }, { audience: 'satellite', declaredTopologies: [], sdlcPhase: 3 })).toBe('audience');
   });
 });
+
+describe('readEvidencePath (C-19)', () => {
+  it.each([
+    [undefined, undefined],
+    [{ spec: {} }, undefined],
+    [{ spec: { evidence: { path: 'reporting/evidence' } } }, 'reporting/evidence'],
+    [{ spec: { evidence: { path: './reporting/evidence/' } } }, 'reporting/evidence'],
+    [{ spec: { evidence: { path: 'reporting\\evidence' } } }, 'reporting/evidence'],
+    [{ spec: { evidence: { path: '/etc/evidence' } } }, undefined],
+    [{ spec: { evidence: { path: 'C:/evidence' } } }, undefined],
+    [{ spec: { evidence: { path: 'c:\\evidence' } } }, undefined],
+    [{ spec: { evidence: { path: '../core/.harness/evidence' } } }, undefined],
+    [{ spec: { evidence: { path: '.' } } }, undefined],
+    [{ spec: { evidence: { path: 42 } } }, undefined],
+  ])('%j → %s', (doc, expected) => {
+    expect(readEvidencePath(doc)).toBe(expected);
+  });
+});
+
+describe('resolveEvidenceDir (C-19)', () => {
+  const ctx = { satellitePath: '/sat', corePath: '/core' };
+  const parser = { parse: (s: string) => JSON.parse(s) } as never;
+  const fsWith = (yaml?: unknown) => ({
+    exists: jest.fn(async (p: string) => yaml !== undefined && p === '/sat/evolith.yaml'),
+    readFile: jest.fn(async () => JSON.stringify(yaml)),
+  }) as never;
+
+  it('uses the Core default when the satellite declares nothing', async () => {
+    await expect(resolveEvidenceDir(fsWith(), parser, ctx)).resolves.toEqual({ dir: `/core/${DEFAULT_EVIDENCE_PATH}`, label: DEFAULT_EVIDENCE_PATH });
+  });
+
+  it('uses the satellite path when declared', async () => {
+    await expect(resolveEvidenceDir(fsWith({ spec: { evidence: { path: 'reporting/evidence' } } }), parser, ctx))
+      .resolves.toEqual({ dir: '/sat/reporting/evidence', label: 'reporting/evidence' });
+  });
+});
+
+describe('Windows drive paths never resolve inside the satellite', () => {
+  it('readWorkspaceRoot falls back to the root', () => {
+    expect(readWorkspaceRoot({ spec: { layout: { workspaceRoot: 'D:/work' } } })).toBe('.');
+  });
+
+  it('readArtifactPathOverrides drops the entry', () => {
+    expect(readArtifactPathOverrides({ spec: { artifacts: { paths: { PRD: 'C:/docs/prd.md', ADR: 'docs/adr' } } } })).toEqual({ ADR: 'docs/adr' });
+  });
+});
+

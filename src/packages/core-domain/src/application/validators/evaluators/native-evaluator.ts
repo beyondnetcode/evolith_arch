@@ -32,7 +32,7 @@ export class NativeEvaluator implements IRuleEvaluatorStrategy {
     private readonly configParser: IConfigParser,
   ) {
     this.handlers = [
-      new EvidenceRuleHandler(fs),
+      new EvidenceRuleHandler(fs, configParser),
       new CliReleaseRuleHandler(fs),
       // GT-580: CLI-EXIT-01/02/03 — the published exit-code taxonomy, evaluated
       // against the CLI source tree so a command that exits outside it BLOCKS a

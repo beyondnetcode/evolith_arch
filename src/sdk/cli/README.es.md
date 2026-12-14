@@ -436,7 +436,11 @@ salidas, restricciones, handoff, checklist de validación y formato de auditorí
 (alias `all`, `suite`) instala la suite completa, Kratos incluido. `agents --list` y la
 herramienta MCP `evolith-agent-list` ofrecen las personas en `suggested` y la suite en `suites`
 mientras no estén instaladas. El plugin de Claude Code `evolith-governance` trae los mismos
-agentes como subagentes.
+agentes como subagentes. En un satélite (`kind: Satellite` que no sea el Core) su hook PreToolUse
+deniega la edición de `rulesets/`, `schema/`, `.harness/`, `.claude/agents/` y
+`.claude/settings.json`, y la de `*.en.md` cuando `spec.documentation.languages` no incluye `en`.
+Solo vigila las herramientas de edición: un comando de shell que escriba esas rutas no se
+intercepta, y INH-01 en CI sigue siendo la red de seguridad.
 
 ```bash
 evolith agents --install architect   # una persona (también: --install @architect)

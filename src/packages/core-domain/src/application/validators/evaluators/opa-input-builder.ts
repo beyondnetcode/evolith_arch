@@ -1,6 +1,7 @@
 import * as path from 'path';
-import { IFileSystem } from '../../../domain/interfaces';
+import { IConfigParser, IFileSystem } from '../../../domain/interfaces';
 import { WorkspaceEvaluationContext } from './evaluator.interface';
+import { resolveEvidenceDir } from '../satellite-contract';
 import {
   declaredDirectoryIsPopulated,
   declaredFileHasContent,
@@ -8,11 +9,15 @@ import {
 } from './handlers/architecture/shared';
 
 export class OpaInputBuilder {
-  constructor(private readonly fs: IFileSystem) {}
+  constructor(
+    private readonly fs: IFileSystem,
+    private readonly configParser?: IConfigParser,
+  ) {}
 
   public async build(ctx: WorkspaceEvaluationContext): Promise<unknown> {
     const satelliteWorkflows = await this.readWorkflows(ctx.satellitePath);
-    const coreEvidence = await this.readEvidence(ctx.corePath);
+    // C-19: the same directory the native EVD handler reads.
+    const coreEvidence = await this.readEvidence((await resolveEvidenceDir(this.fs, this.configParser, ctx)).dir);
     const mcpServerContent = await this.safeReadFile(path.join(ctx.corePath, 'src', 'packages', 'mcp-server', 'src', 'mcp', 'mcp-server.service.ts'));
     const agenticAi = await this.readAgenticAiConfiguration(ctx.satellitePath);
     const serverless = await this.readServerlessConfiguration(ctx.satellitePath);
@@ -310,8 +315,7 @@ export class OpaInputBuilder {
     return result;
   }
 
-  private async readEvidence(root: string): Promise<Record<string, unknown>> {
-    const evidenceDir = path.join(root, '.harness', 'evidence');
+  private async readEvidence(evidenceDir: string): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
     if (!await this.fs.exists(evidenceDir)) return result;
     const entries = await this.fs.readdirNames(evidenceDir);

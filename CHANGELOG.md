@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+### Features
+
+* **contract:** a satellite declares where its evidence manifests live (`spec.evidence.path`, C-19). EVD-01..04 then judge the satellite's own manifests under its root, in both engines. Undeclared, the Core's `.harness/evidence` is still read, so no verdict changes for existing satellites.
+* **plugin:** `evolith-governance` ships a PreToolUse guard for satellites (C-09). Inside a satellite that is not the Core it denies Edit/Write/MultiEdit/NotebookEdit on `rulesets/`, `schema/`, `.harness/`, `.claude/agents/` and `.claude/settings.json`, and on `*.en.md` when `spec.documentation.languages` omits `en`. The Core, which governs itself with a `kind: Satellite` contract, is recognised by `metadata.audience: core` or by its contract schema.
+
+### Fixed
+
+* **plugin:** the guard reads a block-style `spec.documentation.languages` list even when a comment or blank line sits before its items; before, it read an empty list and let `*.en.md` edits through.
+* **contract:** a Windows drive path (`C:/…`) in `spec.layout.workspaceRoot`, `spec.artifacts.paths` or `spec.evidence.path` no longer resolves inside the satellite: the schema rejects it and the readers fall back as they do for any path that leaves the satellite.
+* **evidence:** EVD-03 no longer fails a clean run. A manifest with `blockingFailures: 0` (or `[]`) was reported as missing the field by the native engine, while `evidence.rego` accepted it; both engines now treat only an absent key or `false` as missing.
+
 ## [1.5.0] - 2026-12-14
 
 ### Fixed
