@@ -3,10 +3,10 @@
   "name": "io.github.beyondnetcode/evolith",
   "title": "Evolith Architecture Governance",
   "description": "Executable architecture governance: an unevaluated rule is reported as a failure, never a pass.",
-  "version": "1.4.0",
-  "websiteUrl": "https://beyondnetcode.github.io/evolith_arch32/",
+  "version": "1.6.1",
+  "websiteUrl": "https://beyondnetcode.github.io/evolith_arch/",
   "repository": {
-    "url": "https://github.com/beyondnetcode/evolith_arch32",
+    "url": "https://github.com/beyondnetcode/evolith_arch",
     "source": "github",
     "id": "1232316757",
     "subfolder": "src/packages/mcp-server"
@@ -16,7 +16,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@beyondnet/evolith-mcp",
-      "version": "1.4.0",
+      "version": "1.6.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

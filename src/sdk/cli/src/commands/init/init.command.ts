@@ -5,6 +5,7 @@ import { Inject } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { basename, relative, resolve } from 'node:path';
 import { InitializeProjectUseCase, InitProjectInput } from '@beyondnet/evolith-core-domain/application/services';
+import { normalizeDocumentationLanguages } from '@beyondnet/evolith-core-domain/application/validators/satellite-contract';
 import { logger, errorReporter, OperationTimer } from '../../infrastructure/observability';
 import { Injectable } from '@nestjs/common';
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
@@ -28,6 +29,8 @@ interface InitCommandOptions {
   db?: string;
   yes?: boolean;
   format?: string;
+  /** C-03 — comma-separated documentation languages (`es`, `en`, `en,es`). */
+  languages?: string;
 }
 
 /** Where the satellite is scaffolded, and under which project name. */
@@ -95,6 +98,11 @@ export class InitCommand extends BaseEvolithCommand {
       console.clear();
       this.promptService.showIntro('Evolith - Project Initialization');
       inputData = await this.promptService.askInitOptions(this.catalogLoader);
+      // C-03 — the wizard does not ask for languages, so an explicit flag must
+      // survive it; without this, `init --languages es` in a TTY scaffolded bilingual files.
+      if (inputData && options?.languages) {
+        inputData = { ...inputData, languages: normalizeDocumentationLanguages(options.languages) };
+      }
     }
 
     if (!inputData) {
@@ -277,6 +285,7 @@ export class InitCommand extends BaseEvolithCommand {
     if (options?.monorepo) flagOverrides.monorepo = options.monorepo;
     if (options?.arch) flagOverrides.architecture = options.arch;
     if (options?.db) flagOverrides.database = options.db;
+    if (options?.languages) flagOverrides.languages = normalizeDocumentationLanguages(options.languages);
 
     const merged: Partial<InitProjectInput> = { ...fromFile, ...flagOverrides };
 
@@ -299,6 +308,8 @@ export class InitCommand extends BaseEvolithCommand {
       observability: merged.observability ?? 'opentelemetry',
       features: merged.features ?? [],
       agents: merged.agents ?? [],
+      // C-03 — from `--languages` or the config file's `languages`; absent = bilingual.
+      ...(merged.languages ? { languages: normalizeDocumentationLanguages(merged.languages) } : {}),
     };
 
     if (!resolved.name) {
@@ -350,6 +361,15 @@ export class InitCommand extends BaseEvolithCommand {
       'Target directory; equivalent to the positional [directory] argument. Defaults to the current one (.)',
   })
   parseDir(val: string): string {
+    return val;
+  }
+
+  @Option({
+    flags: '--languages [codes]',
+    description:
+      'Documentation languages, comma-separated: es, en or en,es (default en,es). A single language scaffolds X.md only, with no .es.md pairs',
+  })
+  parseLanguages(val: string): string {
     return val;
   }
 

@@ -4,6 +4,7 @@ import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
 import { getAllFilesRecursive } from './architecture/shared';
+import { readCoreRef, resolveWorkspaceRoot } from '../../satellite-contract';
 
 /** Files a source scan should read: implementation, not tests or declarations. */
 const SOURCE_FILE = /\.(ts|js|mjs|cjs)$/;
@@ -89,10 +90,12 @@ export class GovernanceRuleHandler implements INativeRuleHandler {
       const evolithYamlPath = path.join(ctx.satellitePath, 'evolith.yaml');
       if (await this.fs.exists(evolithYamlPath)) {
         const content = await this.fs.readFile(evolithYamlPath);
-        const yaml = this.configParser.parse(content) as Record<string, unknown>;
-        const version = (yaml?.coreRef as Record<string, unknown>)?.version as string | undefined;
+        // C-01: the canonical contract carries it at `spec.coreRef`; the legacy
+        // shape at the top level. Reading only the root failed every manifest
+        // that satisfies `evolith-yaml.schema.json`.
+        const version = readCoreRef(this.configParser.parse(content)).version;
         if (!version) {
-          return { rule, result: 'failed', message: 'evolith.yaml must specify coreRef.version (semver). Unpinned references are prohibited.' };
+          return { rule, result: 'failed', message: 'evolith.yaml must specify spec.coreRef.version (semver; legacy top-level coreRef.version is also read). Unpinned references are prohibited.' };
         }
         if (!/^\d+\.\d+\.\d+(-[\w.]+)?(\+[\w.]+)?$/.test(version)) {
           return { rule, result: 'failed', message: `coreRef.version "${version}" is not valid semver` };
@@ -199,30 +202,44 @@ export class GovernanceRuleHandler implements INativeRuleHandler {
   // "commitlint is not installed — skipping" and exited zero.
   // -------------------------------------------------------------------------
   private async evaluateGit08(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
-    const root = ctx.satellitePath;
+    // C-02: commit hooks belong to the git root, but a satellite whose package
+    // workspace lives below it (a .NET + Nx monorepo under `src/`) declares
+    // that directory in `spec.layout.workspaceRoot`. Both places are read: the
+    // satellite root first, then the declared workspace.
+    const workspace = await resolveWorkspaceRoot(this.fs, this.configParser, ctx.satellitePath);
+    const roots = workspace === ctx.satellitePath ? [ctx.satellitePath] : [ctx.satellitePath, workspace];
+    const where = (root: string, file: string) =>
+      root === ctx.satellitePath ? file : `${path.relative(ctx.satellitePath, root).split(path.sep).join('/')}/${file}`;
 
     let configFile: string | undefined;
-    for (const candidate of COMMITLINT_FILES) {
-      if (await this.fs.exists(path.join(root, candidate))) { configFile = candidate; break; }
+    const packageJsons: Array<{ root: string; json: Record<string, unknown> }> = [];
+    for (const root of roots) {
+      const packageJsonPath = path.join(root, 'package.json');
+      if (await this.fs.exists(packageJsonPath)) {
+        packageJsons.push({ root, json: await this.fs.readJson(packageJsonPath) as Record<string, unknown> });
+      }
+    }
+    for (const root of roots) {
+      for (const candidate of COMMITLINT_FILES) {
+        if (await this.fs.exists(path.join(root, candidate))) { configFile = where(root, candidate); break; }
+      }
+      if (configFile) break;
+      const pkg = packageJsons.find(p => p.root === root);
+      if (pkg?.json.commitlint) { configFile = where(root, 'package.json#commitlint'); break; }
     }
 
-    const packageJsonPath = path.join(root, 'package.json');
-    const packageJson = await this.fs.exists(packageJsonPath)
-      ? await this.fs.readJson(packageJsonPath) as Record<string, unknown>
-      : undefined;
-
-    if (!configFile && packageJson?.commitlint) configFile = 'package.json#commitlint';
-
     if (!configFile) {
-      return { rule, result: 'failed', message: `GIT-08: no commitlint configuration found (looked for ${COMMITLINT_FILES.join(', ')} and package.json#commitlint) — Conventional Commits are mandated but not enforced` };
+      return { rule, result: 'failed', message: `GIT-08: no commitlint configuration found (looked for ${COMMITLINT_FILES.join(', ')} and package.json#commitlint in ${roots.map(r => where(r, '') || '.').join(', ')}) — Conventional Commits are mandated but not enforced` };
     }
 
     // A config that is never installed cannot run: GT-623's failing-open hook.
-    const deps = {
-      ...(packageJson?.dependencies as Record<string, string> | undefined),
-      ...(packageJson?.devDependencies as Record<string, string> | undefined),
-    };
-    const installed = Object.keys(deps).some(name => name === 'commitlint' || name.startsWith('@commitlint/'));
+    const installed = packageJsons.some(({ json }) => {
+      const deps = {
+        ...(json.dependencies as Record<string, string> | undefined),
+        ...(json.devDependencies as Record<string, string> | undefined),
+      };
+      return Object.keys(deps).some(name => name === 'commitlint' || name.startsWith('@commitlint/'));
+    });
     if (!installed) {
       return { rule, result: 'failed', message: `GIT-08: ${configFile} exists but no commitlint package is declared in dependencies or devDependencies — the check cannot run and fails open` };
     }

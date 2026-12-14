@@ -38,6 +38,13 @@ Each row below maps to a `mandatoryEvidence` entry in the Phase 1 gate. Use the 
 | 5 | MoSCoW Prioritization Matrix | MoSCoW worksheet | At least one MUST item, valid Must/Should/Could/Won't distribution. |
 | 6 | Build-versus-Compose Analysis | [`build-vs-compose.schema.json`](../../../../src/rulesets/schema/build-vs-compose.schema.json) | Adopt / Embed / Integrate / Extend / Build / Reject disposition with three-year cost, licensing, tenant isolation, replaceability, and PoC requirements (Product Vision §5.3) |
 
+### 2.1 How `evolith gate evaluate` reads the evidence
+
+- **JSON artifacts** (`.evolith/build-vs-compose.json`, …) are validated whole against their schema.
+- **Markdown artifacts** (`docs/prd.md`, `docs/discovery-canvas.md`, `docs/technical-feasibility.md`, `docs/ballpark-estimation.md`) carry the schema fields in a leading YAML frontmatter block (`---` … `---`). Only the frontmatter is validated; the body is free prose. A Markdown artifact without frontmatter fails with *no YAML frontmatter*.
+- **Pending decisions.** A field whose value is a decision marker — `TBD`, `TBC`, `to be decided`, `por decidir`, `por definir` — is an open decision, not a value. The evidence **fails** (the gate is not relaxed: an undecided NFR is an unmet acceptance criterion), but it is reported as *pending decision(s) (TBD)* with the list of fields, apart from *schema validation failed*, which means the artifact is malformed. This holds even for a free-text field the schema would accept, such as `availabilitySla: "TBD"`. Words that are also legitimate values (`Pending`, `TODO`) only count as a marker in a field the schema already rejects, such as `latencyMs: "pending"`.
+- The result carries `evidenceStatus` (`valid` · `missing` · `invalid` · `pending`) and `pendingFields` (JSON Pointers) for tools that need to tell the two failures apart.
+
 ---
 
 ## 3. Gate Review Procedure

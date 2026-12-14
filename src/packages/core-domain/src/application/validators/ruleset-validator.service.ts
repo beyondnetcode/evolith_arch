@@ -35,6 +35,8 @@ import {
   resolveApplicabilityContext,
 } from './rule-applicability';
 import type { EvaluationFacts } from '../../domain/satellite-manifest';
+import { readCoreRef } from './satellite-contract';
+
 
 export {
   ValidationResult, ValidationIssue, EvolithYaml, ArchitectureValidationResult,
@@ -145,7 +147,7 @@ export class RulesetValidatorService {
     this.engineType = options.engineType === 'opa' ? 'opa' : 'native';
 
     const baseStrategy = options.engineType === 'opa'
-      ? new OpaEvaluator(this.fs, this.logger)
+      ? new OpaEvaluator(this.fs, this.logger, this.configParser)
       : new NativeEvaluator(this.fs, this.logger, this.configParser);
 
     // GT-524 wiring: when a host injects a process runner, route `enforce:` rules through
@@ -216,8 +218,10 @@ export class RulesetValidatorService {
 
     if (await this.fs.exists(evolithYamlPath)) {
       const evolithYaml = await this.loadEvolithYaml(evolithYamlPath);
-      coreRefVersion = evolithYaml.coreRef?.version || null;
-      coreRefPath = evolithYaml.coreRef?.path || null;
+      // C-01: canonical `spec.coreRef` first, legacy top-level `coreRef` second.
+      const coreRef = readCoreRef(evolithYaml);
+      coreRefVersion = coreRef.version ?? null;
+      coreRefPath = coreRef.path ?? null;
       // GT-678 — the satellite's per-rule delta. Read and schema-checked HERE,
       // outside the engine's try/catch on purpose: a document that is named
       // and cannot be honoured (missing, malformed, off-schema) must abort the

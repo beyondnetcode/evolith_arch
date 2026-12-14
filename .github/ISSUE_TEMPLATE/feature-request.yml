@@ -10,7 +10,7 @@ body:
         that gives us room to propose something that fits the framework better.
 
         If you are unsure whether this is a feature or just a question, start a
-        [Discussion](https://github.com/beyondnetcode/evolith_arch32/discussions) instead.
+        [Discussion](https://github.com/beyondnetcode/evolith_arch/discussions) instead.
 
   - type: dropdown
     id: surface

@@ -1,7 +1,7 @@
 # Governance
 
 > Auto-generated from repository documentation. Do not edit directly.
-> Source: [github.com/beyondnetcode/evolith_arch32](https://github.com/beyondnetcode/evolith_arch32)
+> Source: [github.com/beyondnetcode/evolith_arch](https://github.com/beyondnetcode/evolith_arch)
 
 ---
 
@@ -19,7 +19,7 @@ SDLC phases, gap tracking, maturity scoring, and compliance.
 | **In Progress** | 0 |
 | **Deferred** | 0 |
 
-Full board: [gap-tracking.md](https://github.com/beyondnetcode/evolith_arch32/blob/main/reference/core/control-center/gaps/gap-tracking.md)
+Full board: [gap-tracking.md](https://github.com/beyondnetcode/evolith_arch/blob/main/reference/core/control-center/gaps/gap-tracking.md)
 
 ---
 
@@ -83,11 +83,11 @@ Current score: ~28% executable (MINIMAL_EXECUTABLE)
 
 ## Related Pages
 
-- [Home](https://github.com/beyondnetcode/evolith_arch32/wiki/Home)
-- [Getting Started](https://github.com/beyondnetcode/evolith_arch32/wiki/Getting-Started)
-- [Architecture](https://github.com/beyondnetcode/evolith_arch32/wiki/Architecture)
-- [Products](https://github.com/beyondnetcode/evolith_arch32/wiki/Products)
-- [Contributing](https://github.com/beyondnetcode/evolith_arch32/wiki/Contributing)
+- [Home](https://github.com/beyondnetcode/evolith_arch/wiki/Home)
+- [Getting Started](https://github.com/beyondnetcode/evolith_arch/wiki/Getting-Started)
+- [Architecture](https://github.com/beyondnetcode/evolith_arch/wiki/Architecture)
+- [Products](https://github.com/beyondnetcode/evolith_arch/wiki/Products)
+- [Contributing](https://github.com/beyondnetcode/evolith_arch/wiki/Contributing)
 
 ---
 

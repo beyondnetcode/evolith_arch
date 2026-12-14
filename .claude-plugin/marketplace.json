@@ -7,15 +7,15 @@
   "plugins": [
     {
       "name": "evolith-governance",
-      "description": "Executable architecture governance for agents: validate a repository against rulesets, ADRs and SDLC phase gates, and read the verdict together with its coverage. A rule that was not evaluated is reported as UNKNOWN, never as passed.",
-      "version": "1.3.1",
+      "description": "Executable architecture governance for agents: validate a repository against rulesets, ADRs and SDLC phase gates, and read the verdict together with its coverage. A rule that was not evaluated is reported as UNKNOWN, never as passed. Ships the Evolith agent suite as subagents: Kratos, the Evolith expert, and the SDLC personas (@winston, @po, @analyst, @pm, @architect, @sm, @dev, @qa, @docs, @devops, plus the orchestrator and the discovery pipeline).",
+      "version": "1.6.1",
       "source": "./plugins/evolith-governance",
       "author": {
         "name": "BeyondNet",
         "url": "https://github.com/beyondnetcode"
       },
-      "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
-      "repository": "https://github.com/beyondnetcode/evolith_arch32",
+      "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
+      "repository": "https://github.com/beyondnetcode/evolith_arch",
       "license": "MIT",
       "keywords": [
         "architecture-governance",
@@ -23,7 +23,9 @@
         "opa",
         "rego",
         "adr",
-        "compliance"
+        "compliance",
+        "agents",
+        "sdlc"
       ],
       "mcpServers": {
         "evolith": {

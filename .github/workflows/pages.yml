@@ -1,6 +1,6 @@
 name: Publish GitHub Pages
 
-# The two public views — the Atlas (https://beyondnetcode.github.io/evolith_arch32/)
+# The two public views — the Atlas (https://beyondnetcode.github.io/evolith_arch/)
 # and the E2E master view (/master-view.html) — were published by hand until
 # 2026-09-19: the `gh-pages` branch carried a copy of `reference/core/architecture/demos`
 # that predated the 2026-07-04 taxonomy move, and a master view whose counts were
@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '20'
 

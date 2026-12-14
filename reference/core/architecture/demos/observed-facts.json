@@ -6,7 +6,7 @@
       "contexts": ["Test", "Test core-domain", "Test core", "Test mcp-server", "Test core-api", "Validate documentation", "CodeQL SAST", "Secret Detection (gitleaks)", "Services build (GHCR)", "Security Audit"],
       "enforceAdmins": true,
       "asOf": "2026-09-19",
-      "source": "GitHub API repos/beyondnetcode/evolith_arch32/branches/main/protection/required_status_checks; GT-710 in reference/core/control-center/gaps/gap-tracking.md"
+      "source": "GitHub API repos/beyondnetcode/evolith_arch/branches/main/protection/required_status_checks; GT-710 in reference/core/control-center/gaps/gap-tracking.md"
     },
     "securityTab": {
       "codeql": 0,
@@ -70,7 +70,7 @@
       "source": "evolith_tracker README.md, DECISIONS.md, evolith.yaml (main 818a2819)"
     },
     "distribution": {
-      "githubAction": "beyondnetcode/evolith_arch32@v1",
+      "githubAction": "beyondnetcode/evolith_arch@v1",
       "mcpRegistry": "io.github.beyondnetcode/evolith",
       "claudePluginMarketplace": "evolith / evolith-governance 1.3.1",
       "asOf": "2026-09-19",

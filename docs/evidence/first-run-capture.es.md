@@ -284,12 +284,12 @@ vigente está en la página de [estado real](../known-limitations.es.md).)
 
 ## Qué de todo esto es un defecto
 
-- **La brecha de cobertura entre motores de arriba** es aceptada por diseño: `68-validate-engine-verdict-parity.mjs` exige que los dos motores coincidan sobre hechos, no sobre cobertura. Lo que *no* se acepta es que el comando por defecto nunca diga qué motor corrió ni qué pudo decidir: [#628](https://github.com/beyondnetcode/evolith_arch32/issues/628).
+- **La brecha de cobertura entre motores de arriba** es aceptada por diseño: `68-validate-engine-verdict-parity.mjs` exige que los dos motores coincidan sobre hechos, no sobre cobertura. Lo que *no* se acepta es que el comando por defecto nunca diga qué motor corrió ni qué pudo decidir: [#628](https://github.com/beyondnetcode/evolith_arch/issues/628).
 - **Dos reglas de infraestructura no están en ningún denominador.** `INFRA-001` e
   `INFRA-OPA-001` no aparecen en ninguna salida. El cargador rechaza tres ficheros
   de reglas que viajan dentro del tarball, y desde 1.3.2 ya no lo dice por stderr
   — el aviso que lo divulgaba ha desaparecido, así que la omisión es ahora
-  silenciosa ([#575](https://github.com/beyondnetcode/evolith_arch32/issues/575)).
+  silenciosa ([#575](https://github.com/beyondnetcode/evolith_arch/issues/575)).
 - **Una primera ejecución sobre un repositorio en fase 0 reporta hallazgos
   bloqueantes.** Eso es una línea base, no un aprobado: varias reglas siguen
   asumiendo un layout de repositorio más completo. Llevar el default a cero se

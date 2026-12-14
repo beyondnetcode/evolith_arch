@@ -61,7 +61,7 @@ Dos síntomas concretaron el hueco:
 convertir el script que la impone en la implementación declarada del ADR en vez
 de en su sustituto.
 
-**En alcance:** la raíz del repositorio hub Core (`evolith_arch32`).
+**En alcance:** la raíz del repositorio hub Core (`evolith_arch`).
 
 **Fuera de alcance:** las raíces de repositorios satélite, que siguen gobernadas
 por [ADR-0070](./0070-lean-root-repository-taxonomy.es.md); y el layout interno

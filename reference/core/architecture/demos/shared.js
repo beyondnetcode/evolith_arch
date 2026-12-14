@@ -13,7 +13,7 @@
 export const PREF_KEY = 'evolith.pages.v1';
 export const LEVELS = ['executive', 'architect', 'engineer'];
 export const THEMES = ['auto', 'light', 'dark'];
-export const REPO_URL = 'https://github.com/beyondnetcode/evolith_arch32';
+export const REPO_URL = 'https://github.com/beyondnetcode/evolith_arch';
 /** Nav pill labels are the short names (spec §1.4: `Atlas` / `Vision poster`); `openAtlas`/`openPoster` are the long call-to-action strings. */
 export const PAGES = {
   atlas: { href: './', key: 'navAtlas' },

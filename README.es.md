@@ -6,7 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/@beyondnet/evolith-cli?label=%40beyondnet%2Fevolith-cli)](https://www.npmjs.com/package/@beyondnet/evolith-cli)
 [![node](https://img.shields.io/node/v/@beyondnet/evolith-cli)](https://www.npmjs.com/package/@beyondnet/evolith-cli)
-[![CI](https://img.shields.io/github/actions/workflow/status/beyondnetcode/evolith_arch32/ci-cd.yml?branch=main&label=CI)](https://github.com/beyondnetcode/evolith_arch32/actions/workflows/ci-cd.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/beyondnetcode/evolith_arch/ci-cd.yml?branch=main&label=CI)](https://github.com/beyondnetcode/evolith_arch/actions/workflows/ci-cd.yml)
 [![License](https://img.shields.io/badge/license-MIT-informational)](./LICENSE)
 
 **Tus reglas de arquitectura, ejecutándose en cada PR.**
@@ -41,7 +41,7 @@ Lee tu repositorio —carpetas, workflows, manifiestos, decisiones de arquitectu
 2. [Cuatro términos que necesitas](#cuatro-términos-que-necesitas) — regla, pack, topología y fase.
 3. [Úsalo en CI](#en-ci) — para que corra en cada PR.
 
-¿Más contexto? [La compuerta de fase, en la CLI y en el Tracker](#la-compuerta-de-fase-en-la-cli-y-en-el-tracker) · [Qué hay dentro](#qué-hay-dentro) · [Cómo se compara](#cómo-se-compara) · [Qué no es](#qué-no-es) · [Documentación](#documentación) · [Atlas interactivo](https://beyondnetcode.github.io/evolith_arch32/)
+¿Más contexto? [La compuerta de fase, en la CLI y en el Tracker](#la-compuerta-de-fase-en-la-cli-y-en-el-tracker) · [Qué hay dentro](#qué-hay-dentro) · [Cómo se compara](#cómo-se-compara) · [Qué no es](#qué-no-es) · [Documentación](#documentación) · [Atlas interactivo](https://beyondnetcode.github.io/evolith_arch/)
 
 ---
 
@@ -95,7 +95,7 @@ La CLI evalúa y propone; más allá de la evidencia que imprime, no guarda nada
 ## En CI
 
 ```yaml
-- uses: beyondnetcode/evolith_arch32@v1
+- uses: beyondnetcode/evolith_arch@v1
   with:
     fail-on-violation: true
 ```
@@ -123,7 +123,7 @@ Para un agente de IA, el mismo motor como servidor MCP sobre stdio (Node ≥ 20)
 
 Cuántas reglas, packs y ADRs carga tu instalación lo imprime `evolith rulesets`; los conteos del árbol los mide CI en cada PR y los publica el [inventario del corpus](./reference/core/control-center/maturity-reports/inventory-summary.es.md).
 
-<div align="center"><a href="https://beyondnetcode.github.io/evolith_arch32/master-view.html" title="Abrir el diagrama interactivo"><img src="./reference/core/sdlc/assets/master-view.svg" alt="Cómo encajan CLI, Core y las cinco fases del SDLC" width="820" /></a><br/><sub><b><a href="https://beyondnetcode.github.io/evolith_arch32/master-view.html">Abrir el visor interactivo</a></b> — recorrido guiado en once paradas · arrastra para desplazar · rueda para zoom · cifras derivadas del árbol en cada build</sub></div>
+<div align="center"><a href="https://beyondnetcode.github.io/evolith_arch/master-view.html" title="Abrir el diagrama interactivo"><img src="./reference/core/sdlc/assets/master-view.svg" alt="Cómo encajan CLI, Core y las cinco fases del SDLC" width="820" /></a><br/><sub><b><a href="https://beyondnetcode.github.io/evolith_arch/master-view.html">Abrir el visor interactivo</a></b> — recorrido guiado en once paradas · arrastra para desplazar · rueda para zoom · cifras derivadas del árbol en cada build</sub></div>
 
 ---
 
@@ -174,7 +174,7 @@ Son complementos, no sustitutos: ArchUnit y dependency-cruiser ven *dentro* del 
 
 ## Contribución
 
-**Empieza por aquí:** [issues buenos para una primera contribución](https://github.com/beyondnetcode/evolith_arch32/issues?q=is%3Aopen+label%3A%22good+first+issue%22) — la mayoría toca un solo fichero. ¿Dudas antes de abrir un PR? [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions).
+**Empieza por aquí:** [issues buenos para una primera contribución](https://github.com/beyondnetcode/evolith_arch/issues?q=is%3Aopen+label%3A%22good+first+issue%22) — la mayoría toca un solo fichero. ¿Dudas antes de abrir un PR? [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions).
 
 **Tres formas de aportar sin escribir TypeScript:** corregir una divergencia de conteo entre docs y código · traducir un hub al español · añadir una regla a `src/rulesets/`.
 

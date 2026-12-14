@@ -16,7 +16,7 @@ Históricamente, Evolith Core se ha distribuido principalmente como una CLI (`@b
 
 Sin embargo, a medida que el Evolith Tracker hace la transición para convertirse en un Orquestador SDLC SaaS independiente, depender únicamente de un servidor MCP generado por la CLI o incrustar las bibliotecas del Core limita la escalabilidad, restringe las opciones de protocolo y desubica la frontera de red. Evolith Tracker necesita una API robusta, escalable y segura para consultar los resultados de la evaluación arquitectónica, sin duplicar la lógica de dominio.
 
-Si forzamos al Tracker a alojar la lógica de dominio, violamos la regla fundamental de que `evolith_arch32` es la única fuente de verdad para la arquitectura Core.
+Si forzamos al Tracker a alojar la lógica de dominio, violamos la regla fundamental de que `evolith_arch` es la única fuente de verdad para la arquitectura Core.
 
 ## Objetivo y Alcance
 
@@ -35,7 +35,7 @@ Si forzamos al Tracker a alojar la lógica de dominio, violamos la regla fundame
 
 1. **Tracker BFF (Backend-For-Frontend) dentro de Evolith Core:** Construir el backend del Tracker en este repositorio. Rechazado: Viola el límite del repositorio. Evolith Core es una referencia arquitectónica, no una base de código de producto para la UI del Tracker.
 2. **Exponer el Dominio Core solo vía npm:** Forzar al Tracker a importar `@beyondnet/evolith-cli` como una biblioteca y construir su propia API. Rechazado: El Tracker queda estrechamente acoplado al entorno de ejecución del Core; cualquier lógica de API no sería reutilizable para otros clientes (como dashboards ejecutivos).
-3. **Evolith Core API usando NestJS (elegido):** Construir un API gateway dedicado (`src/apps/core-api`) dentro del monorepo `evolith_arch32` usando NestJS. Esta API envuelve el Dominio Core y expone interfaces de red estándar. El Tracker permanece como un consumidor externo.
+3. **Evolith Core API usando NestJS (elegido):** Construir un API gateway dedicado (`src/apps/core-api`) dentro del monorepo `evolith_arch` usando NestJS. Esta API envuelve el Dominio Core y expone interfaces de red estándar. El Tracker permanece como un consumidor externo.
 
 ## Decisión y Justificación
 

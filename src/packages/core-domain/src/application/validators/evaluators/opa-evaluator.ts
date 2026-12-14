@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { IFileSystem, ILogger } from '../../../domain/interfaces';
+import { IFileSystem, ILogger, IConfigParser } from '../../../domain/interfaces';
 import { NormalizedRule } from '../../../domain/models/normalized-rule';
 import { IRuleEvaluatorStrategy, WorkspaceEvaluationContext, RuleEvaluationResult } from './evaluator.interface';
 import { loadPolicy } from '@open-policy-agent/opa-wasm';
@@ -215,8 +215,9 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
   constructor(
     private readonly fs: IFileSystem,
     private readonly logger: ILogger,
+    configParser?: IConfigParser,
   ) {
-    this.inputBuilder = new OpaInputBuilder(fs);
+    this.inputBuilder = new OpaInputBuilder(fs, configParser);
     this.ajv = new Ajv({ allErrors: true, strict: false });
     addFormats(this.ajv);
   }

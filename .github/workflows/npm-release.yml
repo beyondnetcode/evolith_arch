@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: 'https://registry.npmjs.org'
@@ -106,6 +106,16 @@ jobs:
           test -f src/rulesets/opa/policy.wasm
           echo "policy.wasm: $(wc -c < src/rulesets/opa/policy.wasm) bytes"
 
+      - name: Bundle the CLI corpus and SDLC gates
+        # GT-714 — the clean-room install smoke packs the CLI with --ignore-scripts
+        # BEFORE `npm publish` runs prepublishOnly, so `copy-rulesets` had not run yet:
+        # the tarball under test carried no reference/governance/sdlc/gates and the
+        # guard (rightly) refused it (run 49048869884). Bundle first, then assert.
+        run: |
+          npm run copy-rulesets --workspace @beyondnet/evolith-cli
+          test -f src/sdk/cli/reference/governance/sdlc/gates/gate-f1.json
+          test -f src/sdk/cli/rulesets/sdlc/artifact-registry.json
+
       - name: Rebuild mcp-server from a clean state
         # `nest build` exits 0 while emitting nothing when tsconfig.tsbuildinfo is
         # stale, which has produced an empty dist more than once. Cheap insurance
@@ -115,6 +125,27 @@ jobs:
           npm run build --workspace @beyondnet/evolith-contracts
           npm run build --workspace @beyondnet/evolith-mcp
           test -f src/packages/mcp-server/dist/main.js
+
+      - name: Bundle the CLI's runtime assets
+        # The corpus (`rulesets/*`), the SDLC gates (`reference/`) and the config
+        # catalogs are gitignored in src/sdk/cli and copied in by `copy-rulesets` /
+        # `copy-assets` — which only `prepublishOnly` ran. The clean-room install smoke
+        # in the Publish step packs the CLI BEFORE `npm publish`, from this fresh
+        # checkout, so it packed a CLI without them and failed (run 49048869884:
+        # gate-f1..f5.json and rulesets/sdlc/artifact-registry.json ABSENT). The MCP
+        # package has the equivalent step above. After build:policy so the wasm travels.
+        run: |
+          npm run copy-rulesets --workspace src/sdk/cli
+          npm run copy-assets --workspace src/sdk/cli
+          # Every canonical gate, the artifact registry and the policy bundle must have
+          # landed in the CLI, byte for byte. Paths are taken from the canonical side so
+          # nothing here names a file that only exists after the copy.
+          CLI=src/sdk/cli
+          for src in reference/governance/sdlc/gates/*.json src/rulesets/sdlc/artifact-registry.json src/rulesets/opa/*.wasm; do
+            dst="$CLI/${src#src/}"
+            cmp -s "$src" "$dst" || { echo "::error::$dst does not match $src after bundling"; exit 1; }
+          done
+          echo "CLI assets bundled: $(ls "$CLI/reference/governance/sdlc/gates" | wc -l) gate(s), $(find "$CLI/rulesets" -type f | wc -l) corpus file(s)"
 
       - name: Publish
         env:

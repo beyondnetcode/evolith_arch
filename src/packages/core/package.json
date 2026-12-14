@@ -32,7 +32,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@beyondnet/evolith-core-domain": "1.4.1"
+    "@beyondnet/evolith-core-domain": "1.6.1"
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
@@ -41,10 +41,10 @@
     "ts-jest": "29.4.15",
     "typescript": "6.0.3"
   },
-  "homepage": "https://github.com/beyondnetcode/evolith_arch32#readme",
+  "homepage": "https://github.com/beyondnetcode/evolith_arch#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beyondnetcode/evolith_arch32.git",
+    "url": "git+https://github.com/beyondnetcode/evolith_arch.git",
     "directory": "src/packages/core"
   }
 }

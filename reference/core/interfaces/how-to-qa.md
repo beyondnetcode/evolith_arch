@@ -54,7 +54,7 @@ Response shape (captured live):
     ],
     "coreRef": {
       "path": "<string>",
-      "version": null
+      "version": "<string>"
     },
     "corpusTotal": "<number>",
     "engine": "<string>",
@@ -162,7 +162,7 @@ Response shape (captured live):
     ],
     "coreRef": {
       "path": null,
-      "version": null
+      "version": "<string>"
     },
     "corpusTotal": "<number>",
     "engine": "<string>",
@@ -264,7 +264,7 @@ Response shape (captured live):
     ],
     "coreRef": {
       "path": null,
-      "version": null
+      "version": "<string>"
     },
     "corpusTotal": "<number>",
     "engine": "<string>",
@@ -965,6 +965,7 @@ Response shape (captured live):
           "evidenceResults": [
             {
               "artifact": "<string>",
+              "evidenceStatus": "<string>",
               "found": "<boolean>",
               "passed": "<boolean>",
               "required": "<boolean>",

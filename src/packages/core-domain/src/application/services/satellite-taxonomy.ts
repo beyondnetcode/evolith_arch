@@ -280,7 +280,7 @@ export const SATELLITE_ROOT_DOCUMENTS: readonly { readonly path: string; readonl
   },
 ]);
 
-function renderReadme(entry: SatelliteTaxonomyEntry, lang: 'en' | 'es'): string {
+function renderReadme(entry: SatelliteTaxonomyEntry, lang: 'en' | 'es', bilingual = true): string {
   const t = entry[lang];
   const other = lang === 'en' ? '[Español](./README.es.md)' : '[English](./README.md)';
   const nav = lang === 'en' ? 'Bilingual navigation' : 'Navegación bilingüe';
@@ -292,8 +292,7 @@ function renderReadme(entry: SatelliteTaxonomyEntry, lang: 'en' | 'es'): string 
   return [
     `# ${t.title}`,
     '',
-    `> ${nav}: ${other}`,
-    '',
+    ...(bilingual ? [`> ${nav}: ${other}`, ''] : []),
     t.purpose,
     '',
     `## ${whatGoes}`,
@@ -312,4 +311,26 @@ function renderReadme(entry: SatelliteTaxonomyEntry, lang: 'en' | 'es'): string 
 /** README.md and README.es.md bodies for one taxonomy directory. */
 export function renderTaxonomyReadmes(entry: SatelliteTaxonomyEntry): { en: string; es: string } {
   return { en: renderReadme(entry, 'en'), es: renderReadme(entry, 'es') };
+}
+
+/** C-03 — the single README of a taxonomy directory in a monolingual satellite. */
+export function renderMonolingualTaxonomyReadme(entry: SatelliteTaxonomyEntry, lang: 'en' | 'es'): string {
+  return renderReadme(entry, lang, false);
+}
+
+/**
+ * C-03 — root documents for a monolingual satellite: each document once, as
+ * `X.md`, in the declared language and without the bilingual navigation line.
+ */
+export function monolingualRootDocuments(lang: 'en' | 'es'): Array<{ path: string; content: string }> {
+  const out: Array<{ path: string; content: string }> = [];
+  for (const doc of SATELLITE_ROOT_DOCUMENTS) {
+    const isEs = doc.path.endsWith('.es.md');
+    if ((lang === 'es') !== isEs) continue;
+    out.push({
+      path: isEs ? doc.path.replace(/\.es\.md$/, '.md') : doc.path,
+      content: doc.content.replace(/^> (Bilingual navigation|Navegación bilingüe): .*\n\n/m, ''),
+    });
+  }
+  return out;
 }

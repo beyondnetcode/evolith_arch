@@ -9,7 +9,7 @@
 import type { ToolSchema } from './api.catalog';
 
 /** sha256 of the manifest operation catalog these schemas were generated from. */
-export const GENERATED_TOOL_SCHEMAS_SHA256 = '6a72e9839285ce6605d6fcddfdd43bf99dbffe7b089a16a088697423d4153c12';
+export const GENERATED_TOOL_SCHEMAS_SHA256 = '7e1517833e65c2e87bc94e34820586da1d717686f494db90d820160720b1d264';
 
 export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
   "evolith-adr-create": {
@@ -874,14 +874,14 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
     }
   },
   "evolith-agent-install": {
-    "description": "Install a new Evolith agent",
+    "description": "Install an Evolith agent: a built-in one (`kratos`, or an SDLC persona such as `architect`, `dev`, `qa`), the whole suite (`sdlc`), or a custom agent from a template",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "name": {
           "type": "string",
-          "description": "Name of the agent to install"
+          "description": "Agent to install. Built-in: kratos, orchestrator, winston, discovery, po, analyst, pm, architect, sm, dev, qa, docs, devops. Suite: sdlc. Any other name installs a custom agent from `template`."
         },
         "template": {
           "type": "string",
@@ -1047,7 +1047,7 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
     }
   },
   "evolith-agent-list": {
-    "description": "List all installed Evolith agents",
+    "description": "List the installed Evolith agents and the built-in agents and suites not installed yet",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

@@ -48,7 +48,7 @@ pnpm add -g @beyondnet/evolith-cli
 yarn global add @beyondnet/evolith-cli
 ```
 
-Or download the binary from [GitHub Releases](https://github.com/beyondnetcode/evolith_arch32/releases) and add it to your PATH.
+Or download the binary from [GitHub Releases](https://github.com/beyondnetcode/evolith_arch/releases) and add it to your PATH.
 
 ### Verify
 
@@ -492,6 +492,28 @@ governance, skipped is not passed, bilingual output) it writes
 
 ```bash
 evolith agents --install kratos
+```
+
+**The SDLC personas and the agent suite (built-in).** The personas defined in
+`.harness/agents/agent-specs.md` are built-in agents too: `winston` (principal architect), `po`,
+`analyst`, `pm`, `architect`, `sm`, `dev`, `qa`, `docs` and `devops`, plus `orchestrator` (the
+router, from `router-agent.md`) and `discovery` (the Phase 00/01.1 intake pipeline, from
+`discovery-agents.md`). Each one installs without prompts, by name or by `@handle`, and writes a
+ruleset (the enterprise principles plus the Shared Operating Contract as `SDLC-01..05`) and an
+`AGENT.md` with the seven sections AGENTS.md requires: scope, inputs, outputs, constraints,
+handoff, validation checklist and audit output format. `--install sdlc` (aliases `all`, `suite`)
+installs the whole suite, Kratos included. `agents --list` and MCP `evolith-agent-list` offer the
+personas under `suggested` and the suite under `suites` until they are installed. The Claude Code
+plugin `evolith-governance` ships the same agents as subagents. In a satellite (`kind: Satellite`
+that is not the Core) its PreToolUse hook denies edits to `rulesets/`, `schema/`, `.harness/`,
+`.claude/agents/` and `.claude/settings.json`, and to `*.en.md` when
+`spec.documentation.languages` omits `en`. It guards the editing tools only: a shell command that
+writes those paths is not intercepted, and INH-01 in CI remains the backstop.
+
+```bash
+evolith agents --install architect   # one persona (also: --install @architect)
+evolith agents --install sdlc        # Kratos and every persona
+evolith agents --install sdlc --dry-run
 ```
 
 **Available agent templates (custom agents):**
@@ -1386,6 +1408,6 @@ MIT
 
 ## Support
 
-- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch32/issues)
-- [Discussions](https://github.com/beyondnetcode/evolith_arch32/discussions)
-- [Documentation](https://github.com/beyondnetcode/evolith_arch32#readme)
+- [Issue Tracker](https://github.com/beyondnetcode/evolith_arch/issues)
+- [Discussions](https://github.com/beyondnetcode/evolith_arch/discussions)
+- [Documentation](https://github.com/beyondnetcode/evolith_arch#readme)

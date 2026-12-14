@@ -1,5 +1,6 @@
 import * as path from 'path';
-import { IFileSystem } from '../../../../domain/interfaces';
+import { IFileSystem, IConfigParser } from '../../../../domain/interfaces';
+import { installsFromWorkspace, resolveWorkspaceRoot } from '../../satellite-contract';
 import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
@@ -79,7 +80,8 @@ function sbomIsCarried(text: string): boolean {
  * says so.
  */
 export class SsdfRuleHandler implements INativeRuleHandler {
-  constructor(private readonly fs: IFileSystem) {}
+  /** `configParser` is optional: without it the workspace is the satellite root. */
+  constructor(private readonly fs: IFileSystem, private readonly configParser?: IConfigParser) {}
 
   canHandle(rule: NormalizedRule): boolean {
     return rule.id.startsWith('SSDF-');
@@ -169,21 +171,36 @@ export class SsdfRuleHandler implements INativeRuleHandler {
   // -------------------------------------------------------------------------
 
   private async pinnedInstalls(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
-    const lock = path.join(ctx.satellitePath, 'package-lock.json');
+    // C-02: the lockfile that pins the product is the workspace's
+    // (`spec.layout.workspaceRoot`), not whatever sits at the git root.
+    const workspace = await resolveWorkspaceRoot(this.fs, this.configParser, ctx.satellitePath);
+    const lockRel = path.relative(ctx.satellitePath, path.join(workspace, 'package-lock.json')).split(path.sep).join('/');
+    const lock = path.join(workspace, 'package-lock.json');
     if (!(await this.fs.exists(lock))) {
-      return this.fail(rule, 'PW.4.1 unmet — no package-lock.json, so CI cannot resolve to pinned versions.');
+      return this.fail(rule, `PW.4.1 unmet — no ${lockRel}, so CI cannot resolve to pinned versions.`);
     }
 
     const flows = await this.workflows(ctx.satellitePath);
     // `npm install` NOT followed by a flag that makes it lockfile-faithful.
     const loose = [...flows.entries()].filter(([, text]) => /\bnpm\s+install\b(?!\s+--package-lock-only)/.test(text));
 
-    return loose.length === 0
-      ? this.pass(rule, `package-lock.json is committed and ${flows.size} workflow(s) install from it.`, 'package-lock.json')
-      : this.fail(
-          rule,
-          `PW.4.1 unmet — ${loose.length} workflow(s) run bare \`npm install\`, which resolves whatever the registry serves: ${loose.map(([f]) => f).join(', ')}.`,
-        );
+    if (loose.length > 0) {
+      return this.fail(
+        rule,
+        `PW.4.1 unmet — ${loose.length} workflow(s) run bare \`npm install\`, which resolves whatever the registry serves: ${loose.map(([f]) => f).join(', ')}.`,
+      );
+    }
+    // C-02: `npm ci` pins to the lockfile of the directory it runs in. With a
+    // nested workspace, an install from the git root never reads ${lockRel}.
+    const wsRel = path.relative(ctx.satellitePath, workspace).split(path.sep).join('/') || '.';
+    const installing = [...flows.entries()].filter(([, text]) => /\bnpm\s+(?:--prefix[= ]\S+\s+)?ci\b/.test(text));
+    if (wsRel !== '.' && installing.length > 0 && !installing.some(([, text]) => installsFromWorkspace(text, wsRel))) {
+      return this.fail(
+        rule,
+        `PW.4.1 unmet — ${installing.map(([f]) => f).join(', ')} run \`npm ci\` but none from the declared workspace \`${wsRel}\` (working-directory, --prefix or cd), so ${lockRel} is never the lockfile CI installs from.`,
+      );
+    }
+    return this.pass(rule, `${lockRel} is committed and ${flows.size} workflow(s) install from it.`, lockRel);
   }
 
   // -------------------------------------------------------------------------

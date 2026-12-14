@@ -97,7 +97,7 @@ export function publishedMap(root, metrics, asOf = latestDate(metrics)) {
   if (unknown.size) fail(`architecture-map.json names ${unknown.size} metric(s) the build cannot derive`, [...unknown]);
   const gates = gateProblems(map, metrics);
   if (gates.length) fail(`${gates.length} phase node(s) name a gate the SDLC JSON does not declare`, gates);
-  const docsBase = map.meta.docsBase || 'https://github.com/beyondnetcode/evolith_arch32/blob/main/';
+  const docsBase = map.meta.docsBase || 'https://github.com/beyondnetcode/evolith_arch/blob/main/';
   const href = (d) => ({ ...(typeof d === 'string' ? { path: d } : d), url: /^https?:/.test(d.path || d) ? (d.path || d) : docsBase + (d.path || d) + (d.anchor ? `#${d.anchor}` : '') });
   for (const n of map.nodes) n.docs = (n.docs || []).map(href);
   for (const c of map.chapters || []) c.sources = (c.sources || []).map(href);

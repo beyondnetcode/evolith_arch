@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Topology Compliance Audit — Evolith Core (evolith_arch32)
+ * Topology Compliance Audit — Evolith Core (evolith_arch)
  *
  * Run:  node .harness/playbooks/topology-compliance-audit.mjs
  *
@@ -300,7 +300,7 @@ function scoreArtefactos(topology, exemplarRef) {
 function generateReport() {
   const report = {
     generatedAt: new Date().toISOString(),
-    repository: "evolith_arch32",
+    repository: "evolith_arch",
     topologiesDir: "reference/core/architecture/topologies/",
     totalTopologies: topologies.length,
     topologies,

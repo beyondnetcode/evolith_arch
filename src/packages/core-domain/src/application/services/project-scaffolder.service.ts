@@ -2,7 +2,20 @@ import { IFileSystem } from '../../domain/interfaces';
 import { IPlatformProviders } from '../ports/platform-detection.port';
 import { InitProjectInput } from './use-case.types';
 import * as path from 'path';
-import { renderTaxonomyReadmes, SATELLITE_ROOT_DOCUMENTS, SATELLITE_TAXONOMY } from './satellite-taxonomy';
+import {
+  monolingualRootDocuments,
+  renderMonolingualTaxonomyReadme,
+  renderTaxonomyReadmes,
+  SATELLITE_ROOT_DOCUMENTS,
+  SATELLITE_TAXONOMY,
+} from './satellite-taxonomy';
+import { DEFAULT_DOCUMENTATION_LANGUAGES, normalizeDocumentationLanguages } from '../validators/satellite-contract';
+
+/** C-03 — the single language of a monolingual satellite, or `undefined` when bilingual. */
+function singleLanguage(input: { languages?: unknown }): 'en' | 'es' | undefined {
+  const langs = normalizeDocumentationLanguages(input.languages);
+  return langs.length === 1 ? langs[0] : undefined;
+}
 
 /**
  * The commit types GIT-08 itself enumerates, in its own `pattern`. Kept in the
@@ -21,6 +34,26 @@ const COMMITLINT_DEPENDENCIES: Readonly<Record<string, string>> = Object.freeze(
  * run recognises its own section and leaves the file alone (idempotency).
  */
 export const EVOLITH_README_MARKER = '<!-- evolith:satellite -->';
+
+/**
+ * Signs that a README already carries an Evolith section even without
+ * {@link EVOLITH_README_MARKER}: the README the CLI wrote up to 1.3.2 (whose
+ * overview sentence is matched in EN and ES), or a heading that names Evolith
+ * governance (`## Evolith governance`, `## Gobernanza Evolith`, `## Evolith`).
+ */
+const EVOLITH_README_SIGNS: readonly RegExp[] = [
+  /This repository follows Evolith governance standards/i,
+  /Este repositorio sigue los est[aá]ndares de gobernanza de Evolith/i,
+  /^#{1,6}[ \t]+(?:Evolith(?:[ \t]+(?:governance|gobernanza))?|(?:governance|gobernanza)[ \t]+(?:de[ \t]+)?Evolith)[ \t]*#*[ \t]*$/im,
+];
+
+/**
+ * True when `readme` already has an Evolith section, so `init` must not append
+ * another one: the marker, the pre-marker 1.3.2 README, or an equivalent heading.
+ */
+export function hasEvolithReadmeSection(readme: string): boolean {
+  return readme.includes(EVOLITH_README_MARKER) || EVOLITH_README_SIGNS.some(sign => sign.test(readme));
+}
 
 /**
  * What one scaffold run did to each path, relative to the project directory.
@@ -139,7 +172,8 @@ export class ProjectScaffolderService {
 
   /**
    * Write a README, or — when one already exists — append the Evolith section
-   * once, marked with {@link EVOLITH_README_MARKER}. The original text is kept
+   * once, marked with {@link EVOLITH_README_MARKER}, unless the README already
+   * has one ({@link hasEvolithReadmeSection}). The original text is kept
    * verbatim above it. Before this, `init` replaced the repository's README.
    */
   private async writeOrMergeReadme(projectDir: string, file: string, full: string, section: string): Promise<void> {
@@ -150,7 +184,9 @@ export class ProjectScaffolderService {
       return;
     }
     const current = await this.fs.readFile(file);
-    if (current.includes(EVOLITH_README_MARKER)) {
+    // Idempotent: a README that already has an Evolith section — marked, or
+    // written by the CLI before the marker existed (1.3.2) — is left as is.
+    if (hasEvolithReadmeSection(current)) {
       this.outcome.preserved.add(rel);
       return;
     }
@@ -174,7 +210,11 @@ export class ProjectScaffolderService {
         observability: input.observability,
       },
     };
-    await this.writeJsonIfAbsent(projectDir, `${projectDir}/evolith.yaml`, config);
+    const langs = normalizeDocumentationLanguages(input.languages);
+    const isDefault = langs.length === DEFAULT_DOCUMENTATION_LANGUAGES.length
+      && DEFAULT_DOCUMENTATION_LANGUAGES.every(l => langs.includes(l));
+    const manifest = isDefault ? config : { ...config, documentation: { languages: langs } };
+    await this.writeJsonIfAbsent(projectDir, `${projectDir}/evolith.yaml`, manifest);
   }
 
   async scaffoldReadme(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -257,6 +297,14 @@ evolith sdlc status
 \`\`\`
 `;
 
+    // C-03 — a monolingual satellite gets one README.md in its language: no
+    // README.es.md pair, no navigation line, no section in the other language.
+    const only = singleLanguage(input);
+    if (only) {
+      const body = (only === 'es' ? readmeEs : readmeEn).replace(/^> (Bilingual navigation|Navegación bilingüe): .*\n\n/m, '');
+      await this.writeOrMergeReadme(projectDir, `${projectDir}/README.md`, `${body}\n${EVOLITH_README_MARKER}\n`, only === 'es' ? sectionEs : sectionEn);
+      return;
+    }
     await this.writeOrMergeReadme(projectDir, `${projectDir}/README.md`, `${readmeEn}\n${EVOLITH_README_MARKER}\n`, sectionEn);
     await this.writeOrMergeReadme(projectDir, `${projectDir}/README.es.md`, `${readmeEs}\n${EVOLITH_README_MARKER}\n`, sectionEs);
   }
@@ -266,7 +314,20 @@ evolith sdlc status
    * directory the Core reads documents from, each with a bilingual README. An
    * existing directory or README is kept as it is, so re-running is a no-op.
    */
-  async scaffoldTaxonomy(projectDir: string): Promise<void> {
+  async scaffoldTaxonomy(projectDir: string, languages?: Array<'en' | 'es'>): Promise<void> {
+    // C-03 — monolingual: one README.md per directory and one DECISIONS.md.
+    const only = singleLanguage({ languages });
+    if (only) {
+      for (const entry of SATELLITE_TAXONOMY) {
+        const dir = `${projectDir}/${entry.path}`;
+        await this.fs.ensureDir(dir);
+        await this.writeFileIfAbsent(projectDir, `${dir}/README.md`, renderMonolingualTaxonomyReadme(entry, only));
+      }
+      for (const doc of monolingualRootDocuments(only)) {
+        await this.writeFileIfAbsent(projectDir, `${projectDir}/${doc.path}`, doc.content);
+      }
+      return;
+    }
     for (const entry of SATELLITE_TAXONOMY) {
       const dir = `${projectDir}/${entry.path}`;
       await this.fs.ensureDir(dir);

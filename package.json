@@ -52,5 +52,11 @@
     "baseline-browser-mapping": "2.11.23",
     "glob": "14.0.9",
     "minimatch": "11.0.13"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "protobufjs": true,
+    "@parcel/watcher": true,
+    "@scarf/scarf": false
   }
 }

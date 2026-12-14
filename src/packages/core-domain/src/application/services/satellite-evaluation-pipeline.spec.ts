@@ -67,6 +67,14 @@ describe('SatelliteEvaluationPipeline (GT-281)', () => {
     jest.clearAllMocks();
   });
 
+  it('hands its config parser to the OPA evaluator, so OPA reads the satellite contract', () => {
+    const { OpaEvaluator } = jest.requireMock('../validators/evaluators/opa-evaluator') as { OpaEvaluator: jest.Mock };
+    const parser = { parse: jest.fn() };
+    OpaEvaluator.mockClear();
+    new SatelliteEvaluationPipeline(mockFs, mockLogger, mockValidator, '/core', parser as never);
+    expect(OpaEvaluator).toHaveBeenCalledWith(mockFs, mockLogger, parser);
+  });
+
   describe('evaluate with manifest', () => {
     it('should return passed verdict when all gates pass', async () => {
       const gateData = {
