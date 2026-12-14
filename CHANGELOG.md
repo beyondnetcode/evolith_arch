@@ -4,6 +4,10 @@
 
 ### Features
 
+* **engine:** a native run has the OPA engine decide the rules it skips for lack of supplied facts (ADR-0131, C-22). Only when the run supplies `facts.satellite`, rules native skips as `needs-supplied-facts` or `needs-external-system` are evaluated by OPA; an OPA `pass`/`fail` that is a verdict replaces the skip, is marked on the issue and listed in `opaDecidedRuleIds`. A rule native decided is never re-judged, and without facts the verdict is unchanged. `OpaEvaluator` now marks results that are not verdicts (`notAVerdict`: policy not compiled, input schema rejected, engine error, or a pass the bundle could not confirm).
+
+### Features
+
 * **cli:** `validate --facts <file>` and the Action input `facts-path` (C-22, first slice). They take an `EvaluationFacts` document; its `satellite` key reaches the engine as `facts.satellite`, the channel every `needs-supplied-facts` skip names. Today the OPA engine reads it, so it decides those rules under `--engine opa`. A missing or malformed document exits 3, and an unknown top-level key is refused, so a typo cannot silently drop the declared facts. A run without `--facts` makes exactly the call it made before.
 
 ## [1.6.1] - 2026-12-14

@@ -4,7 +4,12 @@
 
 ## Estado
 
-Proposed — 2026-12-14. Modifica la cláusula «un motor por ejecución» del [ADR-0041](./0041-dual-engine-policy-evaluation.es.md); no es vinculante hasta su ratificación.
+Accepted — 2026-12-14, ratificado por el propietario del repositorio. En vigor. Modifica la cláusula «un motor por ejecución» del [ADR-0041](./0041-dual-engine-policy-evaluation.es.md).
+
+<!-- implementation-status: src/packages/core-domain/src/application/validators/evaluators/supplied-facts-fallback.evaluator.ts, src/packages/core-domain/src/application/validators/ruleset-validator.service.ts, src/packages/core-domain/src/application/validators/evaluators/opa-evaluator.ts -->
+> **Estado de implementación en este repositorio: completa** (2026-12-14). `SuppliedFactsFallbackEvaluator`
+> envuelve la estrategia native en `RulesetValidatorService`; `OpaEvaluator` marca los resultados que
+> no son veredictos (`notAVerdict`); el informe lista `opaDecidedRuleIds`.
 
 ## Fecha
 
@@ -43,7 +48,7 @@ Con el motor native, cuando el contexto de evaluación trae `facts.satellite`:
 
 1. El motor native evalúa todas las reglas aplicables, como hoy.
 2. Cada regla que el motor native saltó con evaluabilidad `needs-supplied-facts` o `needs-external-system` se vuelve a evaluar con el motor OPA sobre el mismo contexto.
-3. Si OPA **decide** la regla (`pass` o `fail`), ese resultado sustituye al salto native y queda marcado como decidido por OPA. Si OPA no la decide (sin política en el bundle, faceta ausente, error), se mantiene el resultado native.
+3. Si OPA **decide** la regla (`pass` o `fail`), ese resultado sustituye al salto native y queda marcado como decidido por OPA. Si OPA no la decide (sin política en el bundle, faceta ausente, error del motor, o un `passed` que el bundle no pudo confirmar porque no se le preguntó qué reglas declara), se mantiene el resultado native.
 4. Ninguna otra regla se toca: una regla que el motor native decidió nunca la vuelve a juzgar OPA.
 
 Cuando el contexto no trae `facts.satellite`, el paso 2 no se ejecuta y el veredicto no cambia ni un byte. `--engine opa` no cambia.

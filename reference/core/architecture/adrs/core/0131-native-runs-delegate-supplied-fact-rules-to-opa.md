@@ -4,7 +4,12 @@
 
 ## Status
 
-Proposed — 2026-12-14. Amends the "one backend per run" clause of [ADR-0041](./0041-dual-engine-policy-evaluation.md); not binding until ratified.
+Accepted — 2026-12-14, ratified by the repository owner. In force. Amends the "one backend per run" clause of [ADR-0041](./0041-dual-engine-policy-evaluation.md).
+
+<!-- implementation-status: src/packages/core-domain/src/application/validators/evaluators/supplied-facts-fallback.evaluator.ts, src/packages/core-domain/src/application/validators/ruleset-validator.service.ts, src/packages/core-domain/src/application/validators/evaluators/opa-evaluator.ts -->
+> **Implementation status in this repository: full** (2026-12-14). `SuppliedFactsFallbackEvaluator`
+> wraps the native strategy in `RulesetValidatorService`; `OpaEvaluator` marks the results that are
+> not verdicts (`notAVerdict`); the report lists `opaDecidedRuleIds`.
 
 ## Date
 
@@ -43,7 +48,7 @@ Under the native engine, when the evaluation context carries `facts.satellite`:
 
 1. The native engine evaluates every applicable rule, as today.
 2. Each rule the native engine skipped with evaluability `needs-supplied-facts` or `needs-external-system` is evaluated again by the OPA engine over the same context.
-3. If OPA **decides** the rule (`pass` or `fail`), that result replaces the native skip and is marked as decided by OPA. If OPA does not decide it (no policy in the bundle, facet absent, error), the native result stands.
+3. If OPA **decides** the rule (`pass` or `fail`), that result replaces the native skip and is marked as decided by OPA. If OPA does not decide it (no policy in the bundle, facet absent, engine error, or a `passed` the bundle could not confirm because it was not asked which rules it declares), the native result stands.
 4. No other rule is touched: a rule the native engine decided is never re-judged by OPA.
 
 When the context carries no `facts.satellite`, step 2 never runs and the verdict is unchanged byte for byte. `--engine opa` is unchanged.

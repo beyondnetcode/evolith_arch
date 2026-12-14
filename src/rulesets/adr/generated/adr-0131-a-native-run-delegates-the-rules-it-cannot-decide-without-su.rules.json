@@ -7,7 +7,7 @@
   "audience": "core",
   "adrId": "ADR-0131",
   "adrTitle": "A Native Run Delegates the Rules It Cannot Decide Without Supplied Facts to the OPA Engine",
-  "status": "Proposed — 2026-12-14. Amends the \"one backend per run\" clause of [ADR-0041](./0041-dual-engine-policy-evaluation.md); not binding until ratified.",
+  "status": "Accepted — 2026-12-14, ratified by the repository owner. In force. Amends the \"one backend per run\" clause of [ADR-0041](./0041-dual-engine-policy-evaluation.md).",
   "date": "2026-12-14",
   "rules": [
     {

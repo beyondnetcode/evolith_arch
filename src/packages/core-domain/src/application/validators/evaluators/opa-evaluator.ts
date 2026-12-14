@@ -367,6 +367,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           return rules.map(rule => ({
             rule,
             result: 'failed' as const,
+            notAVerdict: true as const,
             message: `OPA policy not compiled — enforcement blocked. Expected wasm at: ${wasmPath}`,
           }));
         }
@@ -405,6 +406,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           failedResults.push({
             rule,
             result: 'failed',
+            notAVerdict: true,
             message: `OPA Input Schema Validation Failed: ${schemaError}`,
           });
         } else {
@@ -486,10 +488,11 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
                 + 'Not evaluated; this is not a verdict about the repository.',
             } as RuleEvaluationResult;
           }
-          return {
-            rule,
-            result: 'passed'
-          };
+          // ADR-0131 — with no declared ids this `passed` only means "no
+          // violation matched", which is not a verdict; say so on the result.
+          return declared
+            ? { rule, result: 'passed' }
+            : { rule, result: 'passed', notAVerdict: true };
         });
 
         const orphans = violations.filter((v) => !claimed.has(v));
@@ -514,6 +517,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
       return rules.map(rule => ({
         rule,
         result: 'failed' as const,
+        notAVerdict: true as const,
         message: `OPA engine error — enforcement blocked: ${msg}`,
       }));
     }

@@ -49,6 +49,19 @@ export interface RuleEvaluationResult {
    * Optional and additive: absent ⇒ the engine classifies the rule itself.
    */
   evaluability?: RuleEvaluability;
+  /**
+   * ADR-0131 — set on a result that is NOT a verdict about the repository: a
+   * `failed` that is the engine refusing (policy not compiled, input schema
+   * rejected, engine error), or a `passed` the OPA bundle could not confirm
+   * because it was not asked which rules it declares (sidecar mode, or a bundle
+   * that predates GT-675). A result carrying it never replaces another engine's.
+   */
+  notAVerdict?: true;
+  /**
+   * ADR-0131 — set when a native run had this rule decided by the OPA engine
+   * from supplied facts, so a verdict that mixes engines says which is which.
+   */
+  decidedBy?: 'opa';
 }
 
 export interface IRuleEvaluatorStrategy {

@@ -6,6 +6,7 @@ import { RuleEvaluationEngine, emptyRuleCoverage, summarizeRuleCoverage } from '
 import { IRulesetRepository, RulesetsNotFoundError } from '../../domain/ports/ruleset-repository.port';
 import { NativeEvaluator } from './evaluators/native-evaluator';
 import { OpaEvaluator } from './evaluators/opa-evaluator';
+import { SuppliedFactsFallbackEvaluator } from './evaluators/supplied-facts-fallback.evaluator';
 import { createCompositeEnforcerStrategy } from './enforcement/enforcer-subsystem';
 import type { IProcessRunner } from './enforcement/enforcer.types';
 import type { IEnforcerMetrics } from './enforcement/enforcer-metrics';
@@ -146,9 +147,15 @@ export class RulesetValidatorService {
     // do not cover the same ground, and the default is the one that covers less.
     this.engineType = options.engineType === 'opa' ? 'opa' : 'native';
 
+    // ADR-0131 — under native, the OPA engine decides the rules native skips for
+    // lack of facts, and only when the run supplies `facts.satellite`; without
+    // facts the wrapper returns the native results untouched.
     const baseStrategy = options.engineType === 'opa'
       ? new OpaEvaluator(this.fs, this.logger, this.configParser)
-      : new NativeEvaluator(this.fs, this.logger, this.configParser);
+      : new SuppliedFactsFallbackEvaluator(
+          new NativeEvaluator(this.fs, this.logger, this.configParser),
+          new OpaEvaluator(this.fs, this.logger, this.configParser),
+        );
 
     // GT-524 wiring: when a host injects a process runner, route `enforce:` rules through
     // the enforcer subsystem (sandbox-wrapped adapters). Non-forking — without enforcer
@@ -197,6 +204,8 @@ export class RulesetValidatorService {
     // GT-571: rules the corpus contains but that do not address this repository.
     // Deliberately NOT folded into `coverage` — see RuleApplicabilitySummary.
     let notApplicable: NotApplicableRule[] = [];
+    // ADR-0131 — rules of this native run decided by OPA from supplied facts.
+    let opaDecidedRuleIds: string[] = [];
     // GT-661 — the scope of this verdict, reported rather than left implicit.
     // Seeded as `core-default` so a run that dies before the engine returns
     // still says which scope it was attempting, instead of omitting the field
@@ -311,6 +320,7 @@ export class RulesetValidatorService {
         });
       }
       coverage = summarizeRuleCoverage(engineResults);
+      opaDecidedRuleIds = engineResults.filter((r) => r.decidedBy === 'opa').map((r) => r.rule.id);
       issues.push(...this.engine.toValidationIssues(engineResults));
       const applicabilityIssue = this.applicabilityAdvisory(notApplicable);
       if (applicabilityIssue) issues.push(applicabilityIssue);
@@ -357,6 +367,8 @@ export class RulesetValidatorService {
       // not cover the same ground, so a coverage figure without an engine beside
       // it is not readable.
       engine: this.engineType,
+      // ADR-0131 — which of these verdicts the OPA engine produced inside a native run.
+      ...(opaDecidedRuleIds.length ? { opaDecidedRuleIds } : {}),
       // GT-661 — WHY this scope, not just how much of it.
       selection: selectionReport,
       // GT-678 — WHICH rules were softened inside it, and which softenings were refused.
