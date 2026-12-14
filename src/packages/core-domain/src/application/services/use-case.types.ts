@@ -20,6 +20,13 @@ export interface InitProjectInput {
   observability: string;
   features: string[];
   agents: string[];
+  /**
+   * C-03 — languages the satellite documents in (`en`, `es`). Default both:
+   * bilingual `X.md` + `X.es.md` pairs. A single language writes only `X.md`
+   * in that language, with no pair, no navigation line and no section in the
+   * other language, and is recorded as `documentation.languages`.
+   */
+  languages?: Array<'en' | 'es'>;
 }
 
 export interface InitProjectResult {

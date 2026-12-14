@@ -4,6 +4,18 @@
 
 ### Features
 
+* **contract:** a satellite contract can describe a real satellite (C-01..C-04, from the first external adoption).
+  * **C-01:** INH-02 and `validate` read the canonical `spec.coreRef`, with top-level `coreRef` as the legacy fallback. A manifest that satisfies `evolith-yaml.schema.json` used to fail INH-02, and the only workaround violated `additionalProperties: false`. `spec.coreRef.path` is now declared.
+  * **C-02:** new `spec.layout.workspaceRoot` (for example `src` in a .NET + Nx monorepo) and `spec.layout.tests: colocated`:
+    * TAX-06 checks the package workspace there and stops requiring `tests/` when tests sit next to the code;
+    * GIT-08 looks for commitlint at the git root and in the workspace;
+    * SSDF-PW.4.1 judges the product lockfile in the workspace instead of a tooling lockfile at the root.
+  * **C-02:** new `spec.artifacts.paths` maps a gate artifact (`PRD`, `Test Summary Report`, …) to the satellite's own location. Gate evidence (`EvidenceValidator`, blocking criteria) and MCP `sdlc` status read it before the Core defaults. `resolveArtifactPath` takes `{ corePath, overrides }`; a plain `corePath` string still works.
+  * Paths that escape the satellite (absolute or `..`) are refused, both by the schema and by the readers.
+  * **C-03:** new `spec.documentation.languages` (`[en, es]` by default). `evolith init --languages es` (or `languages` in `--config`) writes each document once as `X.md` in that language: no `.es.md` pairs, no bilingual navigation line and no section in the other language. The choice is recorded in `evolith.yaml`.
+  * **C-04:** TAX-07 and TAX-08 declare `audience: core`. They inspect only the Core's ADR tree, so a satellite sees them as not applicable instead of carrying a blocking skip it cannot fix.
+  * One reader, `application/validators/satellite-contract`, serves every consumer.
+
 * **agents:** the SDLC personas are built-in agents, like Kratos. `evolith agents --install <persona>` (or `@<persona>`) installs one of `winston`, `po`, `analyst`, `pm`, `architect`, `sm`, `dev`, `qa`, `docs`, `devops`, plus `orchestrator` (the router) and `discovery` (the Phase 00/01.1 intake pipeline), with no prompts. `evolith agents --install sdlc` (aliases `all`, `suite`) installs the whole suite, Kratos included. Each persona writes a ruleset (enterprise base plus the Shared Operating Contract as `SDLC-01..05`) and an `AGENT.md` with the seven AGENTS.md sections. `agents --list` and MCP `evolith-agent-list` offer the personas (`suggested`) and the suite (`suites`) until they are installed; MCP `evolith-agent-install` accepts the same names. Source of the roles: `.harness/agents/agent-specs.md`, `router-agent.md`, `discovery-agents.md`.
 * **plugin:** the Claude Code plugin `evolith-governance` ships Kratos and every SDLC persona as subagents (`plugins/evolith-governance/agents/*.md`), generated from the same catalog by `.harness/scripts/generate-plugin-agents.mjs` (`--check` detects drift; a core-domain test asserts the files match byte for byte). The marketplace entry moves to 1.4.0 and its `homepage`/`repository` point at `beyondnetcode/evolith_arch`.
 

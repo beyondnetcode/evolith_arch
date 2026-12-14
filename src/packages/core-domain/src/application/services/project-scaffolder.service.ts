@@ -2,7 +2,20 @@ import { IFileSystem } from '../../domain/interfaces';
 import { IPlatformProviders } from '../ports/platform-detection.port';
 import { InitProjectInput } from './use-case.types';
 import * as path from 'path';
-import { renderTaxonomyReadmes, SATELLITE_ROOT_DOCUMENTS, SATELLITE_TAXONOMY } from './satellite-taxonomy';
+import {
+  monolingualRootDocuments,
+  renderMonolingualTaxonomyReadme,
+  renderTaxonomyReadmes,
+  SATELLITE_ROOT_DOCUMENTS,
+  SATELLITE_TAXONOMY,
+} from './satellite-taxonomy';
+import { DEFAULT_DOCUMENTATION_LANGUAGES, normalizeDocumentationLanguages } from '../validators/satellite-contract';
+
+/** C-03 — the single language of a monolingual satellite, or `undefined` when bilingual. */
+function singleLanguage(input: { languages?: unknown }): 'en' | 'es' | undefined {
+  const langs = normalizeDocumentationLanguages(input.languages);
+  return langs.length === 1 ? langs[0] : undefined;
+}
 
 /**
  * The commit types GIT-08 itself enumerates, in its own `pattern`. Kept in the
@@ -197,7 +210,11 @@ export class ProjectScaffolderService {
         observability: input.observability,
       },
     };
-    await this.writeJsonIfAbsent(projectDir, `${projectDir}/evolith.yaml`, config);
+    const langs = normalizeDocumentationLanguages(input.languages);
+    const isDefault = langs.length === DEFAULT_DOCUMENTATION_LANGUAGES.length
+      && DEFAULT_DOCUMENTATION_LANGUAGES.every(l => langs.includes(l));
+    const manifest = isDefault ? config : { ...config, documentation: { languages: langs } };
+    await this.writeJsonIfAbsent(projectDir, `${projectDir}/evolith.yaml`, manifest);
   }
 
   async scaffoldReadme(input: InitProjectInput, projectDir: string): Promise<void> {
@@ -280,6 +297,14 @@ evolith sdlc status
 \`\`\`
 `;
 
+    // C-03 — a monolingual satellite gets one README.md in its language: no
+    // README.es.md pair, no navigation line, no section in the other language.
+    const only = singleLanguage(input);
+    if (only) {
+      const body = (only === 'es' ? readmeEs : readmeEn).replace(/^> (Bilingual navigation|Navegación bilingüe): .*\n\n/m, '');
+      await this.writeOrMergeReadme(projectDir, `${projectDir}/README.md`, `${body}\n${EVOLITH_README_MARKER}\n`, only === 'es' ? sectionEs : sectionEn);
+      return;
+    }
     await this.writeOrMergeReadme(projectDir, `${projectDir}/README.md`, `${readmeEn}\n${EVOLITH_README_MARKER}\n`, sectionEn);
     await this.writeOrMergeReadme(projectDir, `${projectDir}/README.es.md`, `${readmeEs}\n${EVOLITH_README_MARKER}\n`, sectionEs);
   }
@@ -289,7 +314,20 @@ evolith sdlc status
    * directory the Core reads documents from, each with a bilingual README. An
    * existing directory or README is kept as it is, so re-running is a no-op.
    */
-  async scaffoldTaxonomy(projectDir: string): Promise<void> {
+  async scaffoldTaxonomy(projectDir: string, languages?: Array<'en' | 'es'>): Promise<void> {
+    // C-03 — monolingual: one README.md per directory and one DECISIONS.md.
+    const only = singleLanguage({ languages });
+    if (only) {
+      for (const entry of SATELLITE_TAXONOMY) {
+        const dir = `${projectDir}/${entry.path}`;
+        await this.fs.ensureDir(dir);
+        await this.writeFileIfAbsent(projectDir, `${dir}/README.md`, renderMonolingualTaxonomyReadme(entry, only));
+      }
+      for (const doc of monolingualRootDocuments(only)) {
+        await this.writeFileIfAbsent(projectDir, `${projectDir}/${doc.path}`, doc.content);
+      }
+      return;
+    }
     for (const entry of SATELLITE_TAXONOMY) {
       const dir = `${projectDir}/${entry.path}`;
       await this.fs.ensureDir(dir);

@@ -99,6 +99,7 @@ export function buildCoreTemplatePaths(corePath: string): Record<string, string>
  * Resolves the filesystem path for an artifact.
  *
  * Resolution order:
+ * 0. The satellite's declared location (`spec.artifacts.paths`), when given.
  * 1. Satellite-native path (relative to `satelliteBasePath`). This is the
  *    real artifact the satellite is expected to produce, and it always wins.
  * 2. Core template fallback (relative to `corePath`), used only when the
@@ -111,13 +112,35 @@ export function buildCoreTemplatePaths(corePath: string): Record<string, string>
  *
  * @param artifact          Logical artifact name (e.g. "PRD", "ADR Registry").
  * @param satelliteBasePath Root of the satellite project being inspected.
- * @param corePath          Optional root of the Evolith Core repository.
+ * @param context           Optional Core root (legacy positional form) or {@link ArtifactResolutionContext}.
  */
+/**
+ * Where to look besides the satellite-native defaults: the Core checkout used
+ * as template fallback, and (C-02) the satellite's own declared locations
+ * (`spec.artifacts.paths`, read with `readArtifactPathOverrides`), relative to
+ * its root. A declared location wins over the Core default, so a satellite
+ * with its own documentation taxonomy (`docs/01-concepcion/…`) is asked for
+ * the file it really has.
+ */
+export interface ArtifactResolutionContext {
+  corePath?: string;
+  overrides?: Readonly<Record<string, string>>;
+}
+
 export function resolveArtifactPath(
   artifact: string,
   satelliteBasePath: string,
-  corePath?: string,
+  /** The Core path (legacy positional form) or the full resolution context. */
+  context?: string | ArtifactResolutionContext,
 ): string {
+  const { corePath, overrides } = typeof context === 'string' || context === undefined
+    ? { corePath: context, overrides: undefined }
+    : context;
+  const declared = overrides?.[artifact];
+  if (declared !== undefined) {
+    return path.join(satelliteBasePath, declared);
+  }
+
   const satellitePaths = buildSatelliteArtifactPaths(satelliteBasePath);
   if (satellitePaths[artifact] !== undefined) {
     return satellitePaths[artifact];

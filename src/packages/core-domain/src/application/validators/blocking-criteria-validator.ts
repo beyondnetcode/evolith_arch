@@ -109,6 +109,7 @@ export class BlockingCriteriaValidator {
     const adrEvidence = evidenceResults.find(e => e.artifact === 'ADR Registry');
     if (!adrEvidence?.found) return true;
     try {
+      await this.evidenceValidator.primeArtifactOverrides(projectPath);
       const adrPath = this.evidenceValidator.resolveArtifactPath('ADR Registry', projectPath);
       if (await this.fs.exists(adrPath)) {
         const content = await this.fs.readFile(adrPath);
@@ -215,6 +216,7 @@ export class BlockingCriteriaValidator {
     const releaseEvidence = evidenceResults.find(e => e.artifact === 'Release Notes');
     if (!releaseEvidence?.found) return true;
     try {
+      await this.evidenceValidator.primeArtifactOverrides(projectPath);
       const releasePath = this.evidenceValidator.resolveArtifactPath(releaseEvidence.artifact, projectPath);
       if (await this.fs.exists(releasePath)) {
         const content = await this.fs.readFile(releasePath);
