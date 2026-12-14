@@ -63,6 +63,7 @@ function makePrompt(overrides: Partial<Record<keyof PromptService, jest.Mock>> =
     select: jest.fn(),
     multiselect: jest.fn(),
     confirm: jest.fn(),
+    isInteractive: jest.fn().mockReturnValue(true),
     ...overrides,
   } as unknown as PromptService;
 }
@@ -396,6 +397,191 @@ describe('AgentsCommand — upgrade', () => {
     const cmd = new AgentsCommand(prompt);
     await cmd.executeCommand(['upgrade']);
     expect(prompt.showError).toHaveBeenCalledWith('Agent ruleset not found');
+  });
+});
+
+// #879 — `--remove <name>`, `--name` and `--yes` used to be parsed and then
+// ignored: remove and upgrade always opened a picker (and remove a confirm),
+// even under `--format json` on a non-TTY, where nobody can answer.
+describe('AgentsCommand — #879 remove/upgrade by flag', () => {
+  const INSTALLED = [
+    { name: 'a1', version: '1.2.3', template: 'standard' },
+    { name: 'a2', version: '1.0.0', template: 'standard' },
+  ];
+  let logSpy: jest.SpyInstance;
+  const envelope = () => {
+    const printed = logSpy.mock.calls.map((c: unknown[]) => String(c[0])).filter((s: string) => s.trim().startsWith('{'));
+    expect(printed.length).toBeGreaterThan(0);
+    return JSON.parse(printed[printed.length - 1]);
+  };
+
+  beforeEach(() => {
+    mockDiscover.mockResolvedValue(INSTALLED);
+    logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    process.exitCode = undefined;
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+    process.exitCode = undefined;
+  });
+
+  it('`--remove <name>` removes that agent without the picker, after confirming', async () => {
+    const prompt = makePrompt({ confirm: jest.fn().mockResolvedValueOnce(true) });
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'a2' });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(prompt.confirm).toHaveBeenCalledWith(expect.stringContaining('a2'), false);
+    expect(mockUnregister).toHaveBeenCalledWith(expect.any(String), 'a2');
+    expect(mockSyncBridge).toHaveBeenCalled();
+  });
+
+  it('`remove --name <agent>` targets that agent too', async () => {
+    const prompt = makePrompt({ confirm: jest.fn().mockResolvedValueOnce(true) });
+    await new AgentsCommand(prompt).executeCommand(['remove'], { name: 'a1' });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockUnregister).toHaveBeenCalledWith(expect.any(String), 'a1');
+  });
+
+  it('a bare `--remove` with `--name` uses the name', async () => {
+    const prompt = makePrompt({ confirm: jest.fn().mockResolvedValueOnce(true) });
+    await new AgentsCommand(prompt).executeCommand([], { remove: true, name: 'a1' });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockUnregister).toHaveBeenCalledWith(expect.any(String), 'a1');
+  });
+
+  it('`--yes` skips the confirmation', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'a1', yes: true });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(prompt.confirm).not.toHaveBeenCalled();
+    expect(mockUnregister).toHaveBeenCalledWith(expect.any(String), 'a1');
+    expect(mockSyncBridge).toHaveBeenCalled();
+  });
+
+  it('`--format json` with name and `--yes` removes and reports success', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'a1', yes: true, format: 'json' });
+    const e = envelope();
+    expect(e.success).toBe(true);
+    expect(e.data.agent).toBe('a1');
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(prompt.confirm).not.toHaveBeenCalled();
+  });
+
+  it('`--format json` without a name fails naming the flag, never prompting', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand(['remove'], { format: 'json', yes: true });
+    const e = envelope();
+    expect(e.success).toBe(false);
+    expect(e.error.code).toBe('VALIDATION_FAILED');
+    expect(e.error.message).toMatch(/--remove <name>/);
+    expect(process.exitCode).toBe(3);
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it('`--format json` with a name but no `--yes` refuses instead of confirming', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'a1', format: 'json' });
+    const e = envelope();
+    expect(e.success).toBe(false);
+    expect(e.error.code).toBe('VALIDATION_FAILED');
+    expect(e.error.message).toMatch(/--yes/);
+    expect(prompt.confirm).not.toHaveBeenCalled();
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it('an unknown agent is RULESET_NOT_FOUND with a non-zero exit code', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'ghost', yes: true, format: 'json' });
+    const e = envelope();
+    expect(e.error.code).toBe('RULESET_NOT_FOUND');
+    expect(e.error.message).toMatch(/ghost/);
+    expect(process.exitCode).not.toBe(0);
+    expect(process.exitCode).toBeDefined();
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it('an unknown agent in human mode reports the error and exits non-zero', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand([], { remove: 'ghost' });
+    expect(prompt.showError).toHaveBeenCalledWith(expect.stringContaining('ghost'));
+    expect(process.exitCode).toBe(1);
+    expect(prompt.select).not.toHaveBeenCalled();
+  });
+
+  it('a named agent with none installed is RULESET_NOT_FOUND, not "nothing to remove"', async () => {
+    mockDiscover.mockResolvedValue([]);
+    await new AgentsCommand(makePrompt()).executeCommand([], { remove: 'a1', format: 'json' });
+    expect(envelope().error.code).toBe('RULESET_NOT_FOUND');
+  });
+
+  it('without a TTY, a missing name or --yes is an error, not a prompt', async () => {
+    const noTty = () => makePrompt({ isInteractive: jest.fn().mockReturnValue(false) });
+    const p1 = noTty();
+    await new AgentsCommand(p1).executeCommand(['remove'], {});
+    expect(p1.select).not.toHaveBeenCalled();
+    expect(p1.showError).toHaveBeenCalledWith(expect.stringMatching(/--remove <name>.*interactive terminal/));
+
+    const p2 = noTty();
+    await new AgentsCommand(p2).executeCommand([], { remove: 'a1' });
+    expect(p2.confirm).not.toHaveBeenCalled();
+    expect(p2.showError).toHaveBeenCalledWith(expect.stringContaining('--yes'));
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it('interactive fallback: no name in a TTY still opens the picker and the confirm', async () => {
+    const prompt = makePrompt({
+      select: jest.fn().mockResolvedValueOnce('a2'),
+      confirm: jest.fn().mockResolvedValueOnce(true),
+    });
+    await new AgentsCommand(prompt).executeCommand(['remove'], {});
+    expect(prompt.select).toHaveBeenCalled();
+    expect(prompt.confirm).toHaveBeenCalled();
+    expect(mockUnregister).toHaveBeenCalledWith(expect.any(String), 'a2');
+  });
+
+  it('`upgrade --name <agent>` upgrades that agent without the picker', async () => {
+    mockGetAgent.mockResolvedValue({ name: 'a1', version: '1.2.3', template: 'standard' });
+    mockFsExists.mockResolvedValue(true);
+    mockFsReadJson.mockResolvedValue({ agent: { name: 'a1', version: '1.2.3' } });
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand(['upgrade'], { name: 'a1', format: 'json' });
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockGetAgent).toHaveBeenCalledWith(expect.any(String), 'a1');
+    const e = envelope();
+    expect(e.success).toBe(true);
+    expect(e.data.newVersion).toBe('1.2.4');
+    expect(mockSyncBridge).toHaveBeenCalled();
+  });
+
+  it('`upgrade --format json` without --name fails naming the flag', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand(['upgrade'], { format: 'json' });
+    const e = envelope();
+    expect(e.error.code).toBe('VALIDATION_FAILED');
+    expect(e.error.message).toMatch(/--name <agent>/);
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(mockUpdateAgent).not.toHaveBeenCalled();
+  });
+
+  it('`upgrade --name <unknown>` is RULESET_NOT_FOUND', async () => {
+    const prompt = makePrompt();
+    await new AgentsCommand(prompt).executeCommand(['upgrade'], { name: 'ghost', format: 'json' });
+    expect(envelope().error.code).toBe('RULESET_NOT_FOUND');
+    expect(process.exitCode).toBe(1);
+    expect(mockUpdateAgent).not.toHaveBeenCalled();
+  });
+
+  it('`upgrade` without a TTY and without --name does not prompt', async () => {
+    const prompt = makePrompt({ isInteractive: jest.fn().mockReturnValue(false) });
+    await new AgentsCommand(prompt).executeCommand(['upgrade'], {});
+    expect(prompt.select).not.toHaveBeenCalled();
+    expect(prompt.showError).toHaveBeenCalledWith(expect.stringContaining('--name <agent>'));
+  });
+
+  it('parses --yes', () => {
+    expect(new AgentsCommand(makePrompt()).parseYes()).toBe(true);
   });
 });
 

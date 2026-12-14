@@ -408,9 +408,17 @@ evolith-cli agents [opciones]
 Opciones:
   -l, --list             Listar agentes instalados
   -i, --install [name]   Instalar un agente nombrado (interactivo si se omite el nombre)
-  -r, --remove [name]    Eliminar un agente instalado
+  -r, --remove [name]    Eliminar un agente instalado (selector si se omite el nombre, luego confirmación)
+  -y, --yes              Omitir la confirmación de eliminación
+      --name <agent>     Agente objetivo para validate, upgrade o remove
   -d, --dry-run          Previsualizar sin hacer cambios
 ```
+
+**Eliminar y actualizar sin prompts.** `--remove <name>` (o `remove --name <agent>`) y
+`upgrade --name <agent>` apuntan directamente al agente; `--yes` omite la confirmación de
+eliminación. Con `--format json`, o cuando stdin no es un TTY, nunca se pregunta nada: si falta el
+nombre o `--yes`, falla con un envelope `VALIDATION_FAILED` (código de salida 3) que indica el flag
+que hay que pasar. Un agente que no está instalado falla con `RULESET_NOT_FOUND` (código de salida 1).
 
 **Kratos — el experto en Evolith integrado (siempre se ofrece).** Kratos conoce el Core, el
 CLI, el servidor MCP, los rulesets, los gates de fase del SDLC, los ADRs y la taxonomía del
@@ -498,8 +506,12 @@ evolith-cli agents --install enterprise
 # Previsualizar instalación sin escribir
 evolith-cli agents --install standard --dry-run
 
-# Eliminar un agente
+# Eliminar un agente (pide confirmación)
 evolith-cli agents --remove minimal
+
+# Eliminar o actualizar desde un script o CI, sin prompts
+evolith-cli agents --remove minimal --yes --format json
+evolith-cli agents upgrade --name minimal --format json
 ```
 
 ---
