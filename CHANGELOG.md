@@ -13,6 +13,8 @@
 ### Fixed
 
 * **engine:** an OPA outcome stands in for a native skip only when the bundle declares both the rule ids it decides and what each rule reads. A bundle with the first table and not the second cannot tell an absent fact from a passing one, so its outcomes are reported but marked as not a verdict.
+* **cli:** `validate --facts` checks every entry, not only the top-level types: a malformed `waiver`, `evidence`, `gate` or `qualityEvidence` entry (such as `{"waiver":[{}]}`) exits 3 naming its path instead of reaching OPA.
+* **cli:** `validate --facts` (or a `--manifest` with facts) together with `--composable`, `--adr` or `--file` exits 3. Those modes evaluate without supplied facts, so the facts were read and silently dropped.
 * **build:** the lockfile carries `uri-js` and `punycode` again. ajv 6 (pinned for eslint) requires them; without them every `lint:boundaries` job failed with `Cannot find module 'uri-js'`.
 
 ## [1.6.1] - 2026-12-14

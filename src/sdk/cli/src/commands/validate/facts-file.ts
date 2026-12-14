@@ -39,38 +39,97 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/**
+ * The shape of each field the policies read, so a malformed entry such as
+ * `{"waiver":[{}]}` is refused here (exit 3) instead of reaching OPA. `!` marks
+ * a required field; a nested object or array of objects carries its own shape.
+ */
+type Shape = { readonly [field: string]: 'string' | 'string!' | 'number' | Shape | readonly [Shape] };
+
+const SHAPES: { readonly [K in keyof EvaluationFacts]?: Shape | readonly [Shape] } = {
+  gate: {
+    phase: 'number',
+    mandatoryEvidence: [{ artifact: 'string!' }],
+    blockingCriteria: [{ criterion: 'string!' }],
+  },
+  evidence: [{ artifact: 'string!', status: 'string' }],
+  waiver: [{ criterion: 'string!', status: 'string!', expirationDate: 'string' }],
+  qualityEvidence: [
+    {
+      source: 'string',
+      dimension: 'string',
+      determinism: 'string',
+      calibration: {
+        truePositiveRate: 'number',
+        trueNegativeRate: 'number',
+        measuredAt: 'string',
+        sampleSize: 'number',
+        method: 'string',
+        labelledBy: 'string',
+      },
+    },
+  ],
+  qualityAdmissibilityPolicy: {
+    minTruePositiveRate: 'number',
+    minTrueNegativeRate: 'number',
+    maxCalibrationAgeDays: 'number',
+  },
+};
+
+/** The first way `value` breaks `shape`, as a sentence naming its path; `null` when it fits. */
+function checkShape(value: unknown, shape: Shape | readonly [Shape], at: string): string | null {
+  if (Array.isArray(shape)) {
+    if (!Array.isArray(value)) return `'${at}' must be an array`;
+    for (const [i, entry] of value.entries()) {
+      const why = checkShape(entry, shape[0], `${at}[${i}]`);
+      if (why) return why;
+    }
+    return null;
+  }
+  if (!isPlainObject(value)) return `'${at}' must be an object`;
+  for (const [field, rule] of Object.entries(shape as Shape)) {
+    const why = checkField(value[field], rule, `${at}.${field}`);
+    if (why) return why;
+  }
+  return null;
+}
+
+function checkField(value: unknown, rule: Shape[string], at: string): string | null {
+  if (typeof rule !== 'string') return value === undefined ? null : checkShape(value, rule, at);
+  const required = rule.endsWith('!');
+  if (value === undefined) return required ? `'${at}' is required` : null;
+  const type = required ? rule.slice(0, -1) : rule;
+  return typeof value === type ? null : `'${at}' must be a ${type}`;
+}
+
 /** Parse and check an `EvaluationFacts` document. Throws `FactsFileError` with the reason. */
 export function parseFactsDocument(text: string, source: string): EvaluationFacts {
+  const fail = (why: string): never => {
+    throw new FactsFileError(`--facts ${source}: ${why}`);
+  };
   let doc: unknown;
   try {
     doc = JSON.parse(text);
   } catch (err) {
-    throw new FactsFileError(`--facts ${source}: not valid JSON (${(err as Error).message})`);
+    return fail(`not valid JSON (${(err as Error).message})`);
   }
-  if (!isPlainObject(doc)) {
-    throw new FactsFileError(`--facts ${source}: the document must be a JSON object (an EvaluationFacts document)`);
-  }
+  if (!isPlainObject(doc)) return fail('the document must be a JSON object (an EvaluationFacts document)');
   const unknown = Object.keys(doc).filter((k) => !(EVALUATION_FACTS_KEYS as readonly string[]).includes(k));
   if (unknown.length) {
-    throw new FactsFileError(
-      `--facts ${source}: unknown key(s) ${unknown.map((k) => `'${k}'`).join(', ')}; ` +
+    fail(
+      `unknown key(s) ${unknown.map((k) => `'${k}'`).join(', ')}; ` +
         `an EvaluationFacts document accepts ${EVALUATION_FACTS_KEYS.join(', ')}`,
     );
   }
-  for (const key of ['satellite', 'context', 'gate', 'qualityAdmissibilityPolicy'] as const) {
-    if (doc[key] !== undefined && !isPlainObject(doc[key])) {
-      throw new FactsFileError(`--facts ${source}: '${key}' must be an object`);
-    }
-  }
-  for (const key of ['evidence', 'waiver', 'qualityEvidence'] as const) {
-    if (doc[key] !== undefined && !Array.isArray(doc[key])) {
-      throw new FactsFileError(`--facts ${source}: '${key}' must be an array`);
-    }
+  for (const key of ['satellite', 'context'] as const) {
+    if (doc[key] !== undefined && !isPlainObject(doc[key])) fail(`'${key}' must be an object`);
   }
   for (const key of ['tenantId', 'evaluationDate'] as const) {
-    if (doc[key] !== undefined && typeof doc[key] !== 'string') {
-      throw new FactsFileError(`--facts ${source}: '${key}' must be a string`);
-    }
+    if (doc[key] !== undefined && typeof doc[key] !== 'string') fail(`'${key}' must be a string`);
+  }
+  for (const [key, shape] of Object.entries(SHAPES)) {
+    const why = doc[key] === undefined || !shape ? null : checkShape(doc[key], shape, key);
+    if (why) fail(why);
   }
   return doc as EvaluationFacts;
 }

@@ -146,6 +146,21 @@ describe('GT-688 · validate honours the whole -t composition', () => {
     expect(printed).toContain('ONE topology at a time');
   });
 
+  it('C-22: refuses --facts on the composable path, which would read and then drop them', async () => {
+    const fs = require('node:fs') as typeof import('node:fs');
+    const os = require('node:os') as typeof import('node:os');
+    const path = require('node:path') as typeof import('node:path');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'c22-comp-')), 'facts.json');
+    fs.writeFileSync(file, JSON.stringify({ satellite: { ci: { hasCodeql: true } } }));
+
+    await command.run([], { topology: ['modular-monolith'], composable: true, facts: file, format: 'json' } as any);
+
+    expect(exitSpy).toHaveBeenCalledWith(3);
+    const printed = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(printed).toContain('SCHEMA_INVALID');
+    expect(printed).toContain('not read by --composable/--adr/--file');
+  });
+
   it('still accepts a single -t on the composable path', async () => {
     await command.run([], { topology: ['modular-monolith'], composable: true, format: 'json' } as any);
 
