@@ -147,7 +147,7 @@ export class RulesetValidatorService {
     this.engineType = options.engineType === 'opa' ? 'opa' : 'native';
 
     const baseStrategy = options.engineType === 'opa'
-      ? new OpaEvaluator(this.fs, this.logger)
+      ? new OpaEvaluator(this.fs, this.logger, this.configParser)
       : new NativeEvaluator(this.fs, this.logger, this.configParser);
 
     // GT-524 wiring: when a host injects a process runner, route `enforce:` rules through

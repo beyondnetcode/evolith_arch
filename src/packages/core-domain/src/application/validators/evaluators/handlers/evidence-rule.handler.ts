@@ -1,27 +1,39 @@
 import * as path from 'path';
-import { IFileSystem } from '../../../../domain/interfaces';
+import { IConfigParser, IFileSystem } from '../../../../domain/interfaces';
 import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
+import { resolveEvidenceDir } from '../../satellite-contract';
 
+/**
+ * EVD-01..04 — evidence manifests of the repository under evaluation.
+ *
+ * C-19: a satellite that declares `spec.evidence.path` in its `evolith.yaml`
+ * is judged on its own manifests there. Without the declaration the Core's
+ * `.harness/evidence` is read, as before, so a satellite without `.harness/`
+ * could never satisfy the rules with evidence of its own.
+ */
 export class EvidenceRuleHandler implements INativeRuleHandler {
-  constructor(private readonly fs: IFileSystem) {}
+  constructor(
+    private readonly fs: IFileSystem,
+    private readonly configParser?: IConfigParser,
+  ) {}
 
   canHandle(rule: NormalizedRule): boolean {
     return rule.id.startsWith('EVD-');
   }
 
   async evaluate(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
-    const evidenceDir = path.join(ctx.corePath, '.harness', 'evidence');
+    const { dir: evidenceDir, label: rel } = await resolveEvidenceDir(this.fs, this.configParser, ctx);
     if (!await this.fs.exists(evidenceDir)) {
-      return { rule, result: 'failed', message: '.harness/evidence directory not found' };
+      return { rule, result: 'failed', message: `${rel} directory not found` };
     }
 
     const files = await this.fs.readdirNames(evidenceDir);
     const jsonFiles = files.filter(f => f.endsWith('.json'));
 
     if (jsonFiles.length === 0) {
-      return { rule, result: 'failed', message: 'No evidence manifests found in .harness/evidence/' };
+      return { rule, result: 'failed', message: `No evidence manifests found in ${rel}/` };
     }
 
     for (const file of jsonFiles) {
