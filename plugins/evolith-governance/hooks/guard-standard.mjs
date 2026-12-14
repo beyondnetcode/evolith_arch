@@ -71,6 +71,8 @@ export function readManifest(text) {
     } else {
       languages = [];
       for (let j = i + 1; j < lines.length; j++) {
+        // Blank and comment-only lines may sit between the key and its items.
+        if (/^\s*(#.*)?$/.test(lines[j])) continue;
         const item = /^\s+-\s*["']?([A-Za-z-]+)["']?\s*(#.*)?$/.exec(lines[j]);
         if (!item) break;
         languages.push(item[1]);

@@ -8,7 +8,7 @@
     {
       "name": "evolith-governance",
       "description": "Executable architecture governance for agents: validate a repository against rulesets, ADRs and SDLC phase gates, and read the verdict together with its coverage. A rule that was not evaluated is reported as UNKNOWN, never as passed. Ships the Evolith agent suite as subagents: Kratos, the Evolith expert, and the SDLC personas (@winston, @po, @analyst, @pm, @architect, @sm, @dev, @qa, @docs, @devops, plus the orchestrator and the discovery pipeline).",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "source": "./plugins/evolith-governance",
       "author": {
         "name": "BeyondNet",

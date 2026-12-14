@@ -45,6 +45,11 @@ test('denies the standard paths in a satellite', (t) => {
   }
 });
 
+test('reads a block language list with comments and blank lines before the items', () => {
+  const m = readManifest('kind: Satellite\nspec:\n  documentation:\n    languages:\n      # Spanish only (SD-08)\n\n      - es\n    other: x\n');
+  assert.deepEqual(m.languages, ['es']);
+});
+
 test('denies case variants of the protected paths (case-insensitive file systems)', (t) => {
   const root = repo(SATELLITE);
   t.after(() => rmSync(root, { recursive: true, force: true }));
