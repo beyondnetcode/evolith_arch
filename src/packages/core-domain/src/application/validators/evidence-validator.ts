@@ -1,9 +1,14 @@
 import * as path from 'node:path';
 import { IFileSystem, ILogger } from '../../domain/interfaces';
 import { PhaseGateDefinition, EvidenceRequirement, EvidenceValidationResult } from './phase-gate-validator.types';
+import yaml from 'yaml';
 import { resolveArtifactPath } from './artifact-path-resolver';
+import { readArtifactPathOverrides } from './satellite-contract';
 
 export class EvidenceValidator {
+  /** C-02 — `spec.artifacts.paths` per satellite root, read once per run. */
+  private readonly artifactOverrides = new Map<string, Record<string, string>>();
+
   constructor(
     private readonly fs: IFileSystem,
     private readonly logger: ILogger,
@@ -13,6 +18,7 @@ export class EvidenceValidator {
   ) {}
 
   async validateEvidence(gate: PhaseGateDefinition, projectPath: string): Promise<EvidenceValidationResult[]> {
+    await this.primeArtifactOverrides(projectPath);
     const results: EvidenceValidationResult[] = [];
 
     for (const evidence of gate.mandatoryEvidence) {
@@ -65,7 +71,28 @@ export class EvidenceValidator {
    * satellite-native-first / Core-template-fallback ordering.
    */
   resolveArtifactPath(artifact: string, satelliteBasePath: string): string {
-    return resolveArtifactPath(artifact, satelliteBasePath, this.corePath);
+    return resolveArtifactPath(artifact, satelliteBasePath, { corePath: this.corePath, overrides: this.artifactOverrides.get(satelliteBasePath) });
+  }
+
+  /**
+   * C-02 — read the satellite's declared artifact locations
+   * (`spec.artifacts.paths` in its `evolith.yaml`) so that
+   * {@link resolveArtifactPath} honours them. Idempotent per satellite root;
+   * an absent or unreadable manifest declares nothing and the Core defaults
+   * apply.
+   */
+  async primeArtifactOverrides(satelliteBasePath: string): Promise<void> {
+    if (this.artifactOverrides.has(satelliteBasePath)) return;
+    let declared: Record<string, string> = {};
+    const manifest = path.join(satelliteBasePath, 'evolith.yaml');
+    try {
+      if (await this.fs.exists(manifest)) {
+        declared = readArtifactPathOverrides(yaml.parse(await this.fs.readFile(manifest)));
+      }
+    } catch (error) {
+      this.logger.warn(`Could not read spec.artifacts.paths from ${manifest}: ${(error as Error).message}`);
+    }
+    this.artifactOverrides.set(satelliteBasePath, declared);
   }
 
   private async validateSchema(schemaRef: string, artifactPath: string, _projectPath: string): Promise<boolean> {

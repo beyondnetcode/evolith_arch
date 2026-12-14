@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import type { IFileSystem, IConfigParser } from '@beyondnet/evolith-core';
 import { readGitLog, isGitRepo } from '@beyondnet/evolith-core';
 import { resolveArtifactPath } from '@beyondnet/evolith-core-domain/application/validators/artifact-path-resolver';
+import { readArtifactPathOverrides } from '@beyondnet/evolith-core-domain/application/validators/satellite-contract';
 import { McpTool } from '../mcp/tool.interface';
 
 const PHASES = ['phase-0', 'phase-1', 'phase-2', 'phase-3', 'phase-4', 'phase-5'];
@@ -124,9 +125,12 @@ async function sdlcStatus(
   let currentPhase = 'phase-0';
   let phaseIndex = 0;
 
+  let artifactOverrides: Record<string, string> = {};
+
   if (await fs.exists(evolithYamlPath)) {
     const content = await fs.readFile(evolithYamlPath);
     const config = configParser.parse(content) as { product?: { phase?: string } };
+    artifactOverrides = readArtifactPathOverrides(config);
     currentPhase = config.product?.phase || 'phase-0';
     phaseIndex = PHASES.indexOf(currentPhase);
     if (phaseIndex === -1) phaseIndex = 0;
@@ -136,7 +140,7 @@ async function sdlcStatus(
     const requirements = PHASE_REQUIREMENTS[i].artifacts.map((artifact) => {
       // Satellite-native path first, Core template only as a fallback — the same
       // cascade EvidenceValidator uses, because it is literally the same function.
-      const artifactPath = resolveArtifactPath(artifact, repoPath, corePath);
+      const artifactPath = resolveArtifactPath(artifact, repoPath, { corePath, overrides: artifactOverrides });
       const exists = fs.existsSync(artifactPath);
       return { artifact, exists };
     });

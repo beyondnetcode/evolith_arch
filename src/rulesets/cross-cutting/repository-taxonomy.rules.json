@@ -128,6 +128,7 @@
         "core.adrs",
         "repository"
       ],
+      "audience": "core",
       "severity": "MUST",
       "category": "adr-naming",
       "title": "ADR files named with zero-padded ID",
@@ -146,6 +147,7 @@
         "core.adrs",
         "repository"
       ],
+      "audience": "core",
       "severity": "MUST",
       "category": "adr-naming",
       "title": "Bilingual ADR files use .es.md suffix",

@@ -115,6 +115,7 @@
   "diagramRef": "Referencia del diagrama",
   "dimension": "Dimensión",
   "disposition": "Disposición",
+  "documentation": "Documentación",
   "durationMs": "Duración (ms)",
   "durationSprints": "Duración (sprints)",
   "e2e": "Extremo a extremo",
@@ -197,6 +198,7 @@
   "latencyMs": "Latencia (ms)",
   "latencyP95Ms": "Latencia P95 (ms)",
   "latencyP99Ms": "Latencia P99 (ms)",
+  "layout": "Estructura",
   "license": "Licencia",
   "licensing": "Licenciamiento",
   "line": "Línea",
@@ -259,6 +261,8 @@
   "parentPRD": "PRD del que depende",
   "passed": "Superado",
   "passthrough": "Paso directo",
+  "path": "Ruta",
+  "paths": "Rutas",
   "percentage": "Porcentaje",
   "phase": "Fase",
   "phase1": "Fase 1",
@@ -426,5 +430,6 @@
   "withinSlo": "Dentro del SLO",
   "witness": "Testigo",
   "work": "Obra",
-  "workspaceRef": "Referencia del espacio de trabajo"
+  "workspaceRef": "Referencia del espacio de trabajo",
+  "workspaceRoot": "Raíz del espacio de trabajo"
 }
