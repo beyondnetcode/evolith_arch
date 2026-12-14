@@ -144,4 +144,22 @@ describe('agent tools', () => {
     expect(after.suggested).toEqual([]);
     expect(after.suites).toEqual([]);
   });
+
+  it('writes the assistant bridge on install and keeps it in step on remove', async () => {
+    await byName(tools, 'evolith-agent-install').execute({ name: 'sdlc', dir });
+    const ent = (await byName(tools, 'evolith-agent-install').execute({ name: 'bruce', template: 'enterprise', dir })) as {
+      bridge: { agents: string[]; instructionsCreated: string[] };
+    };
+    expect(ent.bridge.agents).toHaveLength(14);
+    expect(ent.bridge.agents[0]).toBe('orchestrator');
+    expect(ent.bridge.instructionsCreated).toEqual(['rulesets/agents/bruce/AGENT.md']);
+    for (const f of ['AGENTS.md', 'AGENTS.es.md', 'CLAUDE.md', '.claude/agents/bruce.md', '.cursor/rules/evolith-agents.mdc', '.github/copilot-instructions.md', '.mcp.json']) {
+      expect(await fsExtra.pathExists(path.join(dir, f))).toBe(true);
+    }
+    expect(await fsExtra.readFile(path.join(dir, 'AGENTS.md'), 'utf8')).toContain('`@bruce`');
+
+    const removed = (await byName(tools, 'evolith-agent-remove').execute({ name: 'bruce', dir })) as { bridge: { removed: string[] } };
+    expect(removed.bridge.removed).toEqual(['.claude/agents/bruce.md']);
+    expect(await fsExtra.readFile(path.join(dir, 'AGENTS.md'), 'utf8')).not.toContain('`@bruce`');
+  });
 });

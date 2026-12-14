@@ -177,7 +177,7 @@ evolith-cli init --config evolith.setup.json
 evolith-cli init --dry-run
 ```
 
-Tras completar `init`, la CLI imprime los siguientes pasos sugeridos, incluyendo `validate`, `agents --install` y `sdlc handoff`.
+Tras completar `init`, la CLI imprime los siguientes pasos sugeridos, incluyendo `validate`, `agents --install sdlc` (salvo que se pasara `--agents`) y `sdlc handoff`. `init` también escribe los archivos para asistentes (ver `agents`); `--agents sdlc` instala la suite en el mismo paso.
 
 ---
 
@@ -448,13 +448,39 @@ evolith agents --install sdlc        # Kratos y todas las personas
 evolith agents --install sdlc --dry-run
 ```
 
+**Archivos para asistentes (cualquier LLM).** Cada instalación, borrado o actualización —y
+`evolith agents sync` por sí solo— regenera, a partir de cada `rulesets/agents/<nombre>/AGENT.md`
+(la única fuente de verdad):
+
+| Archivo | Lo lee |
+|---|---|
+| `AGENTS.md`, `AGENTS.es.md` | Cualquier asistente que siga AGENTS.md (Codex, Cursor, Copilot, Gemini…): tabla de menciones, cómo actuar como agente, `@orchestrator` como entrada por defecto |
+| `CLAUDE.md` | Claude Code — importa `@AGENTS.md` |
+| `.claude/agents/<nombre>.md` | Claude Code — un subagente por agente |
+| `.cursor/rules/evolith-agents.mdc` | Cursor |
+| `.github/copilot-instructions.md` | GitHub Copilot |
+| `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` | El servidor MCP de Evolith (`@beyondnet/evolith-mcp`, fijado a la versión del CLI) |
+
+La regeneración es idempotente y respeta tus cambios: en los archivos compartidos solo se reescribe
+el bloque entre `<!-- evolith:agents:start -->` y `<!-- evolith:agents:end -->`; los archivos
+generados por completo solo se sobrescriben mientras conserven su línea `evolith:generated`
+(bórrala para quedarte con el archivo); las configuraciones MCP solo reciben el servidor `evolith`
+si falta. Un agente personalizado (`standard`, `minimal`, `enterprise`) recibe un `AGENT.md`
+derivado de sus principios si no lo tiene. `evolith init --agents sdlc` instala la suite y los
+archivos para asistentes en un paso.
+
+```bash
+evolith agents sync             # regenera los archivos para asistentes
+evolith agents sync --dry-run   # muestra qué cambiaría
+```
+
 **Plantillas de agente disponibles (agentes personalizados):**
 
 | Plantilla | Descripción |
 |---|---|
 | `standard` | Agente por defecto con reglas básicas de gobernanza (ACL-01 a ACL-06) |
 | `minimal` | Agente ligero solo con reglas esenciales |
-| `full-compliance` | Agente de cumplimiento completo con audit trail y cadenas de aprobación |
+| `enterprise` | Agente de cumplimiento completo con audit trail y cadenas de aprobación |
 
 **Ejemplos:**
 
@@ -467,7 +493,7 @@ evolith-cli agents --install
 
 # Instalar una plantilla específica
 evolith-cli agents --install standard
-evolith-cli agents --install full-compliance
+evolith-cli agents --install enterprise
 
 # Previsualizar instalación sin escribir
 evolith-cli agents --install standard --dry-run

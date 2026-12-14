@@ -132,6 +132,8 @@ describe('PhaseGateValidatorService', () => {
         if (p.includes('phase-gates.rules.json')) return Promise.resolve(JSON.stringify(mockRuleset));
         // Markdown evidence carries its schema fields in YAML frontmatter; a bare
         // `{}` used to pass only because `.md` files went through JSON.parse.
+        // Gate F1 requires the PRD to be signed off (`status: Approved`).
+        if (p.endsWith('/docs/prd.md')) return Promise.resolve('---\ntitle: Fixture\nstatus: Approved\n---\n# Fixture\n');
         if (p.endsWith('.md')) return Promise.resolve('---\ntitle: Fixture\n---\n# Fixture\n');
         return Promise.resolve(JSON.stringify({})); // default valid JSON
       }),
@@ -178,6 +180,21 @@ describe('PhaseGateValidatorService', () => {
       expect(result.passed).toBe(true);
       expect(result.evidenceResults).toHaveLength(4);
       expect(result.evidenceResults.every(e => e.passed)).toBe(true);
+    });
+
+    it('should fail gate 1 when the PRD exists but is still a Draft', async () => {
+      const base = (mockFs.readFile as jest.Mock).getMockImplementation()!;
+      (mockFs.readFile as jest.Mock).mockImplementation((p: string) =>
+        p.endsWith('/docs/prd.md') ? Promise.resolve('---\ntitle: Fixture\nstatus: Draft\n---\n# Fixture\n') : base(p),
+      );
+
+      const result = await service.validateGate(1, '/project');
+
+      expect(result.passed).toBe(false);
+      const prd = result.evidenceResults.find(e => e.artifact === 'PRD')!;
+      expect(prd.found).toBe(true);
+      expect(prd.evidenceStatus).toBe('pending');
+      expect(prd.validationMessage).toContain('status is Draft, Approved required');
     });
 
     it('should fail gate 1 when PRD artifact is missing', async () => {
@@ -364,11 +381,11 @@ describe('PhaseGateValidatorService', () => {
       );
     });
 
-    it('should resolve ADR Registry to satellite docs/architecture/adr-matrix.json', async () => {
+    it('should resolve ADR Registry to satellite reference/architecture/adrs/adr-matrix.json (where evolith adr writes it)', async () => {
       await service.validateGate(2, '/satellite');
 
       expect(mockFs.exists).toHaveBeenCalledWith(
-        '/satellite/docs/architecture/adr-matrix.json',
+        '/satellite/reference/architecture/adrs/adr-matrix.json',
       );
     });
 

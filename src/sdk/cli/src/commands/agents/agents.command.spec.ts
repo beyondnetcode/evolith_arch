@@ -42,6 +42,12 @@ jest.mock('@beyondnet/evolith-sdk', () => ({
   })),
 }));
 
+const EMPTY_BRIDGE = { agents: [], instructionsCreated: [], written: [], unchanged: [], removed: [], skipped: [] };
+const mockSyncBridge = jest.fn().mockResolvedValue(EMPTY_BRIDGE);
+jest.mock('@beyondnet/evolith-core-domain/application/agents/assistant-bridge', () => ({
+  syncAssistantBridge: (...args: unknown[]) => mockSyncBridge(...args),
+}));
+
 import { AgentsCommand } from './agents.command';
 import type { PromptService } from '../../infrastructure/prompts/prompt.service';
 
@@ -630,5 +636,54 @@ describe('AgentsCommand — SDLC personas and the agent suite', () => {
     } finally {
       log.mockRestore();
     }
+  });
+
+  it('`--install sdlc` regenerates the assistant bridge once, after every agent is written', async () => {
+    mockSyncBridge.mockResolvedValueOnce({ ...EMPTY_BRIDGE, agents: ['orchestrator', 'kratos'], written: ['AGENTS.md', 'CLAUDE.md'] });
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await new AgentsCommand(makePrompt()).executeCommand([], { install: 'sdlc', format: 'json' });
+      expect(mockSyncBridge).toHaveBeenCalledTimes(1);
+      expect(mockSyncBridge).toHaveBeenCalledWith(expect.anything(), process.cwd(), expect.objectContaining({ dryRun: false }));
+      expect(mockSyncBridge.mock.invocationCallOrder[0]).toBeGreaterThan(Math.max(...mockWriteAgentFiles.mock.invocationCallOrder));
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      expect(envelope.data.bridge.written).toEqual(['AGENTS.md', 'CLAUDE.md']);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('`--install all --dry-run` plans the bridge without writing it', async () => {
+    mockSyncBridge.mockResolvedValueOnce({ ...EMPTY_BRIDGE, written: ['AGENTS.md'] });
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await new AgentsCommand(makePrompt()).executeCommand([], { install: 'all', dryRun: true, format: 'json' });
+      expect(mockSyncBridge).toHaveBeenCalledWith(expect.anything(), process.cwd(), expect.objectContaining({ dryRun: true }));
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      expect(envelope.data.wouldWrite).toEqual(expect.arrayContaining([expect.stringMatching(/AGENTS\.md$/)]));
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('`agents sync --format json` regenerates and reports the bridge', async () => {
+    mockSyncBridge.mockResolvedValueOnce({ ...EMPTY_BRIDGE, agents: ['bruce'], instructionsCreated: ['rulesets/agents/bruce/AGENT.md'], written: ['.claude/agents/bruce.md'] });
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await new AgentsCommand(makePrompt()).executeCommand(['sync'], { format: 'json' });
+      const envelope = JSON.parse(String(log.mock.calls[log.mock.calls.length - 1][0]));
+      expect(envelope.success ?? true).toBeTruthy();
+      expect(envelope.data).toEqual(expect.objectContaining({ agents: ['bruce'], instructionsCreated: ['rulesets/agents/bruce/AGENT.md'], written: ['.claude/agents/bruce.md'] }));
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('removing an agent regenerates the bridge', async () => {
+    mockDiscover.mockResolvedValueOnce([{ name: 'qa', version: '1.0.0', template: 'sdlc-persona' }]);
+    const prompt = makePrompt({ select: jest.fn().mockResolvedValueOnce('qa'), confirm: jest.fn().mockResolvedValueOnce(true) });
+    await new AgentsCommand(prompt).executeCommand(['remove']);
+    expect(mockUnregister).toHaveBeenCalledWith(process.cwd(), 'qa');
+    expect(mockSyncBridge).toHaveBeenCalledWith(expect.anything(), process.cwd(), expect.objectContaining({ dryRun: false }));
   });
 });

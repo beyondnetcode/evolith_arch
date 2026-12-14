@@ -11,18 +11,29 @@ import {
   BUILTIN_AGENT_SUITES,
   BuiltinAgent,
   BuiltinAgentSuite,
-  buildBuiltinAgentRuleset,
   findBuiltinAgent,
   findBuiltinAgentSuite,
   KRATOS,
-  renderBuiltinAgentInstructions,
   SDLC_SUITE,
   suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
+import { builtinAgentConfig, writeBuiltinAgentFiles } from '../../infrastructure/adapters/builtin-agent-installer';
 import { EvolithRestClient } from '@beyondnet/evolith-sdk';
 import type { AgentRuntimeRequestWire } from '@beyondnet/evolith-agent-runtime';
 import { createSuccessEnvelope, createErrorEnvelope, OUTPUT_ENVELOPE_SCHEMA_VERSION, elapsedMsSince } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
+import { syncAssistantBridge, BridgeSyncResult } from '@beyondnet/evolith-core-domain/application/agents/assistant-bridge';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** This CLI's version, used to pin the MCP server the bridge configures (same release train). */
+function cliVersion(): string | undefined {
+  try {
+    return (JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'package.json'), 'utf-8')) as { version?: string }).version;
+  } catch {
+    return undefined;
+  }
+}
 
 let cachedFileSystem: IFileSystem | null = null;
 
@@ -84,7 +95,7 @@ const AVAILABLE_RULESETS = [
 
 @Command({
   name: 'agents',
-  description: 'Install, list, validate or remove Evolith agents in the satellite repository',
+  description: 'Install, list, validate, sync or remove Evolith agents in the satellite repository (install and sync also write AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot and MCP config)',
 })
 export class AgentsCommand extends BaseEvolithCommand {
   private readonly registry: AgentRegistryService;
@@ -114,6 +125,7 @@ export class AgentsCommand extends BaseEvolithCommand {
       case 'validate': await this.validateAgent(options); break;
       case 'upgrade': await this.upgradeAgent(options); break;
       case 'run': await this.runAgent(options); break;
+      case 'sync': await this.syncBridge(options); break;
       case 'menu':
       default: await this.showMenu(options); break;
     }
@@ -134,6 +146,7 @@ export class AgentsCommand extends BaseEvolithCommand {
         { value: 'validate', label: 'Validate Agent', hint: 'Check agent ruleset compliance' },
         { value: 'upgrade', label: 'Upgrade Agent', hint: 'Update agent to latest version' },
         { value: 'run', label: 'Run Agent (Runtime)', hint: 'Execute an intent on the Agent Runtime API' },
+        { value: 'sync', label: 'Sync assistant files', hint: 'Regenerate AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot and MCP config' },
         { value: 'remove', label: 'Remove Agent', hint: 'Delete an installed agent' },
         { value: 'exit', label: 'Exit', hint: 'Close agent management' },
       ],
@@ -151,6 +164,7 @@ export class AgentsCommand extends BaseEvolithCommand {
       case 'validate': await this.validateAgent(forwarded); break;
       case 'upgrade': await this.upgradeAgent(forwarded); break;
       case 'run': await this.runAgent(forwarded); break;
+      case 'sync': await this.syncBridge(forwarded); break;
       case 'remove': await this.removeAgent(forwarded); break;
     }
   }
@@ -258,11 +272,16 @@ export class AgentsCommand extends BaseEvolithCommand {
       if (!dryRun) {
         await this.registry.installAgent(process.cwd(), config, rulesetContent);
       }
+      // The custom agent gets its AGENT.md (derived from its principles) and the
+      // assistants learn about it, in the same step.
+      const bridge = await this.runBridgeSync(dryRun);
+      if (dryRun) plannedPaths.push(...this.bridgePaths(bridge, `rulesets/agents/${name}/AGENT.md`));
 
       const result = {
         success: true,
         dryRun,
         agent: { name, version: config.version, template, description },
+        bridge: this.bridgeSummary(bridge),
         ...(dryRun ? { wouldWrite: plannedPaths } : {}),
         message: dryRun
           ? `Dry run: agent '${name}' was NOT written`
@@ -322,23 +341,10 @@ export class AgentsCommand extends BaseEvolithCommand {
 
   /** Writes (or, dry, plans) one built-in agent: config, ruleset and instructions file. */
   private async writeBuiltinAgent(agent: BuiltinAgent, dryRun: boolean): Promise<{ config: AgentInfo; plannedPaths: string[] }> {
-    const config: AgentInfo = {
-      name: agent.name,
-      version: '1.0.0',
-      template: agent.template,
-      description: agent.description.en,
-      adrs: [...agent.adrs],
-      rulesets: [...agent.rulesets],
-      rulesetFiles: ['agent.rules.json'],
-      installedAt: new Date().toISOString(),
-    };
-    const extraFiles = { [agent.instructionsFile]: renderBuiltinAgentInstructions(agent) };
-    const plannedPaths = dryRun ? this.registry.planInstall(process.cwd(), agent.name, Object.keys(extraFiles)) : [];
-    if (!dryRun) {
-      await this.registry.installAgent(process.cwd(), config, buildBuiltinAgentRuleset(agent));
-      await this.registry.writeAgentFiles(process.cwd(), agent.name, extraFiles);
+    if (dryRun) {
+      return { config: builtinAgentConfig(agent), plannedPaths: this.registry.planInstall(process.cwd(), agent.name, [agent.instructionsFile]) };
     }
-    return { config, plannedPaths };
+    return { config: await writeBuiltinAgentFiles(this.registry, process.cwd(), agent), plannedPaths: [] };
   }
 
   private async installBuiltinAgent(
@@ -350,11 +356,14 @@ export class AgentsCommand extends BaseEvolithCommand {
     const isJson = options?.format === 'json';
     const dryRun = Boolean(options?.dryRun);
     const { config, plannedPaths } = await this.writeBuiltinAgent(agent, dryRun);
+    const bridge = await this.runBridgeSync(dryRun);
+    if (dryRun) plannedPaths.push(...this.bridgePaths(bridge));
     const result = {
       success: true,
       dryRun,
       builtin: true,
       agent: { name: agent.name, version: config.version, template: agent.template, description: config.description },
+      bridge: this.bridgeSummary(bridge),
       ...(dryRun ? { wouldWrite: plannedPaths } : {}),
       message: dryRun ? `Dry run: agent '${agent.name}' was NOT written` : `Agent '${agent.name}' installed successfully`,
     };
@@ -371,7 +380,8 @@ export class AgentsCommand extends BaseEvolithCommand {
     this.promptService.showSuccess(`\n✓ ${agent.displayName} installed`);
     this.promptService.showInfo(
       `Instructions: rulesets/agents/${agent.name}/${agent.instructionsFile}\n` +
-        `Next steps:\n  1. Load ${agent.instructionsFile} in your AI assistant\n  2. Validate: evolith agents validate --name ${agent.name}`,
+        `${this.bridgeLine(bridge)}\n` +
+        `Next steps:\n  1. Mention ${agent.handle ?? `@${agent.name}`} in your AI assistant (Claude Code, Cursor, Copilot or any AGENTS.md-aware tool)\n  2. Validate: evolith agents validate --name ${agent.name}`,
     );
     this.promptService.showOutro(chalk.green('Agent installation complete.'));
   }
@@ -400,6 +410,8 @@ export class AgentsCommand extends BaseEvolithCommand {
         throw new Error(`Installing '${agent.name}' from suite '${suite.name}' failed: ${reason}`);
       }
     }
+    const bridge = await this.runBridgeSync(dryRun);
+    if (dryRun) plannedPaths.push(...this.bridgePaths(bridge));
     const result = {
       success: true,
       dryRun,
@@ -407,6 +419,7 @@ export class AgentsCommand extends BaseEvolithCommand {
       suite: suite.name,
       agents: agents.map(a => ({ name: a.name, handle: a.handle ?? null, template: a.template, description: a.description.en })),
       count: agents.length,
+      bridge: this.bridgeSummary(bridge),
       ...(dryRun ? { wouldWrite: [...new Set(plannedPaths)] } : {}),
       message: dryRun
         ? `Dry run: suite '${suite.name}' (${agents.length} agents) was NOT written`
@@ -425,7 +438,8 @@ export class AgentsCommand extends BaseEvolithCommand {
     this.promptService.showSuccess(`\n✓ ${suite.displayName} installed (${agents.length} agents)`);
     this.promptService.showInfo(
       agents.map(a => `  • ${a.displayName} — rulesets/agents/${a.name}/${a.instructionsFile}`).join('\n') +
-        `\nNext steps:\n  1. Load the AGENT.md of the persona you need in your AI assistant\n  2. Validate: evolith agents validate`,
+        `\n${this.bridgeLine(bridge)}` +
+        `\nNext steps:\n  1. Mention an agent (e.g. @orchestrator) in your AI assistant: Claude Code lists them as subagents; Cursor, Copilot and AGENTS.md-aware tools read AGENTS.md\n  2. Validate: evolith agents validate`,
     );
     this.promptService.showOutro(chalk.green('Agent suite installation complete.'));
   }
@@ -726,6 +740,7 @@ export class AgentsCommand extends BaseEvolithCommand {
       }
 
       await this.registry.unregister(process.cwd(), String(agentToRemove));
+      await this.runBridgeSync(false);
 
       const result = {
         success: true,
@@ -816,6 +831,7 @@ export class AgentsCommand extends BaseEvolithCommand {
       if (ruleset.agent) ruleset.agent.version = newVersion;
 
       await this.registry.updateAgent(process.cwd(), agent.name, agent, ruleset);
+      await this.runBridgeSync(false);
 
       const result = {
         success: true,
@@ -831,6 +847,71 @@ export class AgentsCommand extends BaseEvolithCommand {
         this.promptService.showSuccess(`\n✓ Agent '${agent.name}' upgraded: ${previousVersion} → ${newVersion}`);
         this.promptService.showOutro(chalk.green('Agent upgrade complete.'));
       }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (isJson) {
+        process.exitCode = 1;
+        console.log(JSON.stringify(createErrorEnvelope('IO_ERROR', message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  /** Regenerates the assistant bridge from the installed AGENT.md files. */
+  private runBridgeSync(dryRun: boolean): Promise<BridgeSyncResult> {
+    return syncAssistantBridge(getFileSystem(), process.cwd(), { dryRun, mcpVersion: cliVersion() });
+  }
+
+  private bridgeSummary(bridge: BridgeSyncResult) {
+    return {
+      agents: bridge.agents,
+      instructionsCreated: bridge.instructionsCreated,
+      written: bridge.written,
+      removed: bridge.removed,
+      skipped: bridge.skipped,
+    };
+  }
+
+  /** Absolute paths a dry run would add for the bridge, after any already planned. */
+  private bridgePaths(bridge: BridgeSyncResult, ...alsoRelative: string[]): string[] {
+    return [...new Set([...alsoRelative, ...bridge.instructionsCreated, ...bridge.written])].map(p => join(process.cwd(), p));
+  }
+
+  private bridgeLine(bridge: BridgeSyncResult): string {
+    const skipped = bridge.skipped.length > 0
+      ? `\nKept as edited by hand: ${bridge.skipped.map(s => s.path).join(', ')}`
+      : '';
+    return `Assistant files: ${bridge.written.length} written, ${bridge.unchanged.length} unchanged (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, MCP)${skipped}`;
+  }
+
+  /**
+   * `evolith agents sync`: regenerate the files that expose the agents to any
+   * assistant, from each `rulesets/agents/<name>/AGENT.md`. Idempotent.
+   */
+  private async syncBridge(options?: AgentsCommandOptions): Promise<void> {
+    const isJson = options?.format === 'json';
+    const startedAt = Date.now();
+    const meta = {
+      command: 'evolith agents sync',
+      executedAt: new Date().toISOString(),
+      correlationId: randomUUID(),
+      schemaVersion: OUTPUT_ENVELOPE_SCHEMA_VERSION,
+    };
+    const dryRun = Boolean(options?.dryRun);
+    try {
+      const bridge = await this.runBridgeSync(dryRun);
+      if (isJson) {
+        console.log(JSON.stringify(createSuccessEnvelope({ success: true, dryRun, ...this.bridgeSummary(bridge), unchanged: bridge.unchanged }, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+        return;
+      }
+      this.promptService.showIntro('Evolith SDK - Assistant files');
+      this.promptService.showInfo(`Agents: ${bridge.agents.map(a => `@${a}`).join(', ') || 'none installed'}`);
+      for (const p of bridge.instructionsCreated) this.promptService.showSuccess(`${dryRun ? 'Would create' : 'Created'}: ${p}`);
+      for (const p of bridge.written) this.promptService.showSuccess(`${dryRun ? 'Would write' : 'Wrote'}: ${p}`);
+      for (const p of bridge.removed) this.promptService.showSuccess(`${dryRun ? 'Would remove' : 'Removed'}: ${p}`);
+      for (const s of bridge.skipped) this.promptService.showWarning(`Kept ${s.path}: ${s.reason}`);
+      this.promptService.showOutro(chalk.green(`${bridge.written.length} written, ${bridge.unchanged.length} unchanged.`));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       if (isJson) {

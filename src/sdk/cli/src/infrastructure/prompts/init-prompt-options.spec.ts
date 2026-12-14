@@ -41,10 +41,9 @@ describe('FEATURE_OPTIONS', () => {
 describe('AGENT_OPTIONS', () => {
   it('contains expected agents', () => {
     const values = AGENT_OPTIONS.map(o => o.value);
-    expect(values).toContain('bmad');
-    expect(values).toContain('architecture');
-    expect(values).toContain('qa');
-    expect(values).toContain('sdlc');
+    expect(values[0]).toBe('sdlc');
+    expect(values).toEqual(expect.arrayContaining(['kratos', 'orchestrator', 'winston', 'architect', 'qa']));
+    expect(values).not.toContain('bmad');
   });
 });
 

@@ -29,7 +29,8 @@ export function buildSatelliteArtifactPaths(satelliteRoot: string): Record<strin
     'Ballpark Estimation': path.join(satelliteRoot, 'docs', 'ballpark-estimation.md'),
     'MoSCoW Prioritization Matrix': path.join(satelliteRoot, '.evolith', 'moscow', 'phase-0.json'),
     'Build-versus-Compose Analysis': path.join(satelliteRoot, '.evolith', 'build-vs-compose.json'),
-    'ADR Registry': path.join(satelliteRoot, 'docs', 'architecture', 'adr-matrix.json'),
+    // Where `evolith adr` and `evolith init --features adr` write the registry.
+    'ADR Registry': path.join(satelliteRoot, 'reference', 'architecture', 'adrs', 'adr-matrix.json'),
     'Bounded Context Map': path.join(satelliteRoot, 'docs', 'architecture', 'bounded-context-map.md'),
     'Reference Blueprint Alignment': path.join(satelliteRoot, 'docs', 'architecture', 'reference-blueprint.md'),
     'Simplicity Checklist Phase 1': path.join(satelliteRoot, 'docs', 'architecture', 'simplicity-checklist-phase-01.md'),

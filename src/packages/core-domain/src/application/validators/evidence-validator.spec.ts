@@ -66,7 +66,7 @@ describe('EvidenceValidator — GT-314', () => {
 
     it('resolves ADR Registry to satellite docs/architecture path', () => {
       const resolved = validator.resolveArtifactPath('ADR Registry', SATELLITE_ROOT);
-      expect(resolved).toBe(`${SATELLITE_ROOT}/docs/architecture/adr-matrix.json`);
+      expect(resolved).toBe(`${SATELLITE_ROOT}/reference/architecture/adrs/adr-matrix.json`);
     });
 
     it('resolves Coverage Report to satellite coverage/coverage-summary.json', () => {
@@ -183,6 +183,40 @@ describe('EvidenceValidator — GT-314', () => {
       expect(results[0].found).toBe(true);
       expect(results[0].schemaValid).toBe(true);
       expect(results[0].passed).toBe(true);
+    });
+
+    describe('required status (gate F1: PRD must be Approved)', () => {
+      const prdGate = (artifactStatus: string, withSchema = true): [PhaseGateDefinition, string] => [
+        { ...gate, mandatoryEvidence: [{ artifact: 'PRD', ...(withSchema ? { schemaRef } : {}), status: 'Approved', validation: 'PRD status = Approved' }] },
+        `---\ntitle: My PRD\nstatus: ${artifactStatus}\n---\n\n# PRD\n`,
+      ];
+      const serve = (artifact: string) =>
+        (mockFs.readFile as jest.Mock).mockImplementation((p: string) => Promise.resolve(p.includes('.schema.json') ? validSchema : artifact));
+
+      it('fails a schema-valid Draft as pending sign-off', async () => {
+        const [g, artifact] = prdGate('Draft');
+        serve(artifact);
+        const [r] = await validator.validateEvidence(g, SATELLITE_ROOT);
+        expect(r.passed).toBe(false);
+        expect(r.schemaValid).toBe(true);
+        expect(r.evidenceStatus).toBe('pending');
+        expect(r.validationMessage).toContain('status is Draft, Approved required');
+      });
+
+      it('passes an Approved PRD (case-insensitive)', async () => {
+        const [g, artifact] = prdGate('approved');
+        serve(artifact);
+        const [r] = await validator.validateEvidence(g, SATELLITE_ROOT);
+        expect(r.passed).toBe(true);
+      });
+
+      it('checks the status even when the artifact has no schema', async () => {
+        const [g, artifact] = prdGate('In Review', false);
+        serve(artifact);
+        const [r] = await validator.validateEvidence(g, SATELLITE_ROOT);
+        expect(r.passed).toBe(false);
+        expect(r.validationMessage).toContain('status is In Review, Approved required');
+      });
     });
 
     it('fails AJV validation when artifact is missing required fields', async () => {

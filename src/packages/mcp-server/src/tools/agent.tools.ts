@@ -15,6 +15,7 @@ import {
   renderBuiltinAgentInstructions,
   suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
+import { syncBridge } from './agent-bridge';
 
 interface AgentInfo {
   name: string;
@@ -49,7 +50,8 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
       mutative: true,
       execute: async (args) => {
         const dir = (args.dir as string) || process.cwd();
-        return agentInstall(args.name as string, (args.template as string) || 'standard', dir, fs);
+        const result = await agentInstall(args.name as string, (args.template as string) || 'standard', dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
       },
     },
     {
@@ -90,7 +92,11 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
         },
       },
       mutative: true,
-      execute: async (args) => agentUpgrade(args.name as string, (args.dir as string) || process.cwd(), fs),
+      execute: async (args) => {
+        const dir = (args.dir as string) || process.cwd();
+        const result = await agentUpgrade(args.name as string, dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
+      },
     },
     {
       schema: {
@@ -107,7 +113,11 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
         },
       },
       mutative: true,
-      execute: async (args) => agentRemove(args.name as string, (args.dir as string) || process.cwd(), fs),
+      execute: async (args) => {
+        const dir = (args.dir as string) || process.cwd();
+        const result = await agentRemove(args.name as string, dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
+      },
     },
     {
       schema: {
