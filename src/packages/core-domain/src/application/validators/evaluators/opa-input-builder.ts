@@ -2,6 +2,7 @@ import * as path from 'path';
 import { IConfigParser, IFileSystem } from '../../../domain/interfaces';
 import { WorkspaceEvaluationContext } from './evaluator.interface';
 import { resolveEvidenceDir } from '../satellite-contract';
+import { satelliteLockfileCandidates } from './handlers/dependency-rule.handler';
 import {
   declaredDirectoryIsPopulated,
   declaredFileHasContent,
@@ -30,7 +31,8 @@ export class OpaInputBuilder {
       corePath: ctx.corePath,
       satellite: {
         packageJson: await this.safeReadJson(path.join(ctx.satellitePath, 'package.json')),
-        hasPackageLock: await this.fs.exists(path.join(ctx.satellitePath, 'package-lock.json')),
+        // The same candidates the native DEP-04 handler checks.
+        hasPackageLock: await this.anyExists(await satelliteLockfileCandidates(this.fs, this.configParser, ctx.satellitePath)),
         hasDependabot: await this.fs.exists(path.join(ctx.satellitePath, '.github', 'dependabot.yml')),
         hasRenovate: await this.fs.exists(path.join(ctx.satellitePath, '.renovaterc.json')),
         directories: await this.getTopLevelDirs(ctx.satellitePath),
@@ -127,6 +129,13 @@ export class OpaInputBuilder {
       }
     }
     return input;
+  }
+
+  private async anyExists(paths: string[]): Promise<boolean> {
+    for (const p of paths) {
+      if (await this.fs.exists(p)) return true;
+    }
+    return false;
   }
 
   private async safeReadJson(filePath: string): Promise<unknown> {

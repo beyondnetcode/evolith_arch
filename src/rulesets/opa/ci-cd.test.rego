@@ -23,3 +23,15 @@ test_missing_dependabot_is_rejected if {
 	violations := ci_cd.violations with input as {"satellite": {"hasPackageLock": true, "workflows": {"ci.yml": "npm ci"}, "hasDependabot": false, "hasRenovate": false}, "core": {"hasPackageLock": true, "hasDependabot": false}}
 	violations[_].id == "DEP-09"
 }
+
+# The Core's lockfile and dependabot.yml say nothing about the satellite.
+test_core_lockfile_does_not_satisfy_satellite if {
+	violations := ci_cd.violations with input as {"satellite": {"hasPackageLock": false, "workflows": {}, "hasDependabot": true}, "core": {"hasPackageLock": true}}
+	violations[_].id == "DEP-04"
+}
+
+test_core_dependabot_does_not_satisfy_satellite if {
+	violations := ci_cd.violations with input as {"satellite": {"hasPackageLock": true, "workflows": {"ci.yml": "npm ci"}, "hasDependabot": false, "hasRenovate": false}, "core": {"hasPackageLock": true, "hasDependabot": true}}
+	violations[_].id == "DEP-09"
+}
+

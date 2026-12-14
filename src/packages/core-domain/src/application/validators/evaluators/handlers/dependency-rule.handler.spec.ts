@@ -69,6 +69,21 @@ describe('DependencyRuleHandler', () => {
     expect((await new DependencyRuleHandler(fsMock()).evaluate(rule({ id: 'DEP-04' }), ctx)).result).toBe('failed');
   });
 
+  it('DEP-04 does not accept the Core lockfile for a satellite', async () => {
+    const coreLock = path.join(CORE, 'package-lock.json');
+    expect((await new DependencyRuleHandler(fsMock({ existing: [coreLock] })).evaluate(rule({ id: 'DEP-04' }), ctx)).result).toBe('failed');
+  });
+
+  it('DEP-04 finds the lockfile under the declared workspace root', async () => {
+    const manifest = path.join(SAT, 'evolith.yaml');
+    const lock = path.join(SAT, 'src', 'package-lock.json');
+    const parser = { parse: () => ({ spec: { layout: { workspaceRoot: 'src' } } }) };
+    const h = new DependencyRuleHandler(fsMock({ existing: [manifest, lock] }) as never, parser as never);
+    expect((await h.evaluate(rule({ id: 'DEP-04' }), ctx)).result).toBe('passed');
+    const noParser = new DependencyRuleHandler(fsMock({ existing: [manifest, lock] }) as never);
+    expect((await noParser.evaluate(rule({ id: 'DEP-04' }), ctx)).result).toBe('failed');
+  });
+
   it('DEP-05 checks CI workflow for npm ci', async () => {
     const dir = path.join(SAT, '.github', 'workflows');
     const wf = path.join(dir, 'ci.yml');
@@ -84,6 +99,11 @@ describe('DependencyRuleHandler', () => {
     const db = path.join(SAT, '.github', 'dependabot.yml');
     expect((await new DependencyRuleHandler(fsMock({ existing: [db] })).evaluate(rule({ id: 'DEP-09' }), ctx)).result).toBe('passed');
     expect((await new DependencyRuleHandler(fsMock()).evaluate(rule({ id: 'DEP-09' }), ctx)).result).toBe('failed');
+  });
+
+  it('DEP-09 does not accept the Core dependabot.yml for a satellite', async () => {
+    const coreDb = path.join(CORE, '.github', 'dependabot.yml');
+    expect((await new DependencyRuleHandler(fsMock({ existing: [coreDb] })).evaluate(rule({ id: 'DEP-09' }), ctx)).result).toBe('failed');
   });
 
   it('skips unhandled DEP rules', async () => {
