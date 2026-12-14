@@ -4,7 +4,6 @@ import rego.v1
 
 violations contains {"id": "DEP-04", "message": "package-lock.json not found at project or workspace root"} if {
 	not input.satellite.hasPackageLock
-	not input.core.hasPackageLock
 }
 
 workflows_with_ci := [name | content := input.satellite.workflows[name]; contains(content, "npm ci")]
@@ -41,5 +40,4 @@ violations contains {"id": "DEP-07", "message": "CI workflow does not run \"npm 
 violations contains {"id": "DEP-09", "message": "No .github/dependabot.yml or .renovaterc.json found"} if {
 	not input.satellite.hasDependabot
 	not input.satellite.hasRenovate
-	not input.core.hasDependabot
 }

@@ -1,11 +1,15 @@
 import * as path from 'path';
-import { IFileSystem } from '../../../../domain/interfaces';
+import { IConfigParser, IFileSystem } from '../../../../domain/interfaces';
+import { resolveWorkspaceRoot } from '../../satellite-contract';
 import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
 
 export class DependencyRuleHandler implements INativeRuleHandler {
-  constructor(private readonly fs: IFileSystem) {}
+  constructor(
+    private readonly fs: IFileSystem,
+    private readonly configParser?: IConfigParser,
+  ) {}
 
   canHandle(rule: NormalizedRule): boolean {
     return rule.category === 'version-pinning' || rule.id.startsWith('DEP-0') || rule.id.startsWith('DEP-1');
@@ -63,12 +67,11 @@ export class DependencyRuleHandler implements INativeRuleHandler {
   }
 
   private async evalLockFile(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
-    const candidates = [
-      path.join(ctx.satellitePath, 'package-lock.json'),
-      path.join(ctx.corePath, 'package-lock.json'),
-    ];
-
-    for (const p of candidates) {
+    // The satellite's own lockfile, at its root or at its declared workspace
+    // root (`spec.layout.workspaceRoot`). The Core's lockfile says nothing
+    // about the satellite: accepting it made DEP-04 pass for any satellite
+    // validated with `--core`.
+    for (const p of await satelliteLockfileCandidates(this.fs, this.configParser, ctx.satellitePath)) {
       if (await this.fs.exists(p)) return { rule, result: 'passed' };
     }
 
@@ -87,7 +90,6 @@ export class DependencyRuleHandler implements INativeRuleHandler {
     const candidates = [
       path.join(ctx.satellitePath, '.github', 'dependabot.yml'),
       path.join(ctx.satellitePath, '.renovaterc.json'),
-      path.join(ctx.corePath, '.github', 'dependabot.yml'),
     ];
 
     for (const p of candidates) {
@@ -145,4 +147,15 @@ export class DependencyRuleHandler implements INativeRuleHandler {
 
     return files.length > 0 ? files : [rootPkg];
   }
+}
+
+/** Where a satellite's `package-lock.json` may live: its root, then its declared workspace root. */
+export async function satelliteLockfileCandidates(
+  fs: IFileSystem,
+  configParser: IConfigParser | undefined,
+  satellitePath: string,
+): Promise<string[]> {
+  const workspace = await resolveWorkspaceRoot(fs, configParser, satellitePath);
+  const dirs = workspace === satellitePath ? [satellitePath] : [satellitePath, workspace];
+  return dirs.map((d) => path.join(d, 'package-lock.json'));
 }

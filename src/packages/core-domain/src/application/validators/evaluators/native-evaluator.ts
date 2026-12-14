@@ -39,7 +39,7 @@ export class NativeEvaluator implements IRuleEvaluatorStrategy {
       // run instead of only failing the CLI package's own unit tests.
       new CliExitTaxonomyRuleHandler(fs),
       new McpRuleHandler(fs),
-      new DependencyRuleHandler(fs),
+      new DependencyRuleHandler(fs, configParser),
       new TaxonomyRuleHandler(fs, configParser),
       new GovernanceRuleHandler(fs, configParser),
       new ArchitectureRuleHandler(fs),
