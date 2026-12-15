@@ -41,10 +41,22 @@ describe('SuppliedFactsFallbackEvaluator · ADR-0131', () => {
     expect(opa.evaluateAll).not.toHaveBeenCalled();
   });
 
-  it('asks OPA ONLY about the supplied-fact and external-system skips', async () => {
+  it('asks OPA ONLY about the supplied-fact, external-system and runtime skips', async () => {
     const opa = strategy((rules) => rules.map((r) => ({ rule: r, result: 'passed' as const })));
     await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), opa).evaluateAll(ALL, withFacts);
-    expect(opa.evaluateAll.mock.calls[0][0].map((r: NormalizedRule) => r.id)).toEqual(['SUPPLIED', 'EXTERNAL']);
+    expect(opa.evaluateAll.mock.calls[0][0].map((r: NormalizedRule) => r.id)).toEqual(['SUPPLIED', 'EXTERNAL', 'RUNTIME']);
+  });
+
+  it('ADR-0133 · a runtime skip yields only to a verdict that rests on supplied premises', async () => {
+    const opa = (premisesSupplied: boolean) =>
+      strategy((rules) => rules.map((r) => ({ rule: r, result: 'failed' as const, ...(premisesSupplied ? { premisesSupplied: true as const } : {}) })));
+
+    const observed = await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), opa(false)).evaluateAll(ALL, withFacts);
+    expect(observed[3]).toEqual(NATIVE(ALL)[3]);
+    expect(observed[1]).toMatchObject({ result: 'failed', decidedBy: 'opa' });
+
+    const supplied = await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), opa(true)).evaluateAll(ALL, withFacts);
+    expect(supplied[3]).toMatchObject({ rule: ALL[3], result: 'failed', decidedBy: 'opa' });
   });
 
   it('an OPA pass or fail replaces the skip and is disclosed', async () => {

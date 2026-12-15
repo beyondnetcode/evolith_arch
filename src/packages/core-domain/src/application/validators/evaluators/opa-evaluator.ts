@@ -111,6 +111,18 @@ function hasPath(input: unknown, path: string): boolean {
   return true;
 }
 
+/**
+ * ADR-0133 — true when every input path the policy deciding a rule reads belongs to
+ * a facet the caller supplied. A rule that reads nothing, or anything the builder
+ * observes, is not decided from supplied premises.
+ */
+export function readsOnlySuppliedFacets(paths: readonly string[], suppliedFacets: ReadonlySet<string>): boolean {
+  return paths.length > 0 && paths.every((p) => {
+    const facet = facetOfInputPath(p);
+    return facet !== null && suppliedFacets.has(facet);
+  });
+}
+
 /** ADR-0132 — the `input.satellite.<key>` facets this run's caller supplied. */
 export function suppliedSatelliteFacets(ctx: { facts?: { satellite?: Readonly<Record<string, unknown>> } }): ReadonlySet<string> {
   return new Set(Object.keys(ctx.facts?.satellite ?? {}).map((key) => `input.satellite.${key}`));
@@ -498,12 +510,17 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           // reported as orphans of a rule that was never asked.
           const unasked = declared?.has(rule.id) && inputPaths ? skippedForAbsentFacets(rule, input, inputPaths, supplied) : null;
           if (unasked) return unasked;
+          // ADR-0133 — whether this verdict rests only on what the caller supplied.
+          const fromSupplied =
+            verdictKnown && readsOnlySuppliedFacets(inputPaths.get(rule.id) ?? [], supplied)
+              ? { premisesSupplied: true as const }
+              : {};
           if (ruleViolations.length > 0) {
             return {
               rule,
               result: 'failed',
               message: ruleViolations.map((v: Record<string, unknown>) => v.message).join('; '),
-              ...(verdictKnown ? {} : { notAVerdict: true as const }),
+              ...(verdictKnown ? fromSupplied : { notAVerdict: true as const }),
             };
           }
           if (declared && !declared.has(rule.id)) {
@@ -520,7 +537,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           // ADR-0131 — without both tables this `passed` only means "no
           // violation matched", which is not a verdict; say so on the result.
           return verdictKnown
-            ? { rule, result: 'passed' }
+            ? { rule, result: 'passed', ...fromSupplied }
             : { rule, result: 'passed', notAVerdict: true };
         });
 

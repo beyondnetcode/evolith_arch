@@ -161,6 +161,7 @@ CORE-0129-01,adr/generated/adr-0129-the-tenant-master-is-ums-and-the-suite-proje
 CORE-0130-01,adr/generated/adr-0130-runtime-maturity-evidence-is-renewed-from-green-runs-and-its.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0131-01,adr/generated/adr-0131-a-native-run-delegates-the-rules-it-cannot-decide-without-su.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0132-01,adr/generated/adr-0132-forge-facts-are-collected-client-side-and-supplied-as-evalua.rules.json,architecture-decision,,,none,no,documentation-only
+CORE-0133-01,adr/generated/adr-0133-coverage-facts-are-measured-client-side-and-decide-the-cover.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0001-01,adr/generated/adr-ai-augmented-0001-harness-engineering-for-ai-augmented-development.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0002-01,adr/generated/adr-ai-augmented-0002-mcp-integration-protocol-for-agent-tool-invocation.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0003-01,adr/generated/adr-ai-augmented-0003-model-selection-governance-for-ai-augmented-workflows.rules.json,architecture-decision,,,none,no,documentation-only
@@ -319,7 +320,7 @@ DEP-07,sdlc/dependency-pinning.rules.json,supply-chain,,,none,yes,native-handler
 DEP-08,sdlc/dependency-pinning.rules.json,supply-chain,,,none,no,native-handler
 DEP-09,sdlc/dependency-pinning.rules.json,supply-chain,,,none,yes,native-handler
 DEP-10,sdlc/dependency-pinning.rules.json,supply-chain,,,none,no,native-handler
-QT-01,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,native-handler
+QT-01,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,needs-runtime
 QT-02,sdlc/quality-thresholds.rules.json,code-hygiene,CWE-1121,Maintainability,direct,yes,native-handler
 QT-03,sdlc/quality-thresholds.rules.json,code-hygiene,CWE-22 CWE-78 CWE-89 CWE-79 CWE-798 CWE-732,Security,partial,yes,native-handler
 QT-04,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,native-handler

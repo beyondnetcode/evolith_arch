@@ -54,7 +54,9 @@ describe('ADR-0132 · evolith facts', () => {
   });
 
   it.each([
-    [{}, /--forge is required/],
+    [{}, /--forge \(github\) or --coverage <report> is required/],
+    [{ forge: 'github', repo: 'acme/app', layer: ['domain=src/**'] }, /--layer applies to a --coverage report/],
+    [{ coverage: 'lcov.info', layer: ['core=src/**'] }, /unknown layer 'core'/],
     [{ forge: 'gitlab' }, /has no adapter yet/],
     [{ forge: 'github', repo: 'acme/app', window: 0 }, /--window must be an integer/],
   ])('refuses %o with exit 3', async (options, message) => {
@@ -95,5 +97,53 @@ describe('ADR-0132 · evolith facts', () => {
     await command.executeCommand([], { forge: 'github', repo: 'acme/app', format: 'json' });
     expect(printed()).toMatchObject({ success: false, error: { code: 'IO_ERROR' } });
     expect(process.exitCode).toBe(1);
+  });
+
+  describe('ADR-0133 · --coverage', () => {
+    const satellite = () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adr0133-cmd-'));
+      fs.writeFileSync(
+        path.join(dir, 'lcov.info'),
+        ['SF:src/domain/order.ts', 'LF:10', 'LH:9', 'end_of_record', 'SF:src/api/c.ts', 'LF:10', 'LH:5', 'end_of_record'].join('\n'),
+      );
+      return dir;
+    };
+
+    it('writes the coverage of the declared layers, without needing a forge or a token', async () => {
+      delete process.env.GH_TOKEN;
+      const factory = jest.fn();
+      command.forgeFactory = factory;
+      const dir = satellite();
+      const out = path.join(dir, 'facts.json');
+      await command.executeCommand([], {
+        coverage: path.join(dir, 'lcov.info'),
+        layer: ['domain=src/domain/**', 'api=src/api/**'],
+        satellite: dir,
+        output: out,
+        format: 'json',
+      });
+      expect(factory).not.toHaveBeenCalled();
+      expect(JSON.parse(fs.readFileSync(out, 'utf8'))).toEqual({
+        satellite: { testing: { domainCoverage: 90, apiCoverage: 50, businessLogicCoverage: 90 } },
+      });
+      const data = printed().data;
+      expect(data.coverage).toMatchObject({ format: 'lcov', files: 2, percent: 70 });
+      expect(data.omitted.map((o: { facet: string }) => o.facet)).toEqual(['testing.applicationCoverage', 'testing.infrastructureCoverage']);
+      expect(data.forge).toBeUndefined();
+      expect(process.exitCode ?? 0).toBe(0);
+    });
+
+    it('an unrecognised report exits 3, an unreadable one exits 1', async () => {
+      const dir = satellite();
+      fs.writeFileSync(path.join(dir, 'page.html'), '<html></html>');
+      await command.executeCommand([], { coverage: path.join(dir, 'page.html'), format: 'json' });
+      expect(printed().error.message).toMatch(/unrecognised coverage report/);
+      expect(process.exitCode).toBe(3);
+
+      process.exitCode = undefined;
+      await command.executeCommand([], { coverage: path.join(dir, 'missing.info'), format: 'json' });
+      expect(printed()).toMatchObject({ success: false, error: { code: 'IO_ERROR' } });
+      expect(process.exitCode).toBe(1);
+    });
   });
 });

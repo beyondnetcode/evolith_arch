@@ -62,6 +62,13 @@ export interface RuleEvaluationResult {
    * from supplied facts, so a verdict that mixes engines says which is which.
    */
   decidedBy?: 'opa';
+  /**
+   * ADR-0133 — set by the OPA engine on a verdict whose policy reads only facets
+   * the caller supplied (`facts.satellite`): the premise is the caller's
+   * measurement, not something the engine observed or failed to observe. The
+   * native run delegates a `needs-runtime` skip only to a verdict carrying it.
+   */
+  premisesSupplied?: true;
 }
 
 export interface IRuleEvaluatorStrategy {

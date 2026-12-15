@@ -246,10 +246,6 @@
       "provenance": "runtime",
       "why": "The environment an MCP tool call runs in, known only at dispatch."
     },
-    "coverage_percentage": {
-      "provenance": "runtime",
-      "why": "A test-run figure the SDLC coverage policy reads."
-    },
     "maxCyclomaticComplexity": {
       "provenance": "runtime",
       "why": "An analysis figure a metrics run supplies to the SDLC coverage and engineering-manifesto policies."
