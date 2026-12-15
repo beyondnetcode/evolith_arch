@@ -41,6 +41,19 @@ describe('SuppliedFactsFallbackEvaluator · ADR-0131', () => {
     expect(opa.evaluateAll).not.toHaveBeenCalled();
   });
 
+  it('a supplied Definition of Done (facts.context.dod) counts as facts; the context echo alone does not', async () => {
+    const withDod = strategy((rules) => rules.map((r) => ({ rule: r, result: 'failed' as const })));
+    const out = await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), withDod)
+      .evaluateAll(ALL, { ...noFacts, facts: { context: { dod: { coveragePercent: 61 } } } });
+    expect(withDod.evaluateAll).toHaveBeenCalledTimes(1);
+    expect(out.find((r) => r.rule.id === 'SUPPLIED')).toMatchObject({ result: 'failed', decidedBy: 'opa' });
+
+    const echoOnly = strategy(() => []);
+    await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), echoOnly)
+      .evaluateAll(ALL, { ...noFacts, facts: { context: { tenant: 't', phaseId: '04' } } });
+    expect(echoOnly.evaluateAll).not.toHaveBeenCalled();
+  });
+
   it('asks OPA ONLY about the supplied-fact, external-system and runtime skips', async () => {
     const opa = strategy((rules) => rules.map((r) => ({ rule: r, result: 'passed' as const })));
     await new SuppliedFactsFallbackEvaluator(strategy(NATIVE), opa).evaluateAll(ALL, withFacts);

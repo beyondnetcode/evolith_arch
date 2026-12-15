@@ -20,7 +20,7 @@
 * **adr:** `adr --list` no longer reads `adr-matrix.json` as an ADR (phantom row, TypeError on `title`, first ADR numbered `ADR-0NaN`, matrix nesting itself on every create).
 * **gates:** gate F2 looks for the ADR registry in `reference/architecture/adrs/adr-matrix.json`, where `evolith adr` and `init --features adr` write it, not in `docs/architecture/`.
 * **gates:** gate F1 enforces the artifact status it declares: a schema-valid PRD that is not `Approved` is reported `pending` ("not signed off") instead of passing.
-* **engine:** DOD-02 (coverage ≥ 80%) no longer passes natively because a `coverage` folder, `lcov.info` or `coverage-summary.json` exists, whatever the figure inside. That pass also kept a supplied `context.dod.coveragePercent` from reaching the policy, because only a skip is delegated. It now skips as `needs-supplied-facts` until the figure is supplied.
+* **engine:** DOD-02 (coverage ≥ 80%) no longer passes natively because a `coverage` folder, `lcov.info` or `coverage-summary.json` exists, whatever the figure inside. That pass also kept a supplied `context.dod.coveragePercent` from reaching the policy, because only a skip is delegated. It now skips as `needs-supplied-facts` until the figure is supplied. A supplied `facts.context.dod` now triggers the OPA fallback like `facts.satellite` (the context echo alone does not), and its fields are judged one by one: a DoD without `coveragePercent` keeps DOD-02 skipped.
 
 ## [1.8.0] - 2026-12-14
 
