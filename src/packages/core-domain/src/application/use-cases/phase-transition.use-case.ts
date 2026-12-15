@@ -57,6 +57,13 @@ export class PhaseTransitionUseCase {
       ? await this.validateGatesWithValidator(targetPhaseNumber, cwd)
       : await this.validateGatesLegacy(from, cwd);
 
+    // #877 follow-up (Codex P2) — no gate evaluated means nothing was validated
+    // (e.g. the legacy fallback has no checks for phase-3..5). That is not a
+    // pass: the transition fails and nothing is persisted.
+    if (gateResults.length === 0) {
+      errors.push(`Transition ${from} → ${to} is unvalidated: no gate was evaluated for ${to}.`);
+    }
+
     const failedRequiredGates = gateResults.filter(g => !g.passed && g.required);
 
     if (failedRequiredGates.length > 0) {
