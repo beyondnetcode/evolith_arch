@@ -108,6 +108,16 @@ export function renderBuiltinAgentFiles(agents: readonly BuiltinAgent[], install
 }
 
 /** `agents-registry.json` with these agents added or replaced; other entries are kept. */
+/** A kept `agent.config.json` as a registry record, or `undefined` if it is not one. */
+function parseAgentRecord(content: string): AgentRecord | undefined {
+  try {
+    const parsed = JSON.parse(content) as Partial<AgentRecord> | null;
+    return parsed && typeof parsed.name === 'string' && parsed.name !== '' ? (parsed as AgentRecord) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function mergeAgentRegistry(existing: string | undefined, configs: readonly AgentRecord[], now: string): string {
   let agents: { name: string }[] = [];
   if (existing !== undefined) {
@@ -170,12 +180,26 @@ export async function installSatelliteAssistant(
     result.written.push(p);
   };
 
-  // 1. The agents. Their files are Core-defined and namespaced per agent, so
-  //    they are (re)written, as `evolith init --agents` does on disk.
-  for (const file of renderBuiltinAgentFiles(agents, now)) add(file.path, file.content);
+  // 1. The agents. Their files are Core-defined and namespaced per agent. A new
+  //    repository gets them written; on adopt, a file the repository already has
+  //    is kept (unchanged, or skipped if it was edited) so adoption never
+  //    discards the user's customised config, ruleset or AGENT.md.
+  //    A kept `agent.config.json` is also what the registry records for that
+  //    agent, so the registry never contradicts the config it sits beside.
+  const keptConfigs = new Map<string, AgentRecord>();
+  for (const file of renderBuiltinAgentFiles(agents, now)) {
+    const existing = adopt && canRead ? await read(file.path) : undefined;
+    if (existing === undefined) add(file.path, file.content);
+    else if (existing === file.content) result.unchanged.push(file.path);
+    else result.skipped.push({ path: file.path, reason: 'already in the repository; kept as is (upgrade it with `evolith agents --upgrade`)' });
+    if (existing !== undefined && file.path.endsWith(`/${AGENT_CONFIG_FILE}`)) {
+      const kept = parseAgentRecord(existing);
+      if (kept) keptConfigs.set(file.path.split('/').slice(-2, -1)[0], kept);
+    }
+  }
   if (agents.length > 0) {
     const registryPath = `${AGENTS_DIR}/${AGENT_REGISTRY_FILE}`;
-    const configs = agents.map(a => satelliteAgentConfig(a, now));
+    const configs = agents.map(a => keptConfigs.get(a.name) ?? satelliteAgentConfig(a, now));
     if (!adopt) {
       add(registryPath, mergeAgentRegistry(undefined, configs, now));
     } else if (!canRead) {

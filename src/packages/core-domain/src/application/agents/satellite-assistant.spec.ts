@@ -135,6 +135,27 @@ describe('satellite assistant', () => {
     expect(result.skipped.map(s => s.path)).toEqual(expect.arrayContaining(['rulesets/agents/agents-registry.json', 'AGENTS.md', 'CLAUDE.md', '.mcp.json']));
   });
 
+  it('adopt: keeps an agent file the repository already has instead of overwriting it', async () => {
+    const custom = '# Kratos (our fork)\n\nTeam-specific instructions.\n';
+    const client = makeClient({ 'rulesets/agents/kratos/AGENT.md': custom });
+    const result = await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
+    const files = committed(client);
+    expect(files['rulesets/agents/kratos/AGENT.md']).toBeUndefined();
+    expect(result.skipped).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'rulesets/agents/kratos/AGENT.md' })]));
+    expect(files['rulesets/agents/kratos/agent.rules.json']).toBeDefined();
+  });
+
+  it('adopt: the registry records a kept agent.config.json, not the built-in defaults', async () => {
+    const kratos = findBuiltinAgent('kratos')!;
+    const custom = { ...builtinAgentConfig(kratos), version: '9.9.9-team', rulesets: ['team.rules.json'] };
+    const client = makeClient({ 'rulesets/agents/kratos/agent.config.json': JSON.stringify(custom, null, 2) });
+    await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
+    const files = committed(client);
+    expect(files['rulesets/agents/kratos/agent.config.json']).toBeUndefined();
+    const entry = JSON.parse(files['rulesets/agents/agents-registry.json']).agents.find((a: { name: string }) => a.name === 'kratos');
+    expect(entry).toEqual(expect.objectContaining({ version: '9.9.9-team', rulesets: ['team.rules.json'] }));
+  });
+
   it('adopt: an unreadable registry is skipped, not overwritten', async () => {
     const client = makeClient({ 'rulesets/agents/agents-registry.json': '{oops' });
     const result = await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
