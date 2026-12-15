@@ -189,6 +189,15 @@ function measure(files: readonly FileLines[]): LayerMeasure {
   return { files: files.length, lines, covered, percent: lines ? Math.round((covered / lines) * 10000) / 100 : 0 };
 }
 
+/**
+ * The emitted fact keeps full precision: a policy compares it with a threshold, and
+ * 15 999 of 20 000 lines (79.995 %) rounded to 80 would pass QT-01 and TPY-05 below
+ * the bar. Only the summary's `percent`, which a person reads, is rounded.
+ */
+function exactPercent(m: LayerMeasure): number {
+  return (m.covered / m.lines) * 100;
+}
+
 function layerFiles(files: readonly FileLines[], specs: readonly LayerSpec[], layer: CoverageLayer): FileLines[] {
   const patterns = specs.filter((s) => s.layer === layer).map((s) => globToRegExp(s.glob));
   return files.filter((f) => patterns.some((p) => p.test(f.file)));
@@ -220,14 +229,14 @@ export function collectCoverageFacts(report: readonly FileLines[], specs: readon
     }
     matched.set(layer, inLayer);
     layers[layer] = m;
-    testing[LAYER_FACET[layer]] = m.percent;
+    testing[LAYER_FACET[layer]] = exactPercent(m);
   }
 
   const business = [...new Map(BUSINESS_LOGIC_LAYERS.flatMap((l) => matched.get(l) ?? []).map((f) => [f.file, f])).values()];
   if (business.length) {
     const m = measure(business);
     layers.businessLogic = m;
-    testing.businessLogicCoverage = m.percent;
+    testing.businessLogicCoverage = exactPercent(m);
   } else {
     omitted.push({ facet: 'testing.businessLogicCoverage', reason: 'neither the domain nor the application layer is established' });
   }
