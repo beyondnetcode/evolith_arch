@@ -120,4 +120,86 @@ describe('sdlc tools', () => {
     expect(manifest.recommendations.length).toBeGreaterThan(0);
     expect(await fsExtra.pathExists(path.join(dir, '.evolith', 'handoff-manifest.json'))).toBe(true);
   });
+
+  // #877 — a successful handoff records the target phase in evolith.yaml.
+  describe('phase persistence (#877)', () => {
+    async function makePhase0Complete(manifest: string) {
+      await fsExtra.writeFile(path.join(dir, 'evolith.yaml'), manifest);
+      await fsExtra.writeFile(path.join(dir, 'README.md'), '# demo\n');
+      await fsExtra.ensureDir(path.join(dir, '.evolith', 'moscow'));
+      await fsExtra.writeJson(path.join(dir, '.evolith', 'moscow', 'phase-0.json'), { items: [] });
+    }
+
+    it('updates product.phase in the legacy JSON shape', async () => {
+      await makePhase0Complete('{\n  "coreRef": { "version": "1.7.0" },\n  "product": { "phase": "phase-0" }\n}\n');
+
+      const result = (await byName(tools, 'evolith-sdlc-handoff').execute({
+        path: dir,
+        fromPhase: 'phase-0',
+        toPhase: 'phase-1',
+      })) as { phasePersistence: { status: string } };
+
+      expect(result.phasePersistence.status).toBe('written');
+      const saved = await fsExtra.readJson(path.join(dir, 'evolith.yaml'));
+      expect(saved).toEqual({ coreRef: { version: '1.7.0' }, product: { phase: 'phase-1' } });
+      const status = (await byName(tools, 'evolith-sdlc-status').execute({ path: dir })) as { currentPhase: string };
+      expect(status.currentPhase).toBe('phase-1');
+    });
+
+    it('updates spec.sdlc.currentPhase in the v1 YAML shape and keeps comments', async () => {
+      await makePhase0Complete(
+        'apiVersion: evolith.io/v1\nkind: Satellite\nmetadata:\n  phase: F1 # progressive axis\nspec:\n  sdlc:\n    currentPhase: 0\n',
+      );
+
+      await byName(tools, 'evolith-sdlc-handoff').execute({ path: dir, fromPhase: 'phase-0', toPhase: 'phase-1' });
+
+      const text = await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8');
+      expect(text).toContain('currentPhase: 1');
+      expect(text).toContain('phase: F1 # progressive axis');
+      const status = (await byName(tools, 'evolith-sdlc-status').execute({ path: dir })) as { currentPhase: string };
+      expect(status.currentPhase).toBe('phase-1');
+    });
+
+    it('writes nothing on a dry run', async () => {
+      const manifest = 'product:\n  phase: phase-0\n';
+      await makePhase0Complete(manifest);
+
+      const result = (await byName(tools, 'evolith-sdlc-handoff').execute({
+        path: dir,
+        fromPhase: 'phase-0',
+        toPhase: 'phase-1',
+        dryRun: true,
+      })) as { dryRun: boolean; phasePersistence: { status: string } };
+
+      expect(result.dryRun).toBe(true);
+      expect(result.phasePersistence.status).toBe('dry-run');
+      expect(await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8')).toBe(manifest);
+      expect(await fsExtra.pathExists(path.join(dir, '.evolith', 'handoff-manifest.json'))).toBe(false);
+    });
+
+    it('writes nothing when the source phase is not complete', async () => {
+      const manifest = 'product:\n  phase: phase-0\n';
+      await fsExtra.writeFile(path.join(dir, 'evolith.yaml'), manifest);
+
+      await expect(
+        byName(tools, 'evolith-sdlc-handoff').execute({ path: dir, fromPhase: 'phase-1', toPhase: 'phase-2' }),
+      ).rejects.toThrow(/requirements not met/);
+      expect(await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8')).toBe(manifest);
+    });
+
+    it('never moves the phase backwards', async () => {
+      const manifest = 'product:\n  phase: phase-3\n';
+      await makePhase0Complete(manifest);
+
+      const result = (await byName(tools, 'evolith-sdlc-handoff').execute({
+        path: dir,
+        fromPhase: 'phase-0',
+        toPhase: 'phase-1',
+      })) as { phasePersistence: { status: string }; warnings: string[] };
+
+      expect(result.phasePersistence.status).toBe('would-regress');
+      expect(result.warnings[0]).toMatch(/refusing/);
+      expect(await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8')).toBe(manifest);
+    });
+  });
 });
