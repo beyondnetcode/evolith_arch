@@ -22,20 +22,7 @@ import {
   renderBuiltinAgentInstructions,
   suiteAgents,
 } from './builtin-agents';
-
-export const AGENTS_REGISTRY_FILE = 'agents-registry.json';
-
-/** Config recorded for a built-in agent (`agent.config.json` and its registry entry). */
-export interface SatelliteAgentConfig {
-  name: string;
-  version: string;
-  template: string;
-  description?: string;
-  adrs: string[];
-  rulesets: string[];
-  rulesetFiles: string[];
-  installedAt: string;
-}
+import { AGENT_CONFIG_FILE, AGENT_REGISTRY_FILE, AGENT_RULES_FILE, AgentRecord, builtinAgentConfig } from './agent-registry';
 
 export interface SatelliteAssistantOptions {
   /** Built-in agents to install: `sdlc`, `all`, `kratos`, persona names or handles. Empty: bridge only. */
@@ -100,32 +87,28 @@ export function parseAgentList(value: string | readonly string[] | undefined): s
   return parts.map(v => v.trim()).filter(Boolean);
 }
 
-export function satelliteAgentConfig(agent: BuiltinAgent, installedAt: string): SatelliteAgentConfig {
-  return {
-    name: agent.name,
-    version: '1.0.0',
-    template: agent.template,
-    description: agent.description.en,
-    adrs: [...agent.adrs],
-    rulesets: [...agent.rulesets],
-    rulesetFiles: ['agent.rules.json'],
-    installedAt,
-  };
+/** The agent record `AgentRegistry` writes for a built-in agent, with a fixed install time. */
+function satelliteAgentConfig(agent: BuiltinAgent, installedAt: string): AgentRecord {
+  return { ...builtinAgentConfig(agent), installedAt };
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-/** The files of each built-in agent: `agent.config.json`, `agent.rules.json` and its `AGENT.md` (registry apart). */
+/**
+ * The files of each built-in agent: `agent.config.json`, `agent.rules.json` and
+ * its `AGENT.md` (registry apart), the same layout and content `AgentRegistry`
+ * writes on disk, rendered in memory for a commit.
+ */
 export function renderBuiltinAgentFiles(agents: readonly BuiltinAgent[], installedAt: string): SatelliteFile[] {
   return agents.flatMap(agent => [
-    { path: `${AGENTS_DIR}/${agent.name}/agent.config.json`, content: json(satelliteAgentConfig(agent, installedAt)) },
-    { path: `${AGENTS_DIR}/${agent.name}/agent.rules.json`, content: json(buildBuiltinAgentRuleset(agent)) },
+    { path: `${AGENTS_DIR}/${agent.name}/${AGENT_CONFIG_FILE}`, content: json(satelliteAgentConfig(agent, installedAt)) },
+    { path: `${AGENTS_DIR}/${agent.name}/${AGENT_RULES_FILE}`, content: json(buildBuiltinAgentRuleset(agent)) },
     { path: `${AGENTS_DIR}/${agent.name}/${agent.instructionsFile}`, content: renderBuiltinAgentInstructions(agent) },
   ]);
 }
 
 /** `agents-registry.json` with these agents added or replaced; other entries are kept. */
-export function mergeAgentRegistry(existing: string | undefined, configs: readonly SatelliteAgentConfig[], now: string): string {
+export function mergeAgentRegistry(existing: string | undefined, configs: readonly AgentRecord[], now: string): string {
   let agents: { name: string }[] = [];
   if (existing !== undefined) {
     const parsed = JSON.parse(existing) as { agents?: { name: string }[] };
@@ -184,7 +167,7 @@ export async function installSatelliteAssistant(
   //    they are (re)written, as `evolith init --agents` does on disk.
   for (const file of renderBuiltinAgentFiles(agents, now)) add(file.path, file.content);
   if (agents.length > 0) {
-    const registryPath = `${AGENTS_DIR}/${AGENTS_REGISTRY_FILE}`;
+    const registryPath = `${AGENTS_DIR}/${AGENT_REGISTRY_FILE}`;
     const configs = agents.map(a => satelliteAgentConfig(a, now));
     if (!adopt) {
       add(registryPath, mergeAgentRegistry(undefined, configs, now));

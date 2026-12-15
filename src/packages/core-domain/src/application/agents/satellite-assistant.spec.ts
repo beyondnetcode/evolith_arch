@@ -4,8 +4,8 @@ import {
   mergeAgentRegistry,
   parseAgentList,
   resolveBuiltinAgentNames,
-  satelliteAgentConfig,
 } from './satellite-assistant';
+import { builtinAgentConfig } from './agent-registry';
 import { findBuiltinAgent, SDLC_SUITE, suiteAgents } from './builtin-agents';
 import { GENERATED_NOTICE } from './assistant-bridge-model';
 
@@ -101,7 +101,7 @@ describe('satellite assistant', () => {
       'CLAUDE.md': '# Project notes\n\nOur conventions.\n',
       '.cursor/rules/evolith-agents.mdc': 'my own rule\n',
       '.mcp.json': JSON.stringify({ mcpServers: { other: { command: 'x' } } }),
-      'rulesets/agents/agents-registry.json': JSON.stringify({ agents: [other, satelliteAgentConfig(kratos, 'old')], lastUpdated: 'old' }),
+      'rulesets/agents/agents-registry.json': JSON.stringify({ agents: [other, { ...builtinAgentConfig(kratos), installedAt: 'old' }], lastUpdated: 'old' }),
     };
     const client = makeClient(remote);
     const result = await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
@@ -143,7 +143,7 @@ describe('satellite assistant', () => {
   });
 
   it('mergeAgentRegistry starts a registry when there is none', () => {
-    const reg = JSON.parse(mergeAgentRegistry(undefined, [satelliteAgentConfig(findBuiltinAgent('kratos')!, 't')], 'now'));
+    const reg = JSON.parse(mergeAgentRegistry(undefined, [builtinAgentConfig(findBuiltinAgent('kratos')!)], 'now'));
     expect(reg).toEqual({ agents: [expect.objectContaining({ name: 'kratos' })], lastUpdated: 'now' });
   });
 });
