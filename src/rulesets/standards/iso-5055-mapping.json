@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 187,
-    "rules": 420,
+    "rulesetFiles": 188,
+    "rules": 421,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 420,
+    "rules": 421,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 383,
-    "adoptedFraction": 0.0881,
+    "noInternationalEquivalent": 384,
+    "adoptedFraction": 0.0879,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1095,
-    "analyserAdoptableFractionIncludingPartial": 0.1643,
+    "analyserAdoptableFraction": 0.1093,
+    "analyserAdoptableFractionIncludingPartial": 0.1639,
     "byClass": {
       "architecture-decision": {
-        "rules": 170,
+        "rules": 171,
         "mapped": 12,
         "adoptable": 6
       },
@@ -137,25 +137,29 @@
         ]
       },
       "needs-runtime": {
-        "rules": 22,
+        "rules": 23,
         "mappedToIso5055": 2,
-        "analyserAdoptable": 0,
+        "analyserAdoptable": 1,
         "analyserAdoptablePartial": 0,
-        "adoptableRuleIds": [],
+        "adoptableRuleIds": [
+          "QT-01"
+        ],
         "adoptablePartialRuleIds": []
       },
       "needs-supplied-facts": {
-        "rules": 31,
+        "rules": 32,
         "mappedToIso5055": 1,
-        "analyserAdoptable": 0,
+        "analyserAdoptable": 1,
         "analyserAdoptablePartial": 1,
-        "adoptableRuleIds": [],
+        "adoptableRuleIds": [
+          "DOD-02"
+        ],
         "adoptablePartialRuleIds": [
           "MTN-01"
         ]
       },
       "documentation-only": {
-        "rules": 141,
+        "rules": 142,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -186,16 +190,15 @@
         "adoptablePartialRuleIds": []
       },
       "native-handler": {
-        "rules": 173,
+        "rules": 171,
         "mappedToIso5055": 19,
-        "analyserAdoptable": 28,
+        "analyserAdoptable": 26,
         "analyserAdoptablePartial": 11,
         "adoptableRuleIds": [
           "HXA-01",
           "HXA-02",
           "HXA-04",
           "GIT-08",
-          "DOD-02",
           "DOD-09",
           "EM-D-01",
           "EM-K-01",
@@ -213,7 +216,6 @@
           "DEP-06",
           "DEP-07",
           "DEP-09",
-          "QT-01",
           "QT-02",
           "QT-03",
           "QT-04",
@@ -3489,6 +3491,25 @@
       "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
     },
     {
+      "ruleId": "CORE-0133-01",
+      "sourceFile": "adr/generated/adr-0133-coverage-facts-are-measured-client-side-and-decide-the-cover.rules.json",
+      "title": "Conform to ADR-0133: Coverage Facts Are Measured Client-Side and Decide the Coverage Rules",
+      "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
       "ruleId": "AI-0001-01",
       "sourceFile": "adr/generated/adr-ai-augmented-0001-harness-engineering-for-ai-augmented-development.rules.json",
       "title": "Conform to ADR-0001: Harness Engineering for AI-Augmented Development",
@@ -4642,7 +4663,7 @@
           "Istanbul / SonarQube coverage gate"
         ]
       },
-      "nativeEvaluability": "native-handler",
+      "nativeEvaluability": "needs-supplied-facts",
       "note": "A property of the development process (pipeline, branch, review, test strategy), which is outside the scope of a source-code measure."
     },
     {
@@ -6653,7 +6674,7 @@
           "SonarQube coverage"
         ]
       },
-      "nativeEvaluability": "native-handler",
+      "nativeEvaluability": "needs-runtime",
       "note": "Coverage is a test measure, not a structural weakness; 5055 does not model it, but no handler is needed either."
     },
     {

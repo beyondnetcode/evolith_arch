@@ -4,6 +4,9 @@ import { NormalizedRule } from '../../../../domain/models/normalized-rule';
 import { WorkspaceEvaluationContext, RuleEvaluationResult } from '../evaluator.interface';
 import { INativeRuleHandler } from './rule-handler.interface';
 
+/** QT rules whose fact is a test run's measurement, which no file listing can judge. */
+const UNCLAIMED: ReadonlySet<string> = new Set(['QT-01', 'QT-05']);
+
 export class SdlcRuleHandler implements INativeRuleHandler {
   constructor(private readonly fs: IFileSystem) {}
 
@@ -12,12 +15,17 @@ export class SdlcRuleHandler implements INativeRuleHandler {
     // the rule declares `satellite.testing` — and this handler used to answer
     // `passed` for it with "requires runtime analysis": a fixed answer, not a
     // verdict. Unclaimed, so the engine reports the declaration's class instead.
-    return rule.id.startsWith('QT-') && rule.id !== 'QT-05';
+    //
+    // ADR-0133: QT-01 likewise. It answered `passed` whenever a `coverage/` folder or
+    // an `lcov.info` existed, whatever the figure inside, and that pass also kept the
+    // measured `satellite.testing.businessLogicCoverage` from ever reaching the policy
+    // (only a skip is delegated). Unclaimed, it skips as `needs-runtime` and the
+    // supplied measurement decides it.
+    return rule.id.startsWith('QT-') && !UNCLAIMED.has(rule.id);
   }
 
   async evaluate(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
     switch (rule.id) {
-      case 'QT-01': return this.checkForEvidence(rule, ctx, 'coverage report', ['coverage', 'lcov.info']);
       case 'QT-02': return this.checkForEvidence(rule, ctx, 'complexity report', ['complexity-report.json']);
       case 'QT-03': return this.checkForEvidence(rule, ctx, 'security scan', ['security-scan.json']);
       case 'QT-04': return this.checkForEvidence(rule, ctx, 'debt report', ['debt-report.json']);

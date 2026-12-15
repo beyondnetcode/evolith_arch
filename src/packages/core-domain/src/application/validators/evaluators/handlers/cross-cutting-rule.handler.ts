@@ -24,7 +24,6 @@ export class CrossCuttingRuleHandler implements INativeRuleHandler {
     // DOD rules registry
     this.dodRegistry = new Map([
       ['DOD-01', (r, c) => this.checkForCiWorkflow(r, c, 'pull request')],
-      ['DOD-02', (r, c) => this.checkForCoverage(r, c)],
       ['DOD-03', (r, c) => this.checkForTestInfrastructure(r, c)],
       ['DOD-04', (r, c) => this.checkForDocs(r, c)],
       ['DOD-05', (r, c) => this.checkForEvidence(r, c, 'observability instrumentation', [
@@ -52,6 +51,12 @@ export class CrossCuttingRuleHandler implements INativeRuleHandler {
   }
 
   canHandle(rule: NormalizedRule): boolean {
+    // ADR-0133 follow-up: DOD-02 (coverage >= 80%) is a measured figure. It used to
+    // pass whenever a `coverage` folder, `lcov.info` or `coverage-summary.json` existed,
+    // whatever the figure inside, and that pass kept a supplied `context.dod.coveragePercent`
+    // from ever reaching the policy (only a skip is delegated, ADR-0131). Unclaimed, it
+    // skips as `needs-supplied-facts`, the class its declared `context` fact gives it.
+    if (rule.id === 'DOD-02') return false;
     return rule.id.startsWith('DOD-') || rule.id.startsWith('EM-') || rule.id.startsWith('CB-') || (
       rule.id.startsWith('TAX-') &&
       !['TAX-05', 'TAX-06', 'TAX-07', 'TAX-08'].includes(rule.id)
@@ -168,14 +173,6 @@ export class CrossCuttingRuleHandler implements INativeRuleHandler {
       }
     }
     return { rule, result: 'skipped', message: `CI workflow with "${needle}" not found` };
-  }
-
-  private async checkForCoverage(rule: NormalizedRule, ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult> {
-    const candidates = ['coverage', 'lcov.info', 'coverage-summary.json'];
-    for (const c of candidates) {
-      if (await this.fs.exists(path.join(ctx.satellitePath, c))) return { rule, result: 'passed' };
-    }
-    return { rule, result: 'skipped', message: 'Coverage report not found — requires CI evidence' };
   }
 
   private async checkForTestInfrastructure(

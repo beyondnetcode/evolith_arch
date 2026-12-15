@@ -97,9 +97,16 @@ export function absentFacets(input: unknown, paths: readonly string[], suppliedF
       node = (node as Record<string, unknown>)[segment];
     }
     if (!present) missing.add(facet);
-    else if (path !== facet && suppliedFacets?.has(facet) && !hasPath(input, path)) missing.add(path);
+    else if (path !== facet && coveredBySupplied(path, suppliedFacets) && !hasPath(input, path)) missing.add(path);
   }
   return [...missing].sort();
+}
+
+/** True when `path` lies inside a facet the caller supplied, at whatever depth that facet is named. */
+function coveredBySupplied(path: string, suppliedFacets?: ReadonlySet<string>): boolean {
+  if (!suppliedFacets) return false;
+  for (const facet of suppliedFacets) if (path === facet || path.startsWith(`${facet}.`)) return true;
+  return false;
 }
 
 function hasPath(input: unknown, path: string): boolean {
@@ -109,6 +116,40 @@ function hasPath(input: unknown, path: string): boolean {
     node = (node as Record<string, unknown>)[segment];
   }
   return true;
+}
+
+/**
+ * ADR-0133 — true when every input path the policy deciding a rule reads belongs to
+ * a facet the caller supplied. A rule that reads nothing, or anything the builder
+ * observes, is not decided from supplied premises.
+ */
+export function readsOnlySuppliedFacets(paths: readonly string[], suppliedFacets: ReadonlySet<string>): boolean {
+  return paths.length > 0 && paths.every((p) => {
+    const facet = facetOfInputPath(p);
+    return facet !== null && suppliedFacets.has(facet);
+  });
+}
+
+/**
+ * The Definition-of-Done declaration (`input.context.dod`) when the caller supplied one.
+ * Its fields are judged one by one, like a supplied satellite facet (ADR-0132): a DoD
+ * that declares `reviewCount` but no `coveragePercent` has not stated the coverage, and
+ * DOD-02 must stay skipped rather than read the missing figure as "no violation".
+ */
+export const SUPPLIED_DOD_FACET = 'input.context.dod';
+
+export function hasSuppliedDod(ctx: { facts?: { context?: Readonly<Record<string, unknown>> } }): boolean {
+  const dod = ctx.facts?.context?.['dod'];
+  return !!dod && typeof dod === 'object' && !Array.isArray(dod) && Object.keys(dod).length > 0;
+}
+
+/** The facets this run's caller supplied and whose fields are judged one by one. */
+export function suppliedFieldFacets(ctx: {
+  facts?: { satellite?: Readonly<Record<string, unknown>>; context?: Readonly<Record<string, unknown>> };
+}): ReadonlySet<string> {
+  const facets = new Set(suppliedSatelliteFacets(ctx));
+  if (hasSuppliedDod(ctx)) facets.add(SUPPLIED_DOD_FACET);
+  return facets;
 }
 
 /** ADR-0132 — the `input.satellite.<key>` facets this run's caller supplied. */
@@ -481,6 +522,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
         // GT-716 AC1 — and what each of them reads, so an absent fact is a skip below.
         const inputPaths = declared ? this.readRuleInputPaths(policyCache, opaUrl) : null;
         const supplied = suppliedSatelliteFacets(ctx);
+        const judgedByField = suppliedFieldFacets(ctx);
         // ADR-0131 — a verdict needs both tables: the declared ids say the bundle can
         // decide the rule, the input paths say the premise it reads was supplied.
         // Without the second, a predicate over an absent facet passes (or fires) on
@@ -496,14 +538,19 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           // are read, because a violation raised on a missing premise is the case, not
           // an exception to it; the violations were claimed above so they are not
           // reported as orphans of a rule that was never asked.
-          const unasked = declared?.has(rule.id) && inputPaths ? skippedForAbsentFacets(rule, input, inputPaths, supplied) : null;
+          const unasked = declared?.has(rule.id) && inputPaths ? skippedForAbsentFacets(rule, input, inputPaths, judgedByField) : null;
           if (unasked) return unasked;
+          // ADR-0133 — whether this verdict rests only on what the caller supplied.
+          const fromSupplied =
+            verdictKnown && readsOnlySuppliedFacets(inputPaths.get(rule.id) ?? [], supplied)
+              ? { premisesSupplied: true as const }
+              : {};
           if (ruleViolations.length > 0) {
             return {
               rule,
               result: 'failed',
               message: ruleViolations.map((v: Record<string, unknown>) => v.message).join('; '),
-              ...(verdictKnown ? {} : { notAVerdict: true as const }),
+              ...(verdictKnown ? fromSupplied : { notAVerdict: true as const }),
             };
           }
           if (declared && !declared.has(rule.id)) {
@@ -520,7 +567,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           // ADR-0131 — without both tables this `passed` only means "no
           // violation matched", which is not a verdict; say so on the result.
           return verdictKnown
-            ? { rule, result: 'passed' }
+            ? { rule, result: 'passed', ...fromSupplied }
             : { rule, result: 'passed', notAVerdict: true };
         });
 

@@ -147,3 +147,11 @@ test_context_without_dod_yields_no_violations if {
 	violations := dod.violations with input as {"context": {"tenant": {"tenantId": "t1"}}}
 	count(violations) == 0
 }
+
+# A DoD that never states coveragePercent emits no DOD-02: the policy has no figure
+# to judge. The evaluator reads `input.context.dod.coveragePercent` as an absent
+# supplied field and keeps DOD-02 skipped, so this silence is never a pass.
+test_dod_without_coverage_figure_emits_no_dod_02 if {
+	violations := dod.violations with input as {"context": {"dod": {"reviewCount": 1}}}
+	count([v | some v in violations; v.id == "DOD-02"]) == 0
+}

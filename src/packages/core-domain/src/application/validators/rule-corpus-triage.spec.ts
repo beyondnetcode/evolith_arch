@@ -124,7 +124,13 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // over the AST, not a regex over the tree (MM-R10), so they are adapter work, not handler work.
   //   native-handler       171 -> 173   unimplemented-native   21 -> 14
   //   needs-external-system 27 -> 33   needs-runtime          23 -> 22
-  'native-handler': 173,
+  // 173 -> 172 on 2026-12-14 (ADR-0133): QT-01 left `SdlcRuleHandler` too. It passed
+  // whenever a `coverage/` folder or `lcov.info` existed, whatever the figure, and that
+  // pass kept the supplied measurement from the policy; it declares `satellite.testing`.
+  // 172 -> 171 on 2026-12-14 (ADR-0133 follow-up): DOD-02 left `CrossCuttingRuleHandler`.
+  // Coverage >= 80% passed on a `coverage` folder's existence, whatever the figure, and that
+  // pass kept a supplied `context.dod.coveragePercent` from the policy.
+  'native-handler': 171,
   // 137 -> 138 on 2026-08-16: ADR-0126's generated conformance ruleset. An accepted
   // ADR owes one, `generate-adr-rulesets.mjs` wrote it, and it lands here for the same
   // reason every generated ADR ruleset does — its validationQuery says nothing a native
@@ -140,11 +146,15 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // OPA). Same mechanism: one accepted ADR, one generated conformance placeholder.
   // 140 -> 141 on 2026-12-14: ADR-0132's (forge facts collected client-side) generated
   // conformance placeholder, the same shape.
-  'documentation-only': 141,
+  // 141 -> 142 on 2026-12-14: ADR-0133's (coverage facts measured client-side), the
+  // same shape.
+  'documentation-only': 142,
   'unimplemented-native': 14,
   'needs-external-system': 33,
-  'needs-runtime': 22,
-  'needs-supplied-facts': 31,
+  // 22 -> 23 on 2026-12-14 (ADR-0133): QT-01, released by `SdlcRuleHandler`.
+  'needs-runtime': 23,
+  // 31 -> 32 on 2026-12-14 (ADR-0133 follow-up): DOD-02, which declares `context` (supplied).
+  'needs-supplied-facts': 32,
   underspecified: 4,
   'no-policy-in-bundle': 0,
   // GT-716 (+0, 2026-09-20): `supplied-facet-absent` joined it, for the same reason and
@@ -329,9 +339,10 @@ describe('GT-595 · the published breakdown, with its denominator', () => {
     // evidence renewed from green runs), the same +1 recorded against `documentation-only`.
     // 143 -> 144 on 2026-12-14: ADR-0131's generated conformance placeholder, the same +1.
     // 144 -> 145 on 2026-12-14: ADR-0132's, the same +1.
-    expect(SUMMARY.nonExecutable).toBe(145);
-    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 145);
-    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(145);
+    // 145 -> 146 on 2026-12-14: ADR-0133's, the same +1.
+    expect(SUMMARY.nonExecutable).toBe(146);
+    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 146);
+    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(146);
   });
 
   it('names the blocking rules that can never produce a verdict', () => {
@@ -385,7 +396,10 @@ describe('GT-595 · the handler slice that landed', () => {
     // 106 -> 104 on 2026-09-21 (GT-716 AC4): OBS-EVD-01..03 claimed by
     // `TelemetryEvidenceRuleHandler` (−3); QT-05 released by `SdlcRuleHandler` (+1),
     // whose "always passes" was never a claim on the rule, only on the reader.
-    expect(unclaimed).toHaveLength(104);
+    // 104 -> 105 on 2026-12-14 (ADR-0133): QT-01 released by `SdlcRuleHandler` (+1),
+    // the same movement as QT-05.
+    // 105 -> 106 on 2026-12-14: DOD-02 released by `CrossCuttingRuleHandler` (+1).
+    expect(unclaimed).toHaveLength(106);
 
     // ...and every one of the 134 ADR-conformance rules is now claimed.
     // 126 -> 133 on 2026-07-28: the committed corpus was seven rulesets behind
@@ -404,8 +418,9 @@ describe('GT-595 · the handler slice that landed', () => {
     // 138 -> 139 on 2026-12-12: ADR-0130 (maturity evidence renewed from green runs). Same shape.
     // 139 -> 140 on 2026-12-14: ADR-0131 (supplied-fact rules delegated to OPA). Same shape.
     // 140 -> 141 on 2026-12-14: ADR-0132 (forge facts collected client-side). Same shape.
+    // 141 -> 142 on 2026-12-14: ADR-0133 (coverage facts measured client-side). Same shape.
     const adrConformance = CORPUS.filter(r => r.category === 'adr-conformance');
-    expect(adrConformance).toHaveLength(141);
+    expect(adrConformance).toHaveLength(142);
     expect(adrConformance.every(claims)).toBe(true);
   });
 
@@ -416,7 +431,9 @@ describe('GT-595 · the handler slice that landed', () => {
     // which is why the whole of each closure lands on this figure.
     const unclaimedBlocking = CORPUS.filter(r => !claims(r) && r.blocking);
     // 73 -> 71 on 2026-09-21 (GT-716 AC4): the same movement, blocking rules only.
-    expect(unclaimedBlocking).toHaveLength(71);
+    // 71 -> 72 on 2026-12-14 (ADR-0133): QT-01, which is blocking.
+    // 72 -> 73 on 2026-12-14: DOD-02, which is blocking.
+    expect(unclaimedBlocking).toHaveLength(73);
   });
 
   it('claims each of the four module-boundary rules closed on 2026-07-29', () => {
@@ -497,7 +514,11 @@ describe('GT-595 AC2 · the corpus rules that still declare `blocking` and canno
     // 73 -> 71 on 2026-09-21 (GT-716 AC4): OBS-EVD-01..03 are decided now (−3); QT-05 joins
     // as `needs-runtime` (+1) — it was never decided, it was answered. Six blocking source-scan
     // rules moved from "write the handler" to "write the adapter" (SEC-RL-03 is not blocking).
-    expect(offenders).toHaveLength(71);
+    // 71 -> 72 on 2026-12-14 (ADR-0133): QT-01 joins as `needs-runtime` (+1), answered
+    // by a folder's existence until then; `evolith facts --coverage` supplies its fact.
+    // 72 -> 73 on 2026-12-14: DOD-02 joins as `needs-supplied-facts` (+1), answered by a
+    // folder's existence until then.
+    expect(offenders).toHaveLength(73);
     // 2026-09-20 (GT-716 AC2): the 73 are the same 73 — a declaration moves a rule
     // between classes, never in or out of "blocking and did not run" — but what each
     // one costs changed: 25 of the 36 "write the handler" rows were never handler work
@@ -505,8 +526,10 @@ describe('GT-595 AC2 · the corpus rules that still declare `blocking` and canno
     // longer "author the check" but "supply the intake record".
     expect(countOf('unimplemented-native')).toBe(5);
     expect(countOf('needs-external-system')).toBe(21);
-    expect(countOf('needs-runtime')).toBe(14);
-    expect(countOf('needs-supplied-facts')).toBe(27);
+    // 14 -> 15 on 2026-12-14 (ADR-0133): QT-01.
+    expect(countOf('needs-runtime')).toBe(15);
+    // 27 -> 28 on 2026-12-14: DOD-02.
+    expect(countOf('needs-supplied-facts')).toBe(28);
     expect(countOf('underspecified')).toBe(4);
 
     expect(offenders.filter(o => o.evaluability === 'underspecified').map(o => o.ruleId).sort()).toEqual(['EC-SEC-01', 'EC-SEC-02', 'SV-SEC-01', 'SV-SEC-02']);
