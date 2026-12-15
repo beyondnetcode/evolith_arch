@@ -64,10 +64,13 @@ export class ADRService {
     const adrs: ADR[] = [];
 
     for (const file of files) {
-      if (file.endsWith('.json')) {
-        const adr = await this.fs.readJson<ADR>(`${this.adrDir}/${file}`);
-        adrs.push(adr);
-      }
+      // Only ADR records (`ADR-0001.json`). The folder also holds
+      // `adr-matrix.json`, which used to be read as an ADR: a phantom row with no
+      // id/title, a TypeError on `title.length`, `ADR-0NaN` for the next number,
+      // and a matrix nested one level deeper on every create.
+      if (!/^ADR-\d+\.json$/i.test(file)) continue;
+      const adr = await this.fs.readJson<ADR>(`${this.adrDir}/${file}`);
+      if (adr && typeof adr.number === 'number') adrs.push(adr);
     }
 
     return adrs.sort((a, b) => b.number - a.number);

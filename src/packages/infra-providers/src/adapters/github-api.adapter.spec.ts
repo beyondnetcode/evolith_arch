@@ -182,4 +182,75 @@ describe('GitHubApiAdapter (GT-363)', () => {
       await expect(adapter.getRepository('octocat', 'some-repo')).rejects.toThrow(/status 500/);
     });
   });
+
+  describe('getFileContent()', () => {
+    it('decodes a file and passes the branch as ref', async () => {
+      fetchMock.mockResolvedValueOnce(makeResponse(200, { sha: 's', type: 'file', encoding: 'base64', content: Buffer.from('hello').toString('base64') }));
+      const adapter = new GitHubApiAdapter('t');
+      await expect(adapter.getFileContent('o', 'r', '.github/copilot instructions.md', 'main')).resolves.toBe('hello');
+      expect(fetchMock.mock.calls[0][0]).toBe('https://api.github.com/repos/o/r/contents/.github/copilot%20instructions.md?ref=main');
+    });
+
+    it('returns null for a missing file and rethrows other errors', async () => {
+      const adapter = new GitHubApiAdapter('t');
+      fetchMock.mockResolvedValueOnce(makeResponse(404, {}));
+      await expect(adapter.getFileContent('o', 'r', 'AGENTS.md')).resolves.toBeNull();
+      fetchMock.mockResolvedValueOnce(makeResponse(500, {}));
+      await expect(adapter.getFileContent('o', 'r', 'AGENTS.md')).rejects.toThrow(/status 500/);
+    });
+
+    it('refuses a directory', async () => {
+      fetchMock.mockResolvedValueOnce(makeResponse(200, []));
+      await expect(new GitHubApiAdapter('t').getFileContent('o', 'r', 'docs')).rejects.toThrow(/not a file/);
+    });
+  });
+
+  describe('commitFiles()', () => {
+    it('creates one commit with every file and moves the branch', async () => {
+      fetchMock
+        .mockResolvedValueOnce(makeResponse(200, { object: { sha: 'head' } }))
+        .mockResolvedValueOnce(makeResponse(200, { sha: 'head', tree: { sha: 'base-tree' } }))
+        .mockResolvedValueOnce(makeResponse(201, { sha: 'new-tree' }))
+        .mockResolvedValueOnce(makeResponse(201, { sha: 'new-commit' }))
+        .mockResolvedValueOnce(makeResponse(200, {}));
+      await new GitHubApiAdapter('t').commitFiles('o', 'r', {
+        branch: 'main',
+        message: 'chore: bridge',
+        files: [{ path: 'AGENTS.md', content: '# A' }, { path: '.mcp.json', content: '{}' }],
+      });
+      const calls = fetchMock.mock.calls.map(([url, init]) => [(init as RequestInit).method, url]);
+      expect(calls).toEqual([
+        ['GET', 'https://api.github.com/repos/o/r/git/refs/heads/main'],
+        ['GET', 'https://api.github.com/repos/o/r/git/commits/head'],
+        ['POST', 'https://api.github.com/repos/o/r/git/trees'],
+        ['POST', 'https://api.github.com/repos/o/r/git/commits'],
+        ['PATCH', 'https://api.github.com/repos/o/r/git/refs/heads/main'],
+      ]);
+      const body = (i: number) => JSON.parse((fetchMock.mock.calls[i][1] as RequestInit).body as string);
+      expect(body(2)).toEqual({
+        base_tree: 'base-tree',
+        tree: [
+          { path: 'AGENTS.md', mode: '100644', type: 'blob', content: '# A' },
+          { path: '.mcp.json', mode: '100644', type: 'blob', content: '{}' },
+        ],
+      });
+      expect(body(3)).toEqual({ message: 'chore: bridge', tree: 'new-tree', parents: ['head'] });
+      expect(body(4)).toEqual({ sha: 'new-commit' });
+    });
+
+    it('uses the default branch when none is given, and does nothing for no files', async () => {
+      const adapter = new GitHubApiAdapter('t');
+      await adapter.commitFiles('o', 'r', { message: 'm', files: [] });
+      expect(fetchMock).not.toHaveBeenCalled();
+      fetchMock
+        .mockResolvedValueOnce(makeResponse(200, { id: 1, name: 'r', full_name: 'o/r', clone_url: '', ssh_url: '', html_url: '', private: false, default_branch: 'trunk' }))
+        .mockResolvedValueOnce(makeResponse(200, { object: { sha: 'h' } }))
+        .mockResolvedValueOnce(makeResponse(200, { sha: 'h', tree: { sha: 't' } }))
+        .mockResolvedValueOnce(makeResponse(201, { sha: 'nt' }))
+        .mockResolvedValueOnce(makeResponse(201, { sha: 'nc' }))
+        .mockResolvedValueOnce(makeResponse(200, {}));
+      await adapter.commitFiles('o', 'r', { message: 'm', files: [{ path: 'a', content: 'b' }] });
+      expect(fetchMock.mock.calls[1][0]).toBe('https://api.github.com/repos/o/r/git/refs/heads/trunk');
+    });
+  });
 });

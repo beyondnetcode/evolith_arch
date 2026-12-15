@@ -15,3 +15,6 @@ export * from './gate-registry.service';
 // `evolith-profile` tool so neither surface re-derives the file's location,
 // format or active-profile precedence.
 export * from './profile-store.service';
+// #877 — the one writer of the lifecycle phase in a satellite's evolith.yaml,
+// shared by `evolith sdlc handoff` and the MCP `evolith-sdlc-handoff` tool.
+export * from './phase-manifest-writer';

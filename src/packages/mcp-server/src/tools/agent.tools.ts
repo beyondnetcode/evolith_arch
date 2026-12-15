@@ -9,12 +9,12 @@ import {
   BUILTIN_AGENTS,
   BUILTIN_AGENT_SUITES,
   BuiltinAgent,
-  buildBuiltinAgentRuleset,
   findBuiltinAgent,
   findBuiltinAgentSuite,
-  renderBuiltinAgentInstructions,
   suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
+import { AgentRegistry } from '@beyondnet/evolith-core-domain/application/agents/agent-registry';
+import { syncBridge } from './agent-bridge';
 
 interface AgentInfo {
   name: string;
@@ -49,7 +49,8 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
       mutative: true,
       execute: async (args) => {
         const dir = (args.dir as string) || process.cwd();
-        return agentInstall(args.name as string, (args.template as string) || 'standard', dir, fs);
+        const result = await agentInstall(args.name as string, (args.template as string) || 'standard', dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
       },
     },
     {
@@ -90,7 +91,11 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
         },
       },
       mutative: true,
-      execute: async (args) => agentUpgrade(args.name as string, (args.dir as string) || process.cwd(), fs),
+      execute: async (args) => {
+        const dir = (args.dir as string) || process.cwd();
+        const result = await agentUpgrade(args.name as string, dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
+      },
     },
     {
       schema: {
@@ -107,7 +112,11 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
         },
       },
       mutative: true,
-      execute: async (args) => agentRemove(args.name as string, (args.dir as string) || process.cwd(), fs),
+      execute: async (args) => {
+        const dir = (args.dir as string) || process.cwd();
+        const result = await agentRemove(args.name as string, dir, fs);
+        return { ...result, bridge: await syncBridge(dir, fs) };
+      },
     },
     {
       schema: {
@@ -128,14 +137,12 @@ export function createAgentTools(fs: IFileSystem): McpTool[] {
   ];
 }
 
-/** Writes a built-in agent exactly as the Core defines it — same ruleset and instructions as the CLI. */
+/**
+ * Writes a built-in agent through the core-domain agent registry — the same
+ * config, ruleset, registry entry and instructions the CLI writes (GH #878).
+ */
 async function writeBuiltinAgent(builtin: BuiltinAgent, dir: string, fs: IFileSystem) {
-  const rulesetDir = path.join(dir, 'rulesets', 'agents', builtin.name);
-  const rulesetPath = path.join(rulesetDir, 'agent.rules.json');
-  await fs.ensureDir(rulesetDir);
-  await fs.writeJson(rulesetPath, buildBuiltinAgentRuleset(builtin));
-  const instructionsPath = path.join(rulesetDir, builtin.instructionsFile);
-  await fs.writeFile(instructionsPath, renderBuiltinAgentInstructions(builtin));
+  const { rulesetPath, instructionsPath } = await new AgentRegistry(fs).installBuiltinAgent(dir, builtin);
   return { rulesetPath, instructionsPath };
 }
 
@@ -174,10 +181,17 @@ async function agentInstall(name: string, template: string, dir: string, fs: IFi
   // Validate a custom name against path traversal (H4 / CWE-22). Built-in
   // agents above are written under their canonical catalog name only.
   const sanitizedName = sanitizePathInput(name, dir);
-  const rulesetDir = path.join(dir, 'rulesets', 'agents', path.basename(sanitizedName));
-  const rulesetPath = path.join(rulesetDir, 'agent.rules.json');
-  await fs.ensureDir(rulesetDir);
-  await fs.writeJson(rulesetPath, getAgentTemplate(name, template));
+  const agentName = path.basename(sanitizedName);
+  const registry = new AgentRegistry(fs);
+  const ruleset = getAgentTemplate(name, template);
+  await registry.installAgent(dir, {
+    name: agentName,
+    version: ruleset.agent.version,
+    template,
+    rulesetFiles: ['agent.rules.json'],
+    installedAt: ruleset.agent.installedAt,
+  }, ruleset);
+  const rulesetPath = registry.rulesetPath(dir, agentName);
   return {
     success: true,
     agent: name,
@@ -214,32 +228,19 @@ function suggestedSuites(installed: readonly { name: string }[]) {
   }));
 }
 
+/** Same records as the CLI's `agents --list`: the registry merged with the agent directories. */
 async function agentList(dir: string, fs: IFileSystem) {
-  const agentsDir = path.join(dir, 'rulesets', 'agents');
-  if (!(await fs.exists(agentsDir))) {
+  const registry = new AgentRegistry(fs);
+  if (!(await fs.exists(registry.agentsDir(dir)))) {
     return { agents: [], message: 'No agents directory found', suggested: suggestedAgents([]), suites: suggestedSuites([]) };
   }
-  const names = await fs.readdirNames(agentsDir);
-  const agents: AgentInfo[] = [];
-  for (const entry of names) {
-    const agentDir = path.join(agentsDir, entry);
-    const stat = await fs.stat(agentDir);
-    if (stat.isDirectory()) {
-      const rulesetPath = path.join(agentDir, 'agent.rules.json');
-      if (await fs.exists(rulesetPath)) {
-        const ruleset = (await fs.readJson(rulesetPath)) as {
-          agent?: { version?: string; template?: string; installedAt?: string };
-        };
-        agents.push({
-          name: entry,
-          version: ruleset.agent?.version || '1.0.0',
-          template: ruleset.agent?.template || 'standard',
-          installedAt: ruleset.agent?.installedAt || new Date().toISOString(),
-          rulesetPath,
-        });
-      }
-    }
-  }
+  const agents: AgentInfo[] = (await registry.discover(dir)).map(a => ({
+    name: a.name,
+    version: a.version,
+    template: a.template,
+    installedAt: a.installedAt || new Date().toISOString(),
+    rulesetPath: registry.rulesetPath(dir, a.name),
+  }));
   return { agents, count: agents.length, suggested: suggestedAgents(agents), suites: suggestedSuites(agents) };
 }
 
@@ -293,21 +294,18 @@ async function agentValidate(name: string, dir: string, fs: IFileSystem) {
   };
 }
 
+/** Bumps the version in the ruleset, config and registry entry, like the CLI's `agents upgrade`. */
 async function agentUpgrade(name: string, dir: string, fs: IFileSystem) {
-  const rulesetPath = path.join(dir, 'rulesets', 'agents', name, 'agent.rules.json');
-  if (!(await fs.exists(rulesetPath))) throw new Error(`Agent '${name}' not found`);
-  const ruleset = (await fs.readJson(rulesetPath)) as { agent?: { version?: string } };
-  const currentVersion = ruleset.agent?.version || '1.0.0';
-  const newVersion = incrementVersion(currentVersion);
-  ruleset.agent!.version = newVersion;
-  await fs.writeJson(rulesetPath, ruleset);
-  return { success: true, agent: name, fromVersion: currentVersion, toVersion: newVersion };
+  const upgraded = await new AgentRegistry(fs).upgradeAgent(dir, name);
+  if (!upgraded) throw new Error(`Agent '${name}' not found`);
+  return { success: true, agent: name, fromVersion: upgraded.fromVersion, toVersion: upgraded.toVersion };
 }
 
+/** Removes the agent's directory and its registry entry. */
 async function agentRemove(name: string, dir: string, fs: IFileSystem) {
-  const agentDir = path.join(dir, 'rulesets', 'agents', name);
-  if (!(await fs.exists(agentDir))) throw new Error(`Agent '${name}' not found`);
-  await fs.remove(agentDir);
+  const registry = new AgentRegistry(fs);
+  if (!(await fs.exists(registry.agentDir(dir, name)))) throw new Error(`Agent '${name}' not found`);
+  await registry.removeAgent(dir, name);
   return { success: true, agent: name, message: `Agent '${name}' removed successfully` };
 }
 
@@ -359,8 +357,3 @@ function getAgentTemplate(name: string, template: string) {
   };
 }
 
-function incrementVersion(version: string): string {
-  const parts = version.split('.').map(Number);
-  parts[2]++;
-  return parts.join('.');
-}

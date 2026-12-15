@@ -132,6 +132,19 @@ describe("HandoffCommand", () => {
         "phase-2",
         [],
         expect.any(String),
+        { persist: true, dryRun: false },
+      );
+    });
+
+    it("asks the use case for a dry run with --dry-run (#877)", async () => {
+      await command.run([], { from: "phase-1", to: "phase-2", dryRun: true });
+
+      expect(mockExecute).toHaveBeenCalledWith(
+        "phase-1",
+        "phase-2",
+        [],
+        expect.any(String),
+        { persist: true, dryRun: true },
       );
     });
 
@@ -158,6 +171,7 @@ describe("HandoffCommand", () => {
         "phase-2",
         [],
         expect.any(String),
+        { persist: true, dryRun: false },
       );
     });
   });

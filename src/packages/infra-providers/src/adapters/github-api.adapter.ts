@@ -5,6 +5,7 @@ import type {
   BranchProtectionRules,
   GitHubFileParams,
   GitHubTokenInfo,
+  GitHubCommitFilesParams,
 } from '@beyondnet/evolith-core-domain';
 
 /** Raw GitHub REST API v3 repo shape (only fields we map) */
@@ -26,6 +27,18 @@ interface GitHubRawUser {
 
 interface GitHubRawFileContent {
   sha: string;
+  type?: string;
+  content?: string;
+  encoding?: string;
+}
+
+interface GitHubRawRef {
+  object: { sha: string };
+}
+
+interface GitHubRawCommit {
+  sha: string;
+  tree: { sha: string };
 }
 
 interface GitHubRawHook {
@@ -227,6 +240,44 @@ export class GitHubApiAdapter implements IGitHubApiClient {
     await this.request<unknown>('PUT', `/repos/${owner}/${repo}/contents/${params.path}`, body);
   }
 
+  async getFileContent(owner: string, repo: string, path: string, branch?: string): Promise<string | null> {
+    const query = branch ? `?ref=${encodeURIComponent(branch)}` : '';
+    try {
+      const { data } = await this.request<GitHubRawFileContent | unknown[]>(
+        'GET',
+        `/repos/${owner}/${repo}/contents/${encodePath(path)}${query}`,
+      );
+      if (Array.isArray(data) || data.type !== 'file' || typeof data.content !== 'string') {
+        throw new Error(`${path} is not a file in ${owner}/${repo}`);
+      }
+      return Buffer.from(data.content, (data.encoding as BufferEncoding | undefined) ?? 'base64').toString('utf-8');
+    } catch (error) {
+      if (error instanceof Error && /status 404/.test(error.message)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** One commit with every file, through the Git Data API (ref → tree → commit → ref). */
+  async commitFiles(owner: string, repo: string, params: GitHubCommitFilesParams): Promise<void> {
+    if (params.files.length === 0) return;
+    const branch = params.branch ?? (await this.getRepository(owner, repo))?.defaultBranch ?? 'main';
+    const refPath = `/repos/${owner}/${repo}/git/refs/heads/${encodePath(branch)}`;
+    const { data: ref } = await this.request<GitHubRawRef>('GET', refPath);
+    const { data: parent } = await this.request<GitHubRawCommit>('GET', `/repos/${owner}/${repo}/git/commits/${ref.object.sha}`);
+    const { data: tree } = await this.request<{ sha: string }>('POST', `/repos/${owner}/${repo}/git/trees`, {
+      base_tree: parent.tree.sha,
+      tree: params.files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', content: f.content })),
+    });
+    const { data: commit } = await this.request<{ sha: string }>('POST', `/repos/${owner}/${repo}/git/commits`, {
+      message: params.message,
+      tree: tree.sha,
+      parents: [ref.object.sha],
+    });
+    await this.request<unknown>('PATCH', refPath, { sha: commit.sha });
+  }
+
   async createWebhook(
     owner: string,
     repo: string,
@@ -251,4 +302,9 @@ export class GitHubApiAdapter implements IGitHubApiClient {
   async addTopics(owner: string, repo: string, topics: string[]): Promise<void> {
     await this.request<unknown>('PUT', `/repos/${owner}/${repo}/topics`, { names: topics });
   }
+}
+
+/** Encodes each segment of a repository path, keeping the slashes. */
+function encodePath(p: string): string {
+  return p.split('/').map(encodeURIComponent).join('/');
 }

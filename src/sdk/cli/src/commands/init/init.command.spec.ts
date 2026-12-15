@@ -80,6 +80,16 @@ jest.mock('../../infrastructure/observability', () => ({
   },
 }));
 
+const mockSyncBridge = jest.fn();
+jest.mock('@beyondnet/evolith-core-domain/application/agents/assistant-bridge', () => ({
+  syncAssistantBridge: (...args: unknown[]) => mockSyncBridge(...args),
+}));
+const mockWriteBuiltin = jest.fn();
+jest.mock('../../infrastructure/adapters/builtin-agent-installer', () => ({
+  ...jest.requireActual('../../infrastructure/adapters/builtin-agent-installer'),
+  writeBuiltinAgentFiles: (...args: unknown[]) => mockWriteBuiltin(...args),
+}));
+
 import * as p from '@clack/prompts';
 import { InitializeProjectUseCase } from '@beyondnet/evolith-core-domain/application/services';
 import { PromptService } from '../../infrastructure/prompts/prompt.service';
@@ -137,6 +147,7 @@ describe('InitCommand', () => {
     mockExecute.mockReset();
     mockExecute.mockResolvedValue(defaultResult);
     mockAskInitOptions.mockReset();
+    mockSyncBridge.mockResolvedValue({ agents: [], instructionsCreated: [], written: ['AGENTS.md', 'CLAUDE.md', '.mcp.json'], unchanged: [], removed: [], skipped: [] });
   });
 
   afterEach(() => {
@@ -411,6 +422,45 @@ describe('InitCommand', () => {
       const env = JSON.parse(printed[printed.length - 1]);
       expect(env.success).toBe(true);
       expect(env.meta.command).toBe('evolith init');
+    });
+  });
+
+  describe('agents and the assistant bridge', () => {
+    const lastEnvelope = () => {
+      const printed = logSpy.mock.calls.map((c: unknown[]) => String(c[0])).filter((x: string) => x.trim().startsWith('{'));
+      return JSON.parse(printed[printed.length - 1]);
+    };
+
+    it('writes the assistant files even when no agent is requested, and suggests the suite', async () => {
+      await command.executeCommand([], { name: 'sat', yes: true, format: 'json' } as never);
+      expect(mockSyncBridge).toHaveBeenCalledWith(expect.anything(), process.cwd(), expect.objectContaining({ dryRun: false }));
+      expect(mockWriteBuiltin).not.toHaveBeenCalled();
+      const env = lastEnvelope();
+      expect(env.data.artifacts).toEqual(expect.arrayContaining(['AGENTS.md', 'CLAUDE.md', '.mcp.json']));
+      expect(env.data.nextSteps).toContain('evolith agents --install sdlc');
+    });
+
+    it('`--agents sdlc` installs the 13 built-in agents before generating the bridge', async () => {
+      await command.executeCommand([], { name: 'sat', yes: true, format: 'json', agents: 'sdlc' } as never);
+      const names = mockWriteBuiltin.mock.calls.map(c => (c[2] as { name: string }).name);
+      expect(names).toHaveLength(13);
+      expect(names).toEqual(expect.arrayContaining(['kratos', 'orchestrator', 'winston', 'devops']));
+      expect(mockSyncBridge.mock.invocationCallOrder[0]).toBeGreaterThan(Math.max(...mockWriteBuiltin.mock.invocationCallOrder));
+      const env = lastEnvelope();
+      expect(env.data.artifacts).toContain('rulesets/agents/winston/AGENT.md');
+      expect(env.data.nextSteps).not.toContain('evolith agents --install sdlc');
+    });
+
+    it('warns about unknown agent names instead of dropping them silently', async () => {
+      await command.executeCommand([], { name: 'sat', yes: true, format: 'json', agents: 'kratos,bmad' } as never);
+      expect(mockWriteBuiltin).toHaveBeenCalledTimes(1);
+      expect(lastEnvelope().data.warnings).toEqual(expect.arrayContaining([expect.stringContaining('bmad')]));
+    });
+
+    it('`--dry-run` plans the bridge without writing agents', async () => {
+      await command.executeCommand([], { name: 'sat', yes: true, format: 'json', agents: 'kratos', dryRun: true } as never);
+      expect(mockWriteBuiltin).not.toHaveBeenCalled();
+      expect(mockSyncBridge).toHaveBeenCalledWith(expect.anything(), process.cwd(), expect.objectContaining({ dryRun: true }));
     });
   });
 

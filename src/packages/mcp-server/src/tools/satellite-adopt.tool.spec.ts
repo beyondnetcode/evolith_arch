@@ -3,6 +3,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { SatelliteAdoptTool } from './satellite-adopt.tool';
 
+// The assistant setup commits through a GitHub client; never the real API here.
+const mockGitHubClient = {
+  getFileContent: jest.fn(),
+  commitFiles: jest.fn(),
+  pushFile: jest.fn(),
+};
+jest.mock('./satellite-assistant', () => ({
+  ...jest.requireActual('./satellite-assistant'),
+  createGitHubClient: jest.fn(() => mockGitHubClient),
+}));
+
 const repoResponse = {
   id: 1,
   name: 'ums',
@@ -36,6 +47,9 @@ describe('SatelliteAdoptTool', () => {
 
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
+    mockGitHubClient.getFileContent.mockReset().mockResolvedValue(null);
+    mockGitHubClient.commitFiles.mockReset().mockResolvedValue(undefined);
+    mockGitHubClient.pushFile.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -191,5 +205,25 @@ describe('SatelliteAdoptTool', () => {
     await expect(
       tool.execute({ repoUrl: 'https://github.com/beyondnetcode/ums' }),
     ).rejects.toThrow('token is required');
+  });
+
+  it('merges the bridge with the repository files instead of clobbering them', async () => {
+    fetchSpy.mockResolvedValueOnce(okResponse(repoResponse));
+    mockGitHubClient.getFileContent.mockImplementation(async (_o: string, _r: string, p: string) =>
+      p === 'CLAUDE.md' ? '# Mine\n\nKeep me.\n' : p === '.cursor/rules/evolith-agents.mdc' ? 'hand-written\n' : null);
+    const dir = await tempDir();
+    const tool = new SatelliteAdoptTool();
+
+    const result = (await tool.execute({
+      repoUrl: 'https://github.com/beyondnetcode/ums', token: 'tok', path: dir, agents: ['sdlc'],
+    })) as { assistant: any };
+
+    const params = mockGitHubClient.commitFiles.mock.calls[0][2];
+    const claude = params.files.find((f: { path: string }) => f.path === 'CLAUDE.md');
+    expect(claude.content).toContain('Keep me.');
+    expect(claude.content).toContain('@AGENTS.md');
+    expect(params.files.some((f: { path: string }) => f.path === '.cursor/rules/evolith-agents.mdc')).toBe(false);
+    expect(result.assistant.skipped).toEqual([expect.objectContaining({ path: '.cursor/rules/evolith-agents.mdc' })]);
+    expect(result.assistant.agents).toContain('kratos');
   });
 });
