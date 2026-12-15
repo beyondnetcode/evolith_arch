@@ -90,6 +90,23 @@
       }
     },
     {
+      "id": "collect-forge-facts",
+      "name": "Collect forge facts",
+      "description": "ADR-0132 / C-22 - derive `satellite.git` and `satellite.ci` from the satellite's forge (pull requests, reviews, commits, releases, branch protection, CI workflows) into an EvaluationFacts document for `validate --facts`. An unestablished facet is omitted, never guessed.",
+      "cli": {
+        "exposed": true,
+        "command": "facts"
+      },
+      "mcp": {
+        "exposed": false,
+        "exempt": "Excluded by ADR-0132 together with ADR-0101/ADR-0080: collection runs client-side with the caller's forge token, which never reaches the Core. An agent runs `evolith facts` locally and hands the document to `evolith-validate` as facts."
+      },
+      "rest": {
+        "exposed": false,
+        "exempt": "Same as MCP: the stateless Core never receives a forge credential nor fetches its own context (ADR-0101, ADR-0080). REST callers supply the collected document as `facts` on the evaluation request."
+      }
+    },
+    {
       "id": "architecture-validate",
       "name": "Architecture rules validation",
       "description": "Validate repository architecture against F1/F2/F3 rules with optional deep analysis",

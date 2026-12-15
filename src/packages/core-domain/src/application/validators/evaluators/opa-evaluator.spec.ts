@@ -853,6 +853,25 @@ describe('a rule whose fact this run did not supply is skipped, not decided · G
     expect(passed.notAVerdict).toBeUndefined();
   });
 
+  it('(e) ADR-0132: a SUPPLIED facet is judged field by field — an omitted field keeps its rule skipped', async () => {
+    // A forge collector established branch naming but not tags. GIT-04 reads the field it
+    // omitted; reading `undefined` as "no violation" would be a pass nobody earned.
+    const { evaluator } = bundle({
+      declared: ['GIT-01', 'GIT-04'],
+      inputs: { 'GIT-01': ['input.satellite.git.branchNameInvalid'], 'GIT-04': ['input.satellite.git.releaseTagInvalid'] },
+      violations: [fired('GIT-01', 'opa-gitflow-branching')],
+    });
+
+    const [git01, git04] = await evaluator.evaluateAll([rule('GIT-01'), rule('GIT-04')], {
+      ...ctx,
+      facts: { satellite: { git: { branchNameInvalid: true } } },
+    });
+
+    expect(git01.result).toBe('failed');
+    expect(git04).toMatchObject({ result: 'skipped', evaluability: 'supplied-facet-absent' });
+    expect(git04.message).toMatch(/`input\.satellite\.git\.releaseTagInvalid`/);
+  });
+
   it('(d) a facet the builder OBSERVES never blocks a verdict, whatever it observed', async () => {
     // `satellite.files` is always emitted (an empty listing is a fact) and
     // `satellite.packageJson` is `null` when there is none — both are answers.

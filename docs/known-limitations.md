@@ -17,10 +17,10 @@ _Measured 2026-12-14 by `73-validate-engine-coverage-parity.mjs --write` — one
 
 | Scenario | Engine | In scope | Decided | Skipped | …fact not supplied | …adapter needed | …documentation | …engine debt | Not applicable |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| this repository | native (default) | 357 | 109 | 248 | 37 | 65 | 140 | 6 | 60 |
-| this repository | `--engine opa` | 357 | 28 | 329 | 146 | 1 | 140 | 42 | 60 |
-| satellite fresh from `init` | native (default) | 149 | 49 | 100 | 30 | 60 | 4 | 6 | 268 |
-| satellite fresh from `init` | `--engine opa` | 149 | 2 | 147 | 115 | 1 | 0 | 31 | 268 |
+| this repository | native (default) | 358 | 109 | 249 | 37 | 65 | 141 | 6 | 60 |
+| this repository | `--engine opa` | 358 | 28 | 330 | 146 | 1 | 141 | 42 | 60 |
+| satellite fresh from `init` | native (default) | 149 | 49 | 100 | 30 | 60 | 4 | 6 | 269 |
+| satellite fresh from `init` | `--engine opa` | 149 | 2 | 147 | 115 | 1 | 0 | 31 | 269 |
 <!-- engine-coverage:end -->
 
 **How to read it.** *Fact not supplied* is a posture only the repository's owners can declare — tenant filtering, the runtime intent, the CI system's findings; the OPA policies decide those when the caller supplies them through `facts.satellite` (GT-694), and the native engine never does. That is the one reason left to run `--engine opa`, and it is not coverage: on a bare run the default decides more, on both rows. *Adapter needed* is an external or running system nobody has wired through the enforcer seam yet. *Documentation* is a rule with no check as written — mostly the generated ADR-conformance placeholders, `documentation-only` on both engines by decision. *Engine debt* is a handler or a policy nobody wrote; every one carries a recorded decision in [`engine-coverage-decisions.json`](../.harness/scripts/ci/engine-coverage-decisions.json), and the OPA-only side of the [coverage baseline](../.harness/scripts/ci/engine-coverage-parity.baseline.json) is empty. The report says the same thing in the same groups: when an engine skips more than it checks, its `GOV-ENGINE-COVERAGE` row states that run's split.

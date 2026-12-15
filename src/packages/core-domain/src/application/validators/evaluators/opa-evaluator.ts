@@ -75,8 +75,14 @@ export function facetOfInputPath(path: string): string | null {
  * a caller who supplied `{ multiTenancy: { applicationFiltering: false } }` supplied the
  * facet. A key the builder never set and no caller sent is the one case that means the
  * bundle was asked about something nobody stated.
+ *
+ * ADR-0132 — a facet the CALLER supplied (`suppliedFacets`, from `facts.satellite`) is
+ * judged field by field: a collector that could establish `satellite.git.branchNameInvalid`
+ * but not `releaseTagInvalid` omits the second, and the rule reading it must stay
+ * skipped rather than read `undefined` as "no violation". Facets the builder observes
+ * keep the facet granularity above, where an absent field can itself be the fact.
  */
-export function absentFacets(input: unknown, paths: readonly string[]): string[] {
+export function absentFacets(input: unknown, paths: readonly string[], suppliedFacets?: ReadonlySet<string>): string[] {
   const missing = new Set<string>();
   for (const path of paths) {
     const facet = facetOfInputPath(path);
@@ -91,8 +97,23 @@ export function absentFacets(input: unknown, paths: readonly string[]): string[]
       node = (node as Record<string, unknown>)[segment];
     }
     if (!present) missing.add(facet);
+    else if (path !== facet && suppliedFacets?.has(facet) && !hasPath(input, path)) missing.add(path);
   }
   return [...missing].sort();
+}
+
+function hasPath(input: unknown, path: string): boolean {
+  let node: unknown = input;
+  for (const segment of path.split('.').slice(1)) {
+    if (node === null || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, segment)) return false;
+    node = (node as Record<string, unknown>)[segment];
+  }
+  return true;
+}
+
+/** ADR-0132 — the `input.satellite.<key>` facets this run's caller supplied. */
+export function suppliedSatelliteFacets(ctx: { facts?: { satellite?: Readonly<Record<string, unknown>> } }): ReadonlySet<string> {
+  return new Set(Object.keys(ctx.facts?.satellite ?? {}).map((key) => `input.satellite.${key}`));
 }
 
 /**
@@ -179,8 +200,9 @@ function skippedForAbsentFacets(
   rule: NormalizedRule,
   input: unknown,
   inputPaths: ReadonlyMap<string, readonly string[]>,
+  suppliedFacets?: ReadonlySet<string>,
 ): RuleEvaluationResult | null {
-  const missing = absentFacets(input, inputPaths.get(rule.id) ?? []);
+  const missing = absentFacets(input, inputPaths.get(rule.id) ?? [], suppliedFacets);
   if (missing.length === 0) return null;
   return {
     rule,
@@ -458,6 +480,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
         const declared = this.readDeclaredRuleIds(policyCache, opaUrl);
         // GT-716 AC1 — and what each of them reads, so an absent fact is a skip below.
         const inputPaths = declared ? this.readRuleInputPaths(policyCache, opaUrl) : null;
+        const supplied = suppliedSatelliteFacets(ctx);
         // ADR-0131 — a verdict needs both tables: the declared ids say the bundle can
         // decide the rule, the input paths say the premise it reads was supplied.
         // Without the second, a predicate over an absent facet passes (or fires) on
@@ -473,7 +496,7 @@ export class OpaEvaluator implements IRuleEvaluatorStrategy {
           // are read, because a violation raised on a missing premise is the case, not
           // an exception to it; the violations were claimed above so they are not
           // reported as orphans of a rule that was never asked.
-          const unasked = declared?.has(rule.id) && inputPaths ? skippedForAbsentFacets(rule, input, inputPaths) : null;
+          const unasked = declared?.has(rule.id) && inputPaths ? skippedForAbsentFacets(rule, input, inputPaths, supplied) : null;
           if (unasked) return unasked;
           if (ruleViolations.length > 0) {
             return {

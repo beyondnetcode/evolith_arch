@@ -3,7 +3,7 @@
   "compatibilityPolicy": "semver-major",
   "producer": {
     "package": "@beyondnet/evolith-cli",
-    "version": "1.7.0"
+    "version": "1.8.0"
   },
   "schemas": [
     {

@@ -138,7 +138,9 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // placeholder of its own while the superseded one keeps the placeholder it already had.
   // 139 -> 140 on 2026-12-14: ADR-0131's (a native run delegates supplied-fact rules to
   // OPA). Same mechanism: one accepted ADR, one generated conformance placeholder.
-  'documentation-only': 140,
+  // 140 -> 141 on 2026-12-14: ADR-0132's (forge facts collected client-side) generated
+  // conformance placeholder, the same shape.
+  'documentation-only': 141,
   'unimplemented-native': 14,
   'needs-external-system': 33,
   'needs-runtime': 22,
@@ -326,9 +328,10 @@ describe('GT-595 · the published breakdown, with its denominator', () => {
     // 142 -> 143 on 2026-12-12: ADR-0130's generated conformance placeholder (maturity
     // evidence renewed from green runs), the same +1 recorded against `documentation-only`.
     // 143 -> 144 on 2026-12-14: ADR-0131's generated conformance placeholder, the same +1.
-    expect(SUMMARY.nonExecutable).toBe(144);
-    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 144);
-    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(144);
+    // 144 -> 145 on 2026-12-14: ADR-0132's, the same +1.
+    expect(SUMMARY.nonExecutable).toBe(145);
+    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 145);
+    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(145);
   });
 
   it('names the blocking rules that can never produce a verdict', () => {
@@ -400,8 +403,9 @@ describe('GT-595 · the handler slice that landed', () => {
     // arrives CLAIMED by the conformance handler rather than in the unclaimed pile.
     // 138 -> 139 on 2026-12-12: ADR-0130 (maturity evidence renewed from green runs). Same shape.
     // 139 -> 140 on 2026-12-14: ADR-0131 (supplied-fact rules delegated to OPA). Same shape.
+    // 140 -> 141 on 2026-12-14: ADR-0132 (forge facts collected client-side). Same shape.
     const adrConformance = CORPUS.filter(r => r.category === 'adr-conformance');
-    expect(adrConformance).toHaveLength(140);
+    expect(adrConformance).toHaveLength(141);
     expect(adrConformance.every(claims)).toBe(true);
   });
 

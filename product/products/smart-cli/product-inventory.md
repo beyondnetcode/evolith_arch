@@ -7,9 +7,9 @@ Generated inventory of the installable Evolith CLI and MCP surface. Do not edit 
 
 | Field | Value |
 |---|---|
-| Package | `@beyondnet/evolith-cli@1.7.0` |
+| Package | `@beyondnet/evolith-cli@1.8.0` |
 | Binary | `evolith`, `evolith-cli` |
-| CLI commands | 38 |
+| CLI commands | 39 |
 | MCP tools | 55 |
 | MCP resources | 12 |
 | MCP prompts | 8 |
