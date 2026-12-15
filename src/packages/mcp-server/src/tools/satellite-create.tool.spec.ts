@@ -3,6 +3,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { SatelliteCreateTool } from './satellite-create.tool';
 
+// The assistant setup commits through a GitHub client; never the real API here.
+const mockGitHubClient = {
+  getFileContent: jest.fn(),
+  commitFiles: jest.fn(),
+  pushFile: jest.fn(),
+};
+jest.mock('./satellite-assistant', () => ({
+  ...jest.requireActual('./satellite-assistant'),
+  createGitHubClient: jest.fn(() => mockGitHubClient),
+}));
+
 const repoResponse = {
   id: 1,
   name: 'my-sat',
@@ -36,6 +47,9 @@ describe('SatelliteCreateTool', () => {
 
   beforeEach(() => {
     fetchSpy = jest.spyOn(global, 'fetch');
+    mockGitHubClient.getFileContent.mockReset().mockResolvedValue(null);
+    mockGitHubClient.commitFiles.mockReset().mockResolvedValue(undefined);
+    mockGitHubClient.pushFile.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -217,5 +231,39 @@ describe('SatelliteCreateTool', () => {
   it('throws when owner is missing', async () => {
     const tool = new SatelliteCreateTool();
     await expect(tool.execute({ token: 't', name: 'x' })).rejects.toThrow('owner is required');
+  });
+
+  it('commits the requested agents and the assistant bridge to the new repository', async () => {
+    fetchSpy.mockResolvedValueOnce(okResponse(repoResponse));
+    const dir = await tempDir();
+    const tool = new SatelliteCreateTool();
+
+    const result = (await tool.execute({
+      token: 'tok', name: 'my-sat', owner: 'beyondnetcode', path: dir, agents: 'kratos,bogus',
+    })) as { assistant: any };
+
+    expect(mockGitHubClient.commitFiles).toHaveBeenCalledTimes(1);
+    const [owner, repo, params] = mockGitHubClient.commitFiles.mock.calls[0];
+    expect([owner, repo, params.branch]).toEqual(['beyondnetcode', 'my-sat', 'main']);
+    const paths = params.files.map((f: { path: string }) => f.path);
+    expect(paths).toEqual(expect.arrayContaining([
+      'rulesets/agents/kratos/AGENT.md', 'rulesets/agents/agents-registry.json',
+      'AGENTS.md', 'CLAUDE.md', '.claude/agents/kratos.md', '.mcp.json',
+    ]));
+    expect(result.assistant).toMatchObject({ agents: ['kratos'], unknown: ['bogus'] });
+    // A fresh repository is not read back.
+    expect(mockGitHubClient.getFileContent).not.toHaveBeenCalled();
+  });
+
+  it('still returns the satellite when the assistant commit fails', async () => {
+    fetchSpy.mockResolvedValueOnce(okResponse(repoResponse));
+    mockGitHubClient.commitFiles.mockRejectedValueOnce(new Error('boom'));
+    const dir = await tempDir();
+    const tool = new SatelliteCreateTool();
+
+    const result = (await tool.execute({ token: 'tok', name: 'my-sat', owner: 'beyondnetcode', path: dir })) as any;
+
+    expect(result.satellite.name).toBe('my-sat');
+    expect(result.assistant.error).toBe('boom');
   });
 });

@@ -307,4 +307,32 @@ describe('SatelliteAdoptCommand', () => {
     expect(command.parseOwner('org')).toBe('org');
     expect(command.parseFormat('json')).toBe('json');
   });
+
+  describe('--agents (#880)', () => {
+    it('always asks the use case for the assistant bridge, with the requested agents', async () => {
+      await command.executeCommand([], { repo: 'https://github.com/myorg/myrepo', format: 'json', agents: 'sdlc, kratos' });
+      expect(executeMock.mock.calls[0][0].assistant.agents).toEqual(['sdlc', 'kratos']);
+
+      await command.executeCommand([], { repo: 'https://github.com/myorg/myrepo', format: 'json' });
+      expect(executeMock.mock.calls[1][0].assistant.agents).toEqual([]);
+    });
+
+    it('puts the assistant summary and its warnings in the json envelope', async () => {
+      const assistant = { agents: ['kratos'], unknown: ['nope'], written: ['AGENTS.md'], unchanged: [], skipped: [{ path: 'CLAUDE.md', reason: 'edited' }] };
+      executeMock.mockResolvedValueOnce({ ...satellite(), assistant });
+      await command.executeCommand([], { repo: 'https://github.com/myorg/myrepo', format: 'json', agents: 'kratos,nope' });
+      const envelope = JSON.parse(logSpy.mock.calls.map(c => c[0]).join(''));
+      expect(envelope.data.assistant).toEqual(assistant);
+      expect(envelope.data.warnings).toEqual([
+        expect.stringContaining('Unknown agent(s) not installed: nope'),
+        'CLAUDE.md: edited',
+      ]);
+    });
+
+    it('shows the warnings in human mode', async () => {
+      executeMock.mockResolvedValueOnce({ ...satellite(), assistant: { agents: [], unknown: [], written: [], unchanged: [], skipped: [], error: 'boom' } });
+      await command.executeCommand([], { repo: 'https://github.com/myorg/myrepo', topology: 'monolith', phase: 'alpha', token: 't' });
+      expect(promptService.showWarning).toHaveBeenCalledWith(expect.stringContaining('Agents/assistant files not set up: boom'));
+    });
+  });
 });
