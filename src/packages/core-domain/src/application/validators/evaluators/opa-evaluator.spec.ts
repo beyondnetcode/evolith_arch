@@ -5,6 +5,7 @@ import {
   RULE_INPUT_PATHS_ENTRYPOINT,
   absentFacets,
   facetOfInputPath,
+  readsOnlySuppliedFacets,
   violationBelongsToRule,
 } from './opa-evaluator';
 import { createMockFileSystem, createMockLogger } from '../../../test/mocks';
@@ -870,6 +871,27 @@ describe('a rule whose fact this run did not supply is skipped, not decided · G
     expect(git01.result).toBe('failed');
     expect(git04).toMatchObject({ result: 'skipped', evaluability: 'supplied-facet-absent' });
     expect(git04.message).toMatch(/`input\.satellite\.git\.releaseTagInvalid`/);
+  });
+
+  it('(e) ADR-0133: a verdict resting only on supplied facets says so; one that reads an observed facet does not', async () => {
+    const { evaluator } = bundle({
+      declared: ['TPY-05', 'MIXED'],
+      inputs: {
+        'TPY-05': ['input.satellite.testing.businessLogicCoverage'],
+        MIXED: ['input.satellite.testing.domainCoverage', 'input.satellite.files'],
+      },
+      violations: [fired('TPY-05', 'opa-testing-pyramid')],
+    });
+
+    const [tpy05, mixed] = await evaluator.evaluateAll([rule('TPY-05'), rule('MIXED')], {
+      ...ctx,
+      facts: { satellite: { testing: { businessLogicCoverage: 61, domainCoverage: 97 } } },
+    });
+
+    expect(tpy05).toMatchObject({ result: 'failed', premisesSupplied: true });
+    expect(mixed.result).toBe('passed');
+    expect(mixed.premisesSupplied).toBeUndefined();
+    expect(readsOnlySuppliedFacets([], new Set(['input.satellite.testing']))).toBe(false);
   });
 
   it('(d) a facet the builder OBSERVES never blocks a verdict, whatever it observed', async () => {

@@ -13,7 +13,7 @@ Auditoría completa de nuestras propias afirmaciones, con qué bloquea cada pend
 `evolith validate` corre por defecto el evaluador nativo; `--engine opa` evalúa con el bundle Rego compilado. Deciden partes distintas del mismo corpus y ninguno es superconjunto del otro. Qué decide cada uno, y por qué salta el resto, lo mide CI en cada corrida — `73-validate-engine-coverage-parity.mjs`, sobre una exportación del árbol versionado y sobre un satélite recién salido de `init` — y la tabla de abajo la escribe ese guard, no una mano: cuando las cifras se mueven, CI falla hasta que el guard las reescribe (AC5 de GT-716).
 
 <!-- engine-coverage:begin -->
-_Medido el 2026-12-14 por `73-validate-engine-coverage-parity.mjs --write` — un `evolith validate --engine <e> --format json` por motor y escenario, sobre una exportación del árbol versionado y sobre un satélite recién salido de `evolith init`. CI regenera esta tabla y falla cuando difiere de la medición; edita el guard, no la tabla._
+_Medido el 2026-12-15 por `73-validate-engine-coverage-parity.mjs --write` — un `evolith validate --engine <e> --format json` por motor y escenario, sobre una exportación del árbol versionado y sobre un satélite recién salido de `evolith init`. CI regenera esta tabla y falla cuando difiere de la medición; edita el guard, no la tabla._
 
 | Escenario | Motor | En alcance | Decididas | Saltadas | …hecho no suministrado | …falta adaptador | …documentación | …deuda del motor | No aplicables |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|

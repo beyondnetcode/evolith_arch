@@ -9,24 +9,9 @@
   "properties": {
     "satellite": {
       "type": "object",
-      "required": [
-        "testing"
-      ],
       "properties": {
         "testing": {
           "type": "object",
-          "required": [
-            "unitTestPercentage",
-            "integrationTestPercentage",
-            "e2eTestPercentage",
-            "unitTestsExecuteIo",
-            "businessLogicCoverage",
-            "domainCoverage",
-            "applicationCoverage",
-            "infrastructureCoverage",
-            "apiCoverage",
-            "unitTestsHaveIoOperations"
-          ],
           "properties": {
             "unitTestPercentage": {
               "type": "number"
@@ -66,7 +51,8 @@
               "type": "boolean",
               "description": "Read by testing-pyramid.rego. Declared by GT-695."
             }
-          }
+          },
+          "description": "ADR-0133 — each field is a measurement the caller supplies (`evolith facts --coverage` for the coverage fields). None is required: a field the caller could not establish is omitted, and the rule reading it is skipped (`supplied-facet-absent`) instead of the whole category failing schema validation."
         }
       }
     }

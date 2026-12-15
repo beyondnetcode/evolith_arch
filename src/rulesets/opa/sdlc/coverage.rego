@@ -4,9 +4,12 @@ import rego.v1
 
 # Gate F3 — Quality Thresholds (QT-01..08)
 
+# ADR-0133 — QT-01 reads the business-logic coverage the caller measured
+# (`evolith facts --coverage`), the same fact TPY-05 reads: one measurement, not
+# a second number under another name.
 violations contains {"id": "QT-01", "message": msg} if {
-	input.coverage_percentage < 80
-	msg := sprintf("QT-01: Coverage below threshold: got %d%%, expected >= 80%%", [input.coverage_percentage])
+	input.satellite.testing.businessLogicCoverage < 80
+	msg := sprintf("QT-01: Business-logic coverage below threshold: got %v%%, expected >= 80%%", [input.satellite.testing.businessLogicCoverage])
 }
 
 violations contains {"id": "QT-02", "message": msg} if {

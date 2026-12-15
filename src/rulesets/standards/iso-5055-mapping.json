@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 187,
-    "rules": 420,
+    "rulesetFiles": 188,
+    "rules": 421,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 420,
+    "rules": 421,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 383,
-    "adoptedFraction": 0.0881,
+    "noInternationalEquivalent": 384,
+    "adoptedFraction": 0.0879,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1095,
-    "analyserAdoptableFractionIncludingPartial": 0.1643,
+    "analyserAdoptableFraction": 0.1093,
+    "analyserAdoptableFractionIncludingPartial": 0.1639,
     "byClass": {
       "architecture-decision": {
-        "rules": 170,
+        "rules": 171,
         "mapped": 12,
         "adoptable": 6
       },
@@ -155,7 +155,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 141,
+        "rules": 142,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3473,6 +3473,25 @@
       "ruleId": "CORE-0132-01",
       "sourceFile": "adr/generated/adr-0132-forge-facts-are-collected-client-side-and-supplied-as-evalua.rules.json",
       "title": "Conform to ADR-0132: Forge Facts Are Collected Client-Side and Supplied as Evaluation Facts",
+      "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0133-01",
+      "sourceFile": "adr/generated/adr-0133-coverage-facts-are-measured-client-side-and-decide-the-cover.rules.json",
+      "title": "Conform to ADR-0133: Coverage Facts Are Measured Client-Side and Decide the Coverage Rules",
       "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {

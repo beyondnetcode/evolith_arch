@@ -13,7 +13,7 @@ Full audit of our own claims, with what blocks each pending item and who can unb
 `evolith validate` runs the native evaluator by default; `--engine opa` evaluates with the compiled Rego bundle. They decide different parts of the same corpus and neither is a superset of the other. What each one decides, and why it skips the rest, is measured by CI on every run — `73-validate-engine-coverage-parity.mjs`, on an export of the tracked tree and on a satellite fresh from `init` — and the table below is written by that guard, not by hand: when the numbers move, CI fails until the guard rewrites them (GT-716 AC5).
 
 <!-- engine-coverage:begin -->
-_Measured 2026-12-14 by `73-validate-engine-coverage-parity.mjs --write` — one `evolith validate --engine <e> --format json` per engine and scenario, on an export of the tracked tree and on a satellite fresh from `evolith init`. CI regenerates this table and fails when it differs from the measurement; edit the guard, not the table._
+_Measured 2026-12-15 by `73-validate-engine-coverage-parity.mjs --write` — one `evolith validate --engine <e> --format json` per engine and scenario, on an export of the tracked tree and on a satellite fresh from `evolith init`. CI regenerates this table and fails when it differs from the measurement; edit the guard, not the table._
 
 | Scenario | Engine | In scope | Decided | Skipped | …fact not supplied | …adapter needed | …documentation | …engine debt | Not applicable |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
