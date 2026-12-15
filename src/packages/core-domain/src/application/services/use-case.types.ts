@@ -1,3 +1,4 @@
+import type { PhasePersistenceResult } from './phase-manifest-writer';
 // Input/result contracts for the application use cases.
 //
 // These live in their own module rather than in `services/index.ts` because that
@@ -49,4 +50,9 @@ export interface PhaseTransitionResult {
   executedTools: string[];
   warnings: string[];
   errors: string[];
+  /**
+   * #877 — what happened to `evolith.yaml`'s lifecycle phase. Present only when
+   * the caller asked for persistence and every required gate passed.
+   */
+  phasePersistence?: PhasePersistenceResult;
 }

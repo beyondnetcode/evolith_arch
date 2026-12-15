@@ -12,6 +12,12 @@ import {
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { PromptService } from '../../infrastructure/prompts/prompt.service';
 import { ConfigService } from '../../infrastructure/config/config.service';
+import {
+  SATELLITE_AGENTS_OPTION_DESCRIPTION,
+  printSatelliteAssistant,
+  satelliteAssistantInput,
+  satelliteAssistantWarnings,
+} from './satellite-assistant';
 
 interface SatelliteAdoptCommandOptions {
   repo?: string;
@@ -20,6 +26,8 @@ interface SatelliteAdoptCommandOptions {
   token?: string;
   owner?: string;
   format?: string;
+  /** Built-in agents to install, comma-separated (`sdlc`, `kratos`, persona names). */
+  agents?: string;
 }
 
 /**
@@ -167,18 +175,20 @@ export class SatelliteAdoptCommand extends BaseEvolithCommand {
         topology,
         phase,
         existingRepoUrl: repoUrl,
+        assistant: satelliteAssistantInput(options?.agents),
       });
 
       if (!json) {
         this.promptService.stopSpinner();
       }
 
-      const { satellite } = result;
+      const { satellite, assistant } = result;
+      const warnings = satelliteAssistantWarnings(assistant);
 
       if (json) {
         console.log(
           JSON.stringify(
-            createSuccessEnvelope({ satellite }, { ...meta, durationMs: elapsedMsSince(startedAt) }),
+            createSuccessEnvelope({ satellite, assistant, warnings }, { ...meta, durationMs: elapsedMsSince(startedAt) }),
             null,
             2,
           ),
@@ -193,7 +203,9 @@ export class SatelliteAdoptCommand extends BaseEvolithCommand {
         console.log(`  ${chalk.cyan('Topology:')} ${satellite.topology}`);
         console.log(`  ${chalk.cyan('Phase:')}    ${satellite.phase}`);
         console.log(`  ${chalk.cyan('Status:')}   ${chalk.green(satellite.status)}`);
+        printSatelliteAssistant(assistant, '  ');
         console.log('');
+        for (const warning of warnings) this.promptService.showWarning(warning);
 
         this.promptService.showSuccess(`Satellite ${satellite.name} linked (${satellite.status})`);
         this.promptService.showOutro('Done.');
@@ -247,6 +259,14 @@ export class SatelliteAdoptCommand extends BaseEvolithCommand {
     description: 'GitHub owner (user or organization); defaults to the owner parsed from --repo',
   })
   parseOwner(val: string): string {
+    return val;
+  }
+
+  @Option({
+    flags: '--agents [names]',
+    description: SATELLITE_AGENTS_OPTION_DESCRIPTION,
+  })
+  parseAgents(val: string): string {
     return val;
   }
 

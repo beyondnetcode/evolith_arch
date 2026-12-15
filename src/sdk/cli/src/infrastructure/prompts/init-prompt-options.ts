@@ -1,3 +1,5 @@
+import { BUILTIN_AGENTS, BUILTIN_AGENT_SUITES } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
+
 export interface InitPromptOption<T extends string = string> {
   value: T;
   label: string;
@@ -26,11 +28,14 @@ export const FEATURE_OPTIONS: InitPromptOption[] = [
   { value: 'adr', label: 'ADR System', hint: 'Architecture Decisions' },
 ];
 
+/**
+ * Agents `evolith init` can install, straight from the Core's built-in catalog
+ * (the old `bmad`/`architecture` values installed nothing). The suite comes
+ * first and is the recommended choice.
+ */
 export const AGENT_OPTIONS: InitPromptOption[] = [
-  { value: 'bmad', label: 'BMad', hint: 'Recommended' },
-  { value: 'architecture', label: 'Architecture', hint: 'Recommended' },
-  { value: 'qa', label: 'QA' },
-  { value: 'sdlc', label: 'SDLC' },
+  ...BUILTIN_AGENT_SUITES.map(s => ({ value: s.name, label: s.displayName, hint: 'Recommended' })),
+  ...BUILTIN_AGENTS.map(a => ({ value: a.name, label: a.displayName })),
 ];
 
 export function validateProjectName(value: string | undefined): string | undefined {

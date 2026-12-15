@@ -4,8 +4,10 @@ import { Inject } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { CatalogLoader } from '../../infrastructure/catalog/catalog-loader';
 import { findProjectRoot } from './project-root';
+import { handoffNextSteps } from './handoff-next-steps';
 import { PhaseService, ToolSelectionService } from '@beyondnet/evolith-core-domain/domain/services';
 import { PhaseTransitionUseCase } from '@beyondnet/evolith-core-domain/application/services';
+import type { PhaseTransitionResult } from '@beyondnet/evolith-core-domain/application/services';
 import {
   createSuccessEnvelope,
   createErrorEnvelope,
@@ -22,6 +24,7 @@ interface HandoffOptions {
   validate?: boolean;
   force?: boolean;
   format?: string;
+  dryRun?: boolean;
 }
 
 @SubCommand({
@@ -59,7 +62,11 @@ export class HandoffCommand extends BaseEvolithCommand {
     if (options?.from && options?.to) {
       const useCase = new PhaseTransitionUseCase(fsService);
       try {
-        const result = await useCase.execute(options.from, options.to, [], projectRoot);
+        // #877 — a successful, non-dry handoff records the target phase in evolith.yaml.
+        const result = await useCase.execute(options.from, options.to, [], projectRoot, {
+          persist: true,
+          dryRun: options.dryRun === true,
+        });
 
         if (json) {
           if (result.success) {
@@ -72,6 +79,7 @@ export class HandoffCommand extends BaseEvolithCommand {
 
         if (result.success) {
           this.promptService.showSuccess(`✓ Transitioned from ${options.from} to ${options.to}`);
+          this.reportPhasePersistence(result);
         } else {
           throw new Error(`Transition failed: ${result.errors.join(', ')}`);
         }
@@ -165,7 +173,8 @@ export class HandoffCommand extends BaseEvolithCommand {
       fromPhase,
       toPhase,
       tools,
-      projectRoot
+      projectRoot,
+      { persist: true, dryRun: options?.dryRun === true },
     );
 
     if (!json) {
@@ -179,6 +188,7 @@ export class HandoffCommand extends BaseEvolithCommand {
 
     if (result.success) {
       this.promptService.showSuccess(`✓ Handoff ${fromPhase} → ${toPhase} completed`);
+      this.reportPhasePersistence(result);
 
       if (result.gateResults.length > 0) {
         this.promptService.showInfo('\nGate Validation Results:');
@@ -207,34 +217,25 @@ export class HandoffCommand extends BaseEvolithCommand {
     this.promptService.showOutro(result.success ? chalk.green('Completed') : chalk.red('Failed'));
   }
 
-  private getToolGroupsForPhase(phase: string): Record<string, ToolGroup> {
-    const toolCatalog = this.catalogLoader.loadToolCatalog();
-    const phaseDef = toolCatalog.phases[phase];
-
-    if (!phaseDef) {
-      return {};
+  private reportPhasePersistence(result: PhaseTransitionResult): void {
+    const p = result.phasePersistence;
+    if (!p) return;
+    if (p.status === 'written') {
+      this.promptService.showInfo(`evolith.yaml: ${p.field} ${p.previousPhase ?? '(unset)'} → ${p.targetPhase}`);
+      return;
     }
+    for (const warning of result.warnings) this.promptService.showWarning(warning);
+  }
 
-    return phaseDef.toolGroups;
+  private getToolGroupsForPhase(phase: string): Record<string, ToolGroup> {
+    return this.catalogLoader.loadToolCatalog().phases[phase]?.toolGroups ?? {};
   }
 
   private getNextSteps(phase: string): string {
-    const steps: Record<string, string> = {
-      'phase-1': '1. evolith validate\n2. evolith agents install\n3. evolith sdlc handoff --from phase-1 --to phase-2',
-      'phase-2': '1. evolith validate\n2. Review rulesets in rulesets/\n3. evolith sdlc handoff --from phase-2 --to phase-3',
-      'phase-3': '1. Create ADRs for architectural decisions\n2. Map bounded contexts\n3. evolith sdlc handoff --from phase-3 --to phase-4',
-      'phase-4': '1. Review CI/CD pipeline\n2. Configure observability\n3. evolith sdlc handoff --from phase-4 --to phase-5',
-      'phase-5': '1. Monitor DORA metrics\n2. Set up alerting\n3. Project is production-ready',
-    };
-    return steps[phase] || '';
+    return handoffNextSteps(phase);
   }
 
-  /**
-   * GT-632: both markers this used to probe had moved, so the walk-up could
-   * never match and every invocation fell back to `process.cwd()`. The probe
-   * now lives in ./project-root, where each marker is tried at every location
-   * it is known to occupy.
-   */
+  /** GT-632: the project-root probe lives in ./project-root (every known marker location). */
   private findProjectRoot(startPath: string): string {
     return findProjectRoot(startPath);
   }
@@ -276,6 +277,14 @@ export class HandoffCommand extends BaseEvolithCommand {
     description: 'Force handoff despite failed gates',
   })
   parseForce(): boolean {
+    return true;
+  }
+
+  @Option({
+    flags: '--dry-run',
+    description: 'Validate the gates and report the evolith.yaml phase change without writing it',
+  })
+  parseDryRun(): boolean {
     return true;
   }
 

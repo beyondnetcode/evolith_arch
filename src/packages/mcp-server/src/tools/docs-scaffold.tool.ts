@@ -8,6 +8,10 @@ import { McpTool, McpToolSchema } from '../mcp/tool.interface';
  * Mirrors the `DocTemplate` shape used by the CLI `docs` command so the two
  * surfaces stay at parity.
  */
+import { renderAgentsIndex } from '@beyondnet/evolith-core-domain/application/agents/assistant-bridge';
+
+const AGENTS_MD_PLACEHOLDER = '';
+
 interface DocTemplate {
   filename: string;
   content: string;
@@ -47,22 +51,11 @@ License information.
   },
   {
     filename: 'AGENTS.md',
-    description: 'AI agent configuration and rules',
-    content: `# Agent Configuration
-
-## Project Context
-Description of the project for AI agents.
-
-## Rules
-- Follow established coding conventions
-- Maintain bilingual parity (EN/ES)
-- Validate all internal links
-
-## Conventions
-- Use relative paths for internal references
-- Keep documentation business-readable
-- Isolate technical details in dedicated sections
-`,
+    description: 'Agents index for any AI assistant (managed by evolith agents sync)',
+    // The assistant bridge owns AGENTS.md: the scaffold writes its skeleton
+    // (managed block, no agents yet) so `evolith agents --install` fills it in
+    // place instead of colliding with a generic template.
+    content: AGENTS_MD_PLACEHOLDER,
   },
   {
     filename: 'MASTER_INDEX.md',
@@ -171,7 +164,7 @@ export class DocsScaffoldTool implements McpTool {
     const targetDir = (args.path as string) || process.cwd();
     const force = Boolean(args.force);
     const dryRun = Boolean(args.dryRun);
-    const templates = this.getTemplates(args.template as string | undefined);
+    const templates = this.getTemplates(args.template as string | undefined, targetDir);
 
     const filesToCreate: DocTemplate[] = [];
     const filesToUpdate: DocTemplate[] = [];
@@ -181,7 +174,9 @@ export class DocsScaffoldTool implements McpTool {
       const filePath = path.join(targetDir, template.filename);
       const exists = await pathExists(filePath);
 
-      if (exists && !force) {
+      // AGENTS.md is never overwritten, even with --force: once agents are
+      // installed it holds their table, and `evolith agents sync` maintains it.
+      if (exists && (!force || template.filename === 'AGENTS.md')) {
         filesSkipped.push(template);
       } else if (exists && force) {
         filesToUpdate.push(template);
@@ -232,11 +227,14 @@ export class DocsScaffoldTool implements McpTool {
   }
 
   /** Select the template set: 'minimal' → README + AGENTS, anything else → all. */
-  private getTemplates(templateName?: string): DocTemplate[] {
+  private getTemplates(templateName: string | undefined, targetDir: string): DocTemplate[] {
+    const resolved = DEFAULT_TEMPLATES.map(t =>
+      t.filename === 'AGENTS.md' ? { ...t, content: renderAgentsIndex(path.basename(path.resolve(targetDir)), []) } : t,
+    );
     if (templateName === 'minimal') {
-      return DEFAULT_TEMPLATES.filter((t) => ['README.md', 'AGENTS.md'].includes(t.filename));
+      return resolved.filter((t) => ['README.md', 'AGENTS.md'].includes(t.filename));
     }
-    return DEFAULT_TEMPLATES;
+    return resolved;
   }
 }
 

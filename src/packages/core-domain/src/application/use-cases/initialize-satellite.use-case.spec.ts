@@ -141,4 +141,44 @@ describe('InitializeSatelliteUseCase', () => {
       await expect(useCase.execute(makeInput())).rejects.toThrow();
     });
   });
+
+  describe('assistant setup (#880)', () => {
+    it('does not touch the repository files when no assistant setup is requested', async () => {
+      const client = makeMockClient({ commitFiles: jest.fn() });
+      const output = await new InitializeSatelliteUseCase(client).execute(makeInput());
+      expect(client.commitFiles).not.toHaveBeenCalled();
+      expect(client.pushFile).not.toHaveBeenCalled();
+      expect(output.assistant).toBeUndefined();
+    });
+
+    it('create: commits the agents and the bridge to the default branch of the new repo', async () => {
+      const client = makeMockClient({ commitFiles: jest.fn().mockResolvedValue(undefined) });
+      const output = await new InitializeSatelliteUseCase(client).execute(makeInput({ assistant: { agents: ['kratos'] } }));
+      const [owner, repo, params] = (client.commitFiles as jest.Mock).mock.calls[0];
+      expect([owner, repo, params.branch]).toEqual(['acme', 'my-satellite', 'main']);
+      expect(params.files.map((f: { path: string }) => f.path)).toEqual(
+        expect.arrayContaining(['rulesets/agents/kratos/AGENT.md', 'AGENTS.md', '.claude/agents/kratos.md']),
+      );
+      expect(output.assistant).toMatchObject({ agents: ['kratos'], unknown: [] });
+    });
+
+    it('adopt: reads the remote files and merges against them', async () => {
+      const getFileContent = jest.fn(async (_o: string, _r: string, p: string) => (p === 'AGENTS.md' ? '# Ours\n' : null));
+      const client = makeMockClient({ getFileContent, commitFiles: jest.fn().mockResolvedValue(undefined) });
+      const output = await new InitializeSatelliteUseCase(client).execute(
+        makeInput({ mode: 'adopt', existingRepoUrl: 'https://github.com/acme/my-satellite', assistant: {} }),
+      );
+      expect(getFileContent).toHaveBeenCalledWith('acme', 'my-satellite', 'AGENTS.md', 'main');
+      const agentsMd = (client.commitFiles as jest.Mock).mock.calls[0][2].files.find((f: { path: string }) => f.path === 'AGENTS.md');
+      expect(agentsMd.content).toMatch(/^# Ours\n\n<!-- evolith:agents:start/);
+      expect(output.satellite.status).toBe('linked');
+    });
+
+    it('reports a failed setup without failing the satellite', async () => {
+      const client = makeMockClient({ commitFiles: jest.fn().mockRejectedValue(new Error('403')) });
+      const output = await new InitializeSatelliteUseCase(client).execute(makeInput({ assistant: { agents: ['sdlc'] } }));
+      expect(output.satellite.status).toBe('provisioning');
+      expect(output.assistant?.error).toBe('403');
+    });
+  });
 });

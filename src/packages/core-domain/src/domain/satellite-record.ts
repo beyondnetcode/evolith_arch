@@ -48,10 +48,33 @@ export interface InitializeSatelliteInput {
   existingRepoUrl?: string;
   /** ADR-0109: project subpath within a workspace repo. Absent = repo-root satellite. */
   subpath?: string;
+  /**
+   * Install the built-in agents and the assistant bridge (AGENTS.md, CLAUDE.md,
+   * .claude/agents, Cursor/Copilot rules, MCP config) in the repository, as
+   * `evolith init --agents` does on disk. Absent: nothing is written.
+   */
+  assistant?: {
+    /** `sdlc`, `kratos`, persona names; empty installs the bridge skeleton only. */
+    agents?: string[];
+    /** Pin for the MCP server package the bridge configures. */
+    mcpVersion?: string;
+  };
+}
+
+/** What the assistant setup wrote in the repository (see `InitializeSatelliteInput.assistant`). */
+export interface SatelliteAssistantSummary {
+  agents: string[];
+  unknown: string[];
+  written: string[];
+  unchanged: string[];
+  skipped: { path: string; reason: string }[];
+  /** Set when the setup failed; the satellite itself was still created or linked. */
+  error?: string;
 }
 
 export interface InitializeSatelliteOutput {
   satellite: SatelliteRecord;
+  assistant?: SatelliteAssistantSummary;
   outputEnvelope: {
     success: boolean;
     data: { satellite: SatelliteRecord };

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { McpTool, McpToolSchema } from '../mcp/tool.interface';
+import { SATELLITE_AGENTS_PROPERTY, agentsArgument, createGitHubClient, setUpSatelliteAssistant } from './satellite-assistant';
 
 // Local type aliases mirroring @beyondnet/evolith-core-domain SatelliteRecord until the
 // core-domain dist is rebuilt to include satellite-record exports (GT-368).
@@ -90,6 +91,7 @@ export class SatelliteAdoptTool implements McpTool {
           type: 'string',
           description: 'Local path where the satellite registry lives (defaults to cwd)',
         },
+        agents: SATELLITE_AGENTS_PROPERTY,
       },
       required: ['repoUrl', 'token'],
     },
@@ -143,9 +145,18 @@ export class SatelliteAdoptTool implements McpTool {
 
     await persistSatelliteRecord(satellite, satellitePath);
 
+    // The agents and the assistant bridge, committed to the repository.
+    const assistant = await setUpSatelliteAssistant(createGitHubClient(resolvedToken), {
+      owner: satellite.owner,
+      repo: repo.name,
+      mode: 'adopt',
+      branch: repo.default_branch || undefined,
+      agents: agentsArgument(args.agents),
+    });
+
     // Return the raw payload only — the dispatch wraps it in the canonical MCP
     // ADR-0073 envelope (returning a pre-built envelope double-wrapped it).
-    return { satellite };
+    return { satellite, assistant };
   }
 }
 

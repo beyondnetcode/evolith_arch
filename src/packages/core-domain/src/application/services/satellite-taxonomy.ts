@@ -58,7 +58,7 @@ export const SATELLITE_TAXONOMY: readonly SatelliteTaxonomyEntry[] = Object.free
         '`reference-blueprint.md`',
         '`bounded-context-map.md`',
         '`simplicity-checklist-phase-01.md`',
-        '`adr-matrix.json` (non-empty `adrs[]`)',
+        'the ADR registry lives in `reference/architecture/adrs/adr-matrix.json` (non-empty `adrs[]`)',
       ],
     },
     es: {
@@ -68,7 +68,7 @@ export const SATELLITE_TAXONOMY: readonly SatelliteTaxonomyEntry[] = Object.free
         '`reference-blueprint.md`',
         '`bounded-context-map.md`',
         '`simplicity-checklist-phase-01.md`',
-        '`adr-matrix.json` (con `adrs[]` no vacío)',
+        'el registro de ADRs vive en `reference/architecture/adrs/adr-matrix.json` (con `adrs[]` no vacío)',
       ],
     },
   },

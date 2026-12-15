@@ -17,6 +17,11 @@ import {
   OUTPUT_ENVELOPE_SCHEMA_VERSION,
 } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { DryRunFileSystem, TargetDirectoryFileSystem } from './target-file-system';
+import { syncAssistantBridge, BridgeSyncResult } from '@beyondnet/evolith-core-domain/application/agents/assistant-bridge';
+import { AgentRegistryService } from '../../infrastructure/adapters/agent-registry.service';
+import { resolveBuiltinAgents, writeBuiltinAgentFiles } from '../../infrastructure/adapters/builtin-agent-installer';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 interface InitCommandOptions {
   dryRun?: boolean;
@@ -31,6 +36,8 @@ interface InitCommandOptions {
   format?: string;
   /** C-03 — comma-separated documentation languages (`es`, `en`, `en,es`). */
   languages?: string;
+  /** Built-in agents to install, comma-separated (`sdlc` for the whole suite, `kratos`, `architect`…). */
+  agents?: string;
 }
 
 /** Where the satellite is scaffolded, and under which project name. */
@@ -146,6 +153,11 @@ export class InitCommand extends BaseEvolithCommand {
 
     const result = await useCase.execute(input, cwd);
 
+    // The assistant bridge: install the requested built-in agents, then write
+    // AGENTS.md, CLAUDE.md, .claude/agents, Cursor/Copilot rules and the MCP
+    // server config, so any assistant can use Evolith from the first commit.
+    await this.applyAgentSetup(result, { targetDir: target.targetDir, input, dryRun });
+
     if (!json) {
       this.promptService.stopSpinner();
     }
@@ -156,7 +168,7 @@ export class InitCommand extends BaseEvolithCommand {
     const artifacts = result.artifacts.map(a =>
       a.startsWith(`${input.name}/`) ? a.slice(input.name.length + 1) : a,
     );
-    const nextSteps = this.buildNextSteps(target);
+    const nextSteps = this.buildNextSteps(target, input.agents);
 
     if (json) {
       if (!result.success) {
@@ -241,9 +253,51 @@ export class InitCommand extends BaseEvolithCommand {
     return { targetDir, inPlace: targetDir === resolve(cwd) };
   }
 
-  private buildNextSteps(target: InitTarget): string[] {
+  private buildNextSteps(target: InitTarget, agents: readonly string[] | undefined = []): string[] {
     const steps = target.inPlace ? [] : [`cd ${relative(process.cwd(), target.targetDir) || target.targetDir}`];
-    return [...steps, 'evolith validate', 'evolith agents --install kratos', 'evolith sdlc handoff --from phase-0 --to phase-1'];
+    const agentStep = agents?.length ? [] : ['evolith agents --install sdlc'];
+    return [...steps, 'evolith validate', ...agentStep, 'evolith sdlc handoff --from phase-0 --to phase-1'];
+  }
+
+  /** Runs {@link setUpAgents} and folds its files and warnings into the init result; never fails the init. */
+  private async applyAgentSetup(
+    result: { success: boolean; artifacts: string[]; warnings: string[] },
+    { targetDir, input, dryRun }: { targetDir: string; input: InitProjectInput; dryRun: boolean },
+  ): Promise<void> {
+    if (!result.success) return;
+    try {
+      const agentSetup = await this.setUpAgents(targetDir, input.agents ?? [], dryRun);
+      result.artifacts.push(...agentSetup.files.map(f => `${input.name}/${f}`));
+      if (agentSetup.unknown.length > 0) {
+        result.warnings.push(`Unknown agent(s) not installed: ${agentSetup.unknown.join(', ')}. See \`evolith agents --list\`.`);
+      }
+      for (const s of agentSetup.bridge.skipped) result.warnings.push(`Kept ${s.path}: ${s.reason}`);
+    } catch (error: unknown) {
+      result.warnings.push(`Agents/assistant files not set up: ${error instanceof Error ? error.message : String(error)}. Run \`evolith agents sync\`.`);
+    }
+  }
+
+  /** Installs the requested built-in agents and regenerates the assistant bridge. Returns the files written (relative). */
+  private async setUpAgents(
+    targetDir: string,
+    names: readonly string[],
+    dryRun: boolean,
+  ): Promise<{ files: string[]; unknown: string[]; bridge: BridgeSyncResult }> {
+    const { agents, unknown } = resolveBuiltinAgents(names);
+    const files: string[] = [];
+    const registry = new AgentRegistryService(this.fileSystem);
+    for (const agent of agents) {
+      if (!dryRun) await writeBuiltinAgentFiles(registry, targetDir, agent);
+      files.push(
+        `rulesets/agents/${agent.name}/agent.config.json`,
+        `rulesets/agents/${agent.name}/agent.rules.json`,
+        `rulesets/agents/${agent.name}/${agent.instructionsFile}`,
+      );
+    }
+    if (agents.length > 0) files.push('rulesets/agents/agents-registry.json');
+    const bridge = await syncAssistantBridge(this.fileSystem, targetDir, { dryRun, mcpVersion: cliVersion() });
+    files.push(...bridge.instructionsCreated, ...bridge.written);
+    return { files: [...new Set(files)], unknown, bridge };
   }
 
   /**
@@ -307,7 +361,7 @@ export class InitCommand extends BaseEvolithCommand {
       ciCd: merged.ciCd ?? 'github-actions',
       observability: merged.observability ?? 'opentelemetry',
       features: merged.features ?? [],
-      agents: merged.agents ?? [],
+      agents: resolveAgentNames(options?.agents, merged.agents),
       // C-03 — from `--languages` or the config file's `languages`; absent = bilingual.
       ...(merged.languages ? { languages: normalizeDocumentationLanguages(merged.languages) } : {}),
     };
@@ -374,6 +428,16 @@ export class InitCommand extends BaseEvolithCommand {
   }
 
   @Option({
+    flags: '--agents [names]',
+    description:
+      'Built-in agents to install, comma-separated: `sdlc` (Kratos and every SDLC persona), `kratos`, `architect`, `dev`… ' +
+      'The assistant files (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, .mcp.json) are written either way',
+  })
+  parseAgents(val: string): string {
+    return val;
+  }
+
+  @Option({
     flags: '-y, --yes',
     description: 'Non-interactive batch mode: use flags/--config and defaults, no prompts',
   })
@@ -427,5 +491,20 @@ export class InitCommand extends BaseEvolithCommand {
   })
   parseFormat(val: string): string {
     return val;
+  }
+}
+
+/** `--agents a,b` wins over the setup file's `agents`; neither means none. */
+function resolveAgentNames(flag: string | undefined, fromFile: string[] | undefined): string[] {
+  if (flag === undefined) return fromFile ?? [];
+  return flag.split(',').map(v => v.trim()).filter(Boolean);
+}
+
+/** This CLI's version, used to pin the MCP server the bridge configures. */
+function cliVersion(): string | undefined {
+  try {
+    return (JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'package.json'), 'utf-8')) as { version?: string }).version;
+  } catch {
+    return undefined;
   }
 }

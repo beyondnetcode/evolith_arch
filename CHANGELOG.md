@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-14
+
+### Features
+
+* **agents:** the installed agents now work with any LLM or coding assistant. `evolith agents` install/remove/upgrade, the new `evolith agents sync`, `evolith init` and the MCP agent tools regenerate, from each `rulesets/agents/<name>/AGENT.md`: `AGENTS.md`/`AGENTS.es.md` (mention table, `@orchestrator` as default entry), `CLAUDE.md` (imports `@AGENTS.md`), one Claude Code subagent per agent in `.claude/agents/`, `.cursor/rules/evolith-agents.mdc`, `.github/copilot-instructions.md`, and the Evolith MCP server in `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. Idempotent: only the managed block or files still carrying the `evolith:generated` line are rewritten, and an existing MCP config only gains the `evolith` server.
+* **agents:** custom agents (`standard`, `minimal`, `enterprise`) get an `AGENT.md` derived from their principles; the `enterprise` template used to ship none.
+* **cli:** `evolith init --agents <names>` (`sdlc` for the whole suite) installs built-in agents during onboarding; the interactive wizard offers the real catalog instead of the `bmad`/`architecture` values that installed nothing.
+* **satellite:** `evolith satellite create` / `adopt` and MCP `evolith-satellite-create` / `-adopt` take `--agents` / `agents` and commit the built-in agents plus the assistant bridge in one commit; with no agents they still write the bridge skeleton, and adopt merges with the remote files instead of overwriting them (#880).
+* **cli:** `evolith agents --remove <name>` / `--name <agent>` and `-y, --yes` make remove and upgrade non-interactive; under `--format json` or without a TTY they fail with the missing flag instead of prompting (#879).
+* **sdlc:** `evolith sdlc handoff --dry-run` and MCP `evolith-sdlc-handoff` `dryRun` report the phase change without writing it (#877).
+
+### Fixed
+
+* **cli/mcp:** `evolith docs` and MCP `evolith-docs-scaffold` scaffold `AGENTS.md` as the assistant-bridge skeleton instead of a generic template, and never overwrite it, even with `--force`.
+* **adr:** `adr --list` no longer reads `adr-matrix.json` as an ADR (phantom row, TypeError on `title`, first ADR numbered `ADR-0NaN`, matrix nesting itself on every create).
+* **gates:** gate F2 looks for the ADR registry in `reference/architecture/adrs/adr-matrix.json`, where `evolith adr` and `init --features adr` write it, not in `docs/architecture/`.
+* **gates:** gate F1 enforces the artifact status it declares: a schema-valid PRD that is not `Approved` is reported `pending` ("not signed off") instead of passing.
+* **sdlc:** a successful `sdlc handoff` persists the target phase in `evolith.yaml` (`product.phase` or `spec.sdlc.currentPhase`, format and comments kept, never backwards); the satellite no longer stays at `phase-0` (#877). A handoff with missing source evidence or with no gate evaluated fails and persists nothing (#890).
+* **agents:** the CLI and the MCP server keep one agent record (config, ruleset, registry entry, `AGENT.md`) through a shared core-domain `AgentRegistry`; each surface sees the agents the other installed (#878).
+* **security:** the assistant-bridge marker scan runs in linear time, satellite subpaths are trimmed without a regex, and Markdown table cells escape backslashes (CodeQL).
+
 ## [1.8.0] - 2026-12-14
 
 ### Features

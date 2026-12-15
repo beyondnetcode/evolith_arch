@@ -25,6 +25,8 @@ function canonicalToPhaseGate(def: GateDefinition, phaseNumber: number): PhaseGa
     mandatoryEvidence: def.requiredArtifacts.map(a => ({
       artifact: a.artifact,
       schemaRef: a.schemaRef,
+      // The lifecycle status the gate requires (gate F1: PRD `Approved`); it was dropped here.
+      ...(a.status ? { status: a.status } : {}),
       validation: a.validation,
     })),
     blockingCriteria: def.blockingCriteria.map(c => ({

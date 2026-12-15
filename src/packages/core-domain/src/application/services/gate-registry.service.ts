@@ -44,6 +44,8 @@ export interface GateArtifact {
   /** Present when the artifact IS a tool's own output. Also resolved from the registry. */
   producedBy?: { format: string; note?: string };
   validation: string;
+  /** Lifecycle status the artifact must carry to pass (e.g. the PRD's `Approved`). */
+  status?: string;
   /** Paths to .rego files that enforce this artifact (relative to repo root). */
   rules: string[];
 }
