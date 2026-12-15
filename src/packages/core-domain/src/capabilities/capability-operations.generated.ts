@@ -7246,6 +7246,20 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
           "type": "string",
           "description": "Local path where the satellite registry lives (defaults to cwd)"
         },
+        "agents": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Built-in agents to install in the repository: `sdlc` (Kratos and every SDLC persona), `kratos`, persona names; comma-separated or an array. The assistant files (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, .mcp.json) are committed either way."
+        },
         "baseSha": {
           "type": "string",
           "description": "ADR-0093 optimistic concurrency: the git commit SHA of the workspace the caller planned against. Verified against the workspace HEAD before anything is written; on divergence the call is rejected with CONCURRENCY_CONFLICT and nothing is applied. A 7+ character abbreviated SHA is accepted. Optional unless the server runs with EVOLITH_MCP_REQUIRE_BASE_SHA=1."
@@ -7412,6 +7426,20 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
         "path": {
           "type": "string",
           "description": "Local path where the satellite registry lives (defaults to cwd)"
+        },
+        "agents": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Built-in agents to install in the repository: `sdlc` (Kratos and every SDLC persona), `kratos`, persona names; comma-separated or an array. The assistant files (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, .mcp.json) are committed either way."
         },
         "token": {
           "type": "string",
