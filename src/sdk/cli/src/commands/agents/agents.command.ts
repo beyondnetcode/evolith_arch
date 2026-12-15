@@ -21,8 +21,9 @@ import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { builtinAgentConfig, writeBuiltinAgentFiles } from '../../infrastructure/adapters/builtin-agent-installer';
 import { EvolithRestClient } from '@beyondnet/evolith-sdk';
 import type { AgentRuntimeRequestWire } from '@beyondnet/evolith-agent-runtime';
-import { createSuccessEnvelope, createErrorEnvelope, OUTPUT_ENVELOPE_SCHEMA_VERSION, elapsedMsSince } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
+import { createSuccessEnvelope, createErrorEnvelope, OUTPUT_ENVELOPE_SCHEMA_VERSION, elapsedMsSince, type OutputMeta } from '@beyondnet/evolith-core-domain/domain/gate-evidence';
 import { syncAssistantBridge, BridgeSyncResult } from '@beyondnet/evolith-core-domain/application/agents/assistant-bridge';
+import { exitCodeForErrorCode, setExitCode } from '../../infrastructure/cli/exit-codes';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,7 +48,8 @@ function getFileSystem(): IFileSystem {
 
 interface AgentsCommandOptions {
   install?: string;
-  remove?: string;
+  /** `--remove <name>` carries the target; a bare `--remove` arrives as `true`. */
+  remove?: string | boolean;
   list?: boolean;
   run?: string;
   dryRun?: boolean;
@@ -59,7 +61,12 @@ interface AgentsCommandOptions {
    * name. That asymmetry is the parity gap this closes.
    */
   name?: string;
+  /** Skip the removal confirmation (`-y, --yes`). Required to remove without a TTY. */
+  yes?: boolean;
 }
+
+/** How an agent-targeting action reports a failure (envelope in JSON, message otherwise). */
+type AgentActionFail = (code: 'VALIDATION_FAILED' | 'RULESET_NOT_FOUND', message: string) => void;
 
 const AGENT_TEMPLATES = [
   {
@@ -708,10 +715,16 @@ export class AgentsCommand extends BaseEvolithCommand {
     if (!isJson) {
       this.promptService.showIntro('Evolith SDK - Agent Removal');
     }
+    const fail = this.agentActionFail(isJson, meta, startedAt);
 
     try {
       const agents = await this.registry.discover(process.cwd());
 
+      const requestedName = typeof options?.remove === 'string' && options.remove !== '' ? options.remove : options?.name;
+      if (agents.length === 0 && requestedName) {
+        fail('RULESET_NOT_FOUND', `Agent not found: ${requestedName}. No agents installed.`);
+        return;
+      }
       if (agents.length === 0) {
         if (isJson) {
           process.exitCode = 1;
@@ -722,36 +735,41 @@ export class AgentsCommand extends BaseEvolithCommand {
         return;
       }
 
-      const agentToRemove = await this.promptService.select({
-        message: 'Select agent to remove:',
-        options: agents.map(a => ({ value: a.name, label: a.name })),
+      // #879 — the name comes from `--remove <name>` or `--name <agent>`; only
+      // a human at a TTY is ever asked to pick or confirm.
+      const agentToRemove = await this.resolveTargetAgent(agents, requestedName, {
+        isJson,
+        verb: 'remove',
+        flagHint: '--remove <name> (or --name <agent>)',
+        fail,
       });
+      if (agentToRemove === undefined) return;
 
-      const confirm = await this.promptService.confirm(`Are you sure you want to remove agent '${String(agentToRemove)}'? This cannot be undone.`, false);
-
-      if (!confirm) {
-        if (isJson) {
-          process.exitCode = 1;
-          console.log(JSON.stringify(createSuccessEnvelope({ cancelled: true }, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
-        } else {
-          this.promptService.showOutro(chalk.yellow('Removal cancelled.'));
+      if (!options?.yes) {
+        if (isJson || !this.isInteractive()) {
+          fail('VALIDATION_FAILED', `Refusing to remove agent '${agentToRemove}' without confirmation: pass --yes (-y) when not running in an interactive terminal or with --format json`);
+          return;
         }
-        return;
+        const confirm = await this.promptService.confirm(`Are you sure you want to remove agent '${agentToRemove}'? This cannot be undone.`, false);
+        if (!confirm) {
+          this.promptService.showOutro(chalk.yellow('Removal cancelled.'));
+          return;
+        }
       }
 
-      await this.registry.unregister(process.cwd(), String(agentToRemove));
+      await this.registry.unregister(process.cwd(), agentToRemove);
       await this.runBridgeSync(false);
 
       const result = {
         success: true,
-        agent: String(agentToRemove),
-        message: `Agent '${String(agentToRemove)}' removed successfully`,
+        agent: agentToRemove,
+        message: `Agent '${agentToRemove}' removed successfully`,
       };
 
       if (isJson) {
         console.log(JSON.stringify(createSuccessEnvelope(result, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
       } else {
-        this.promptService.showSuccess(`\n✓ Agent '${String(agentToRemove)}' removed successfully`);
+        this.promptService.showSuccess(`\n✓ Agent '${agentToRemove}' removed successfully`);
         this.promptService.showOutro(chalk.green('Agent removal complete.'));
       }
     } catch (error: unknown) {
@@ -778,10 +796,15 @@ export class AgentsCommand extends BaseEvolithCommand {
     if (!isJson) {
       this.promptService.showIntro('Evolith SDK - Agent Upgrade');
     }
+    const fail = this.agentActionFail(isJson, meta, startedAt);
 
     try {
       const agents = await this.registry.discover(process.cwd());
 
+      if (agents.length === 0 && options?.name) {
+        fail('RULESET_NOT_FOUND', `Agent not found: ${options.name}. No agents installed.`);
+        return;
+      }
       if (agents.length === 0) {
         if (isJson) {
           process.exitCode = 1;
@@ -792,12 +815,15 @@ export class AgentsCommand extends BaseEvolithCommand {
         return;
       }
 
-      const agentName = await this.promptService.select({
-        message: 'Select agent to upgrade:',
-        options: agents.map(a => ({ value: a.name, label: a.name })),
+      const agentName = await this.resolveTargetAgent(agents, options?.name, {
+        isJson,
+        verb: 'upgrade',
+        flagHint: '--name <agent>',
+        fail,
       });
+      if (agentName === undefined) return;
 
-      const agent = await this.registry.getAgent(process.cwd(), String(agentName));
+      const agent = await this.registry.getAgent(process.cwd(), agentName);
       if (!agent) {
         if (isJson) {
           process.exitCode = 1;
@@ -856,6 +882,53 @@ export class AgentsCommand extends BaseEvolithCommand {
         throw error;
       }
     }
+  }
+
+  /**
+   * #879 — picks the agent an action targets. A requested name must match an
+   * installed agent (else RULESET_NOT_FOUND); without one, only an interactive
+   * human session is asked, and JSON or non-TTY callers get an error naming
+   * the missing flag instead of a prompt nobody can answer.
+   * Returns `undefined` once the failure has been reported.
+   */
+  private async resolveTargetAgent(
+    agents: readonly AgentInfo[],
+    requested: string | undefined,
+    ctx: { isJson: boolean; verb: 'remove' | 'upgrade'; flagHint: string; fail: AgentActionFail },
+  ): Promise<string | undefined> {
+    if (requested) {
+      const match = agents.find((a) => a.name === requested);
+      if (!match) {
+        ctx.fail('RULESET_NOT_FOUND', `Agent not found: ${requested}. Installed: ${agents.map((a) => a.name).join(', ') || 'none'}`);
+        return undefined;
+      }
+      return match.name;
+    }
+    if (ctx.isJson || !this.isInteractive()) {
+      const why = ctx.isJson ? 'when using --format json' : 'when not running in an interactive terminal';
+      ctx.fail('VALIDATION_FAILED', `Specify which agent to ${ctx.verb} with ${ctx.flagHint} ${why}`);
+      return undefined;
+    }
+    return String(await this.promptService.select({
+      message: `Select agent to ${ctx.verb}:`,
+      options: agents.map(a => ({ value: a.name, label: a.name })),
+    }));
+  }
+
+  /** Reports a remove/upgrade failure: an ADR-0073 envelope in JSON, a message otherwise; exit code per the taxonomy. */
+  private agentActionFail(isJson: boolean, meta: Omit<OutputMeta, 'durationMs'>, startedAt: number): AgentActionFail {
+    return (code, message) => {
+      setExitCode(exitCodeForErrorCode(code));
+      if (isJson) {
+        console.log(JSON.stringify(createErrorEnvelope(code, message, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+      } else {
+        this.promptService.showError(message);
+      }
+    };
+  }
+
+  private isInteractive(): boolean {
+    return this.promptService.isInteractive();
   }
 
   /** Regenerates the assistant bridge from the installed AGENT.md files. */
@@ -961,8 +1034,11 @@ export class AgentsCommand extends BaseEvolithCommand {
   @Option({ flags: '-i, --install [name]', description: 'Install a new agent; `--install kratos` installs the Evolith expert, `--install <persona>` (architect, dev, qa…) one SDLC persona, and `--install sdlc` the whole suite, all without prompts' })
   parseInstall(val: string): string { return val; }
 
-  @Option({ flags: '-r, --remove [name]', description: 'Remove an agent' })
+  @Option({ flags: '-r, --remove [name]', description: 'Remove an agent; `--remove <name>` targets it without the picker. Asks for confirmation unless --yes; with --format json or no TTY, both the name and --yes are required' })
   parseRemove(val: string): string { return val; }
+
+  @Option({ flags: '-y, --yes', description: 'Skip the removal confirmation (required to remove with --format json or without a TTY)' })
+  parseYes(): boolean { return true; }
 
   @Option({ flags: '-l, --list', description: 'List installed agents' })
   parseList(): boolean { return true; }
@@ -976,6 +1052,6 @@ export class AgentsCommand extends BaseEvolithCommand {
   @Option({ flags: '--format [type]', description: 'Output format: json, table, yaml' })
   parseFormat(val: string): 'json' | 'table' | 'yaml' { return val as 'json' | 'table' | 'yaml'; }
 
-  @Option({ flags: '--name <agent>', description: 'Target agent for validate (required with --format json)' })
+  @Option({ flags: '--name <agent>', description: 'Target agent for validate, upgrade or remove (required with --format json or without a TTY)' })
   parseName(val: string): string { return val; }
 }
