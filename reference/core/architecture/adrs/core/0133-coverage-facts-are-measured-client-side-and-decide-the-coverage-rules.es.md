@@ -4,7 +4,11 @@
 
 ## Estado
 
-Proposed — 2026-12-14. Modifica el punto 2 del [ADR-0131](./0131-native-runs-delegate-supplied-fact-rules-to-opa.es.md) (qué saltos de native puede decidir OPA); no es vinculante hasta su ratificación.
+Accepted — 2026-12-14, ratificado por el propietario del repositorio. En vigor. Modifica el punto 2 del [ADR-0131](./0131-native-runs-delegate-supplied-fact-rules-to-opa.es.md) (qué saltos de native puede decidir OPA).
+
+<!-- implementation-status: src/sdk/cli/src/commands/facts/coverage-facts.ts, src/sdk/cli/src/commands/facts/facts.command.ts, src/packages/core-domain/src/application/validators/evaluators/supplied-facts-fallback.evaluator.ts, src/packages/core-domain/src/application/validators/evaluators/opa-evaluator.ts, src/rulesets/opa/sdlc/coverage.rego -->
+
+> **Estado de implementación en este repositorio: completa** (2026-12-14). `evolith facts --coverage` (`FactsCommand`) lee el informe con `parseCoverageReport` y mide las capas declaradas con `collectCoverageFacts`; `OpaEvaluator` marca un veredicto que descansa solo en facetas aportadas (`premisesSupplied`); `SuppliedFactsFallbackEvaluator` delega un salto `needs-runtime` solo en un veredicto así; `coverage.rego` lee `satellite.testing.businessLogicCoverage` para QT-01.
 
 ## Fecha
 

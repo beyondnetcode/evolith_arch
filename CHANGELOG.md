@@ -4,7 +4,7 @@
 
 ### Features
 
-* **cli:** `evolith facts --coverage <report> --layer <layer>=<glob>` measures the `satellite.testing` coverage facets from the satellite's own test report (ADR-0133, Proposed; C-22). It reads lcov, an Istanbul `coverage-summary.json` or Cobertura XML, recognised by content, and uses line coverage. It writes domain, application, infrastructure and API coverage for the layers the satellite declares, plus business logic as domain ∪ application. Nothing is inferred from folder names: a layer no glob declares, or whose glob matches no file with executable lines, is listed in `omitted` with its reason. `--coverage` runs alone (no token) or together with `--forge`.
+* **cli:** `evolith facts --coverage <report> --layer <layer>=<glob>` measures the `satellite.testing` coverage facets from the satellite's own test report (ADR-0133, C-22). It reads lcov, an Istanbul `coverage-summary.json` or Cobertura XML, recognised by content, and uses line coverage. It writes domain, application, infrastructure and API coverage for the layers the satellite declares, plus business logic as domain ∪ application. Nothing is inferred from folder names: a layer no glob declares, or whose glob matches no file with executable lines, is listed in `omitted` with its reason. `--coverage` runs alone (no token) or together with `--forge`.
 * **engine:** with `facts.satellite` supplied, a rule native skips as `needs-runtime` is evaluated by OPA, and the verdict replaces the skip only when every input its policy reads comes from a facet the caller supplied (`premisesSupplied`; ADR-0133 amends ADR-0131). TPY-05, TPY-06 and QT-01 become decidable from a measured report.
 
 ### Changed

@@ -7,7 +7,7 @@
   "audience": "core",
   "adrId": "ADR-0133",
   "adrTitle": "Coverage Facts Are Measured Client-Side and Decide the Coverage Rules",
-  "status": "Proposed — 2026-12-14. Amends point 2 of [ADR-0131](./0131-native-runs-delegate-supplied-fact-rules-to-opa.md) (which native skips OPA may decide); not binding until ratified.",
+  "status": "Accepted — 2026-12-14, ratified by the repository owner. In force. Amends point 2 of [ADR-0131](./0131-native-runs-delegate-supplied-fact-rules-to-opa.md) (which native skips OPA may decide).",
   "date": "2026-12-14",
   "rules": [
     {
