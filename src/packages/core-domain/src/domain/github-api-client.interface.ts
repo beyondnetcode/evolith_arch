@@ -34,6 +34,14 @@ export interface GitHubFileParams {
   branch?: string;
 }
 
+/** Several files committed together (one commit). */
+export interface GitHubCommitFilesParams {
+  files: readonly { path: string; content: string }[];
+  message: string;
+  /** Defaults to the repository's default branch. */
+  branch?: string;
+}
+
 export interface GitHubTokenInfo {
   scopes: string[];
   login: string;
@@ -48,4 +56,12 @@ export interface IGitHubApiClient {
   pushFile(owner: string, repo: string, params: GitHubFileParams): Promise<void>;
   createWebhook(owner: string, repo: string, url: string, events: string[]): Promise<{ id: number; url: string }>;
   addTopics(owner: string, repo: string, topics: string[]): Promise<void>;
+  /**
+   * Text content of a file, `null` when it does not exist. Optional: callers
+   * that must not overwrite existing files (satellite adopt) skip those files
+   * when the client cannot read them.
+   */
+  getFileContent?(owner: string, repo: string, path: string, branch?: string): Promise<string | null>;
+  /** Commits several files in one commit. Optional: callers fall back to one `pushFile` each. */
+  commitFiles?(owner: string, repo: string, params: GitHubCommitFilesParams): Promise<void>;
 }

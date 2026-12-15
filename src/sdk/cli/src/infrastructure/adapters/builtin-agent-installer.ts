@@ -1,11 +1,9 @@
 import {
   BuiltinAgent,
   buildBuiltinAgentRuleset,
-  findBuiltinAgent,
-  findBuiltinAgentSuite,
   renderBuiltinAgentInstructions,
-  suiteAgents,
 } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
+import { resolveBuiltinAgentNames } from '@beyondnet/evolith-core-domain/application/agents/satellite-assistant';
 import { builtinAgentConfig } from '@beyondnet/evolith-core-domain/application/agents/agent-registry';
 import { AgentInfo, AgentRegistryService } from './agent-registry.service';
 
@@ -23,16 +21,7 @@ export async function writeBuiltinAgentFiles(registry: AgentRegistryService, rep
 /**
  * Resolves a list of names (`sdlc`, `all`, `kratos`, `@architect`…) to built-in
  * agents, suites expanded, duplicates removed. Unknown names come back apart so
- * the caller can report them instead of silently dropping them.
+ * the caller can report them instead of silently dropping them. Shared with
+ * `satellite create/adopt` through core-domain.
  */
-export function resolveBuiltinAgents(names: readonly string[]): { agents: BuiltinAgent[]; unknown: string[] } {
-  const agents: BuiltinAgent[] = [];
-  const unknown: string[] = [];
-  for (const raw of names.map(n => n.trim()).filter(Boolean)) {
-    const suite = findBuiltinAgentSuite(raw);
-    const found = suite ? suiteAgents(suite) : [findBuiltinAgent(raw)].filter((a): a is BuiltinAgent => a !== undefined);
-    if (found.length === 0) unknown.push(raw);
-    for (const a of found) if (!agents.some(x => x.name === a.name)) agents.push(a);
-  }
-  return { agents, unknown };
-}
+export const resolveBuiltinAgents = resolveBuiltinAgentNames;

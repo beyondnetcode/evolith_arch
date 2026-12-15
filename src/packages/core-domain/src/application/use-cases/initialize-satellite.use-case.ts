@@ -3,8 +3,10 @@ import type { IGitHubApiClient } from '../../domain/github-api-client.interface'
 import type {
   InitializeSatelliteInput,
   InitializeSatelliteOutput,
+  SatelliteAssistantSummary,
   SatelliteRecord,
 } from '../../domain/satellite-record';
+import { installSatelliteAssistant } from '../agents/satellite-assistant';
 import { enumerateWorkspaceProjects, type WorkspaceProject } from '../../domain/workspace-descriptor';
 
 /**
@@ -65,7 +67,8 @@ export class InitializeSatelliteUseCase {
       updatedAt: now,
     };
 
-    return this.buildOutput(satellite);
+    const assistant = await this.setUpAssistant(input, 'adopt', owner, name, repo.defaultBranch);
+    return this.buildOutput(satellite, assistant);
   }
 
   /**
@@ -138,13 +141,51 @@ export class InitializeSatelliteUseCase {
       updatedAt: now,
     };
 
-    return this.buildOutput(satellite);
+    const assistant = await this.setUpAssistant(input, 'create', input.owner, repo.name, repo.defaultBranch);
+    return this.buildOutput(satellite, assistant);
   }
 
-  private buildOutput(satellite: SatelliteRecord): InitializeSatelliteOutput {
+  /**
+   * Installs the requested agents and the assistant bridge when the input asks
+   * for it. A failure here does not undo the satellite: it is reported in the
+   * summary, to be completed with `evolith agents sync` in a clone.
+   */
+  private async setUpAssistant(
+    input: InitializeSatelliteInput,
+    mode: 'create' | 'adopt',
+    owner: string,
+    repo: string,
+    branch: string | undefined,
+  ): Promise<SatelliteAssistantSummary | undefined> {
+    if (!input.assistant) return undefined;
+    try {
+      return await installSatelliteAssistant(this.github, {
+        owner,
+        repo,
+        mode,
+        repoName: input.name || repo,
+        branch: branch || undefined,
+        subpath: input.subpath,
+        agents: input.assistant.agents ?? [],
+        mcpVersion: input.assistant.mcpVersion,
+      });
+    } catch (error) {
+      return {
+        agents: [],
+        unknown: [],
+        written: [],
+        unchanged: [],
+        skipped: [],
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  private buildOutput(satellite: SatelliteRecord, assistant?: SatelliteAssistantSummary): InitializeSatelliteOutput {
     const now = new Date().toISOString();
     return {
       satellite,
+      ...(assistant ? { assistant } : {}),
       outputEnvelope: {
         success: true,
         data: { satellite },
