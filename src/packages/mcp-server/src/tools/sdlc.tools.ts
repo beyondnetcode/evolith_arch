@@ -190,6 +190,13 @@ async function sdlcHandoff(
   if (currentStatus.status !== 'complete') {
     throw new Error(`Cannot handoff from ${fromPhase}: phase requirements not met`);
   }
+  // #877 follow-up (Codex P1) — `complete` above comes from the stored phase
+  // number alone. A handoff advances the manifest, so the evidence of the phase
+  // being left must really exist; otherwise nothing is written.
+  const missing = currentStatus.requirements.filter((r) => !r.exists).map((r) => r.artifact);
+  if (missing.length > 0) {
+    throw new Error(`Cannot handoff from ${fromPhase}: missing evidence: ${missing.join(', ')}`);
+  }
 
   const manifest = {
     handoff: { fromPhase, toPhase, timestamp: new Date().toISOString(), repository: repoPath },
