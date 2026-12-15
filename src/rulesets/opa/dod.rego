@@ -21,9 +21,12 @@ violations contains {"id": "DOD-01", "message": "Code review count must be >= 1"
 	dod.reviewCount < 1
 }
 
+# Read through `input.context.dod` rather than the `dod` helper so the figure is a
+# recorded input path: a DoD that does not state `coveragePercent` leaves DOD-02
+# skipped instead of passing on the missing value.
 violations contains {"id": "DOD-02", "message": "Test coverage must be >= 80%"} if {
 	dod_declared
-	dod.coveragePercent < 80
+	input.context.dod.coveragePercent < 80
 }
 
 violations contains {"id": "DOD-03", "message": "Acceptance criteria must be verified"} if {

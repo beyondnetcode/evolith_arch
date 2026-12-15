@@ -1,6 +1,6 @@
 {
   "name": "@beyondnet/evolith-mcp",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "mcpName": "io.github.beyondnetcode/evolith",
   "description": "Evolith MCP Gateway — NestJS-based Model Context Protocol server for AI agents. Supports stdio and SSE transports.",
   "main": "dist/main.js",
@@ -44,7 +44,7 @@
   "dependencies": {
     "@beyondnet/evolith-agent-runtime": "1.3.0",
     "@beyondnet/evolith-core": "1.3.0",
-    "@beyondnet/evolith-core-domain": "1.9.0",
+    "@beyondnet/evolith-core-domain": "1.10.0",
     "@beyondnet/evolith-infra-providers": "1.3.0",
     "@beyondnet/evolith-sdk": "2.0.1",
     "@modelcontextprotocol/sdk": "1.32.2",

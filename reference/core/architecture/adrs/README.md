@@ -82,6 +82,7 @@ Decisions applicable to any product built on top of the framework, regardless of
 | [ADR 0130: Maturity Evidence Renewed From Green Runs](./core/0130-maturity-evidence-renewed-from-green-runs.md) | Runtime maturity evidence is re-taken automatically from green runs; its age blocks promotions to main, not every PR | Keep the 30-day window without blocking integration work | Core ADR | Yes |
 | [ADR 0131: Native Runs Delegate Supplied-Fact Rules to OPA](./core/0131-native-runs-delegate-supplied-fact-rules-to-opa.md) | With `facts.satellite` supplied, a native run has OPA decide the rules native skips for lack of facts; amends ADR-0041 | Supplying facts never shrinks the verdict | Core ADR | Yes |
 | [ADR 0132: Forge Facts Are Collected Client-Side](./core/0132-forge-facts-are-collected-client-side-and-supplied-as-evaluation-facts.md) | `evolith facts --forge github` derives `satellite.git` and `satellite.ci` from the forge outside the Core; an unestablished facet is omitted | Forge rules decided from evidence, not assertions | Core ADR | Yes |
+| [ADR 0133: Coverage Facts Are Measured Client-Side](./core/0133-coverage-facts-are-measured-client-side-and-decide-the-coverage-rules.md) | `evolith facts --coverage measures `satellite.testing` from the satellite's own report per declared layer; a `needs-runtime` skip yields only to a verdict on supplied premises; amends ADR-0131 | TPY-05, TPY-06 and QT-01 decided from a measurement, not a claim | Core ADR | Yes |
 
 ---
 

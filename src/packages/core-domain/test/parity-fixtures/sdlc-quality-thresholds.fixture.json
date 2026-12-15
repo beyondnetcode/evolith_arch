@@ -1,6 +1,6 @@
 {
   "domain": "sdlc-quality-thresholds",
-  "description": "SDLC quality threshold rule evaluator parity — QT rules. GT-716 AC4: QT-05 (testing-pyramid distribution) is unclaimed — it declares a runtime fact, and \"always passes\" was a fixed answer — so it is skipped in every scenario.",
+  "description": "SDLC quality threshold rule evaluator parity — QT rules. GT-716 AC4: QT-05 (testing-pyramid distribution) is unclaimed — it declares a runtime fact, and \"always passes\" was a fixed answer — so it is skipped in every scenario. ADR-0133: QT-01 likewise — a coverage folder is not a figure, and its pass kept the supplied measurement from the policy — so it is skipped in every scenario too.",
   "rules": [
     { "id": "QT-01", "severity": "MUST", "category": "testing", "title": "Code Coverage", "description": "Coverage below 80% on business logic blocks merge", "blocking": true, "sourceFile": "quality-thresholds.rules.json" },
     { "id": "QT-02", "severity": "MUST", "category": "code-quality", "title": "Cyclomatic Complexity", "description": "Methods exceeding cyclomatic complexity of 15 block merge", "blocking": true, "sourceFile": "quality-thresholds.rules.json" },
@@ -32,7 +32,7 @@
       },
       "context": { "satellitePath": "/sat", "corePath": "/core" },
       "expectedResults": [
-        { "ruleId": "QT-01", "result": "passed" },
+        { "ruleId": "QT-01", "result": "skipped" },
         { "ruleId": "QT-02", "result": "passed" },
         { "ruleId": "QT-03", "result": "passed" },
         { "ruleId": "QT-04", "result": "passed" },
@@ -78,7 +78,7 @@
       },
       "context": { "satellitePath": "/sat", "corePath": "/core" },
       "expectedResults": [
-        { "ruleId": "QT-01", "result": "passed" },
+        { "ruleId": "QT-01", "result": "skipped" },
         { "ruleId": "QT-02", "result": "passed" },
         { "ruleId": "QT-03", "result": "passed" },
         { "ruleId": "QT-04", "result": "passed" },

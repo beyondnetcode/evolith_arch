@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-14
+
+### Features
+
+* **cli:** `evolith facts --coverage <report> --layer <layer>=<glob>` measures the `satellite.testing` coverage facets from the satellite's own test report (ADR-0133, C-22). It reads lcov, an Istanbul `coverage-summary.json` or Cobertura XML, recognised by content, and uses line coverage. It writes domain, application, infrastructure and API coverage for the layers the satellite declares, plus business logic as domain ∪ application. Nothing is inferred from folder names: a layer no glob declares, or whose glob matches no file with executable lines, is listed in `omitted` with its reason. `--coverage` runs alone (no token) or together with `--forge`.
+* **engine:** with `facts.satellite` supplied, a rule native skips as `needs-runtime` is evaluated by OPA, and the verdict replaces the skip only when every input its policy reads comes from a facet the caller supplied (`premisesSupplied`; ADR-0133 amends ADR-0131). TPY-05, TPY-06 and QT-01 become decidable from a measured report.
+
+### Changed
+
+* **rules:** QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads, instead of a top-level `coverage_percentage` no client sent, and the native engine no longer passes it because a `coverage/` folder or `lcov.info` exists: it skips as `needs-runtime` until a measurement is supplied. The `testing-pyramid` input schema no longer requires `satellite.testing` or any of its fields, so an omitted measurement keeps only its own rule skipped.
+
+### Fixed
+
+* **engine:** DOD-02 (coverage ≥ 80%) no longer passes natively because a `coverage` folder, `lcov.info` or `coverage-summary.json` exists, whatever the figure inside. That pass also kept a supplied `context.dod.coveragePercent` from reaching the policy, because only a skip is delegated. It now skips as `needs-supplied-facts` until the figure is supplied. A supplied `facts.context.dod` now triggers the OPA fallback like `facts.satellite` (the context echo alone does not), and its fields are judged one by one: a DoD without `coveragePercent` keeps DOD-02 skipped.
+
 ## [1.9.0] - 2026-12-14
 
 ### Features

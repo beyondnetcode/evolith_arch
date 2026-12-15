@@ -16,6 +16,15 @@ import { exitCodeForErrorCode, setExitCode } from '../../infrastructure/cli/exit
 import { PromptService } from '../../infrastructure/prompts/prompt.service';
 import { parseFactsDocument } from '../validate/facts-file';
 import { GitHubForgeClient, type ForgeClient } from './forge-client';
+import {
+  collectCoverageFacts,
+  CoverageReportError,
+  parseCoverageReport,
+  parseLayerSpec,
+  type CollectedCoverageFacts,
+  type CoverageFormat,
+  type LayerSpec,
+} from './coverage-facts';
 import { collectForgeFacts, type CollectedForgeFacts } from './forge-facts';
 import { readWorkflowCiFacts } from './workflow-facts';
 
@@ -26,6 +35,26 @@ interface FactsOptions {
   window?: number;
   output?: string;
   format?: string;
+  coverage?: string;
+  layer?: string[];
+}
+
+interface ResolvedInput {
+  satellitePath: string;
+  forge?: { repo: string; token: string; window: number };
+  coverage?: { file: string; layers: LayerSpec[] };
+}
+
+type MeasuredCoverage = CollectedCoverageFacts & { file: string; format: CoverageFormat };
+
+interface FactsReport {
+  forge?: string;
+  repository?: string;
+  window?: CollectedForgeFacts['window'];
+  coverage?: { report: string; format: CoverageFormat } & CollectedCoverageFacts['summary'];
+  facts: EvaluationFacts;
+  omitted: Array<{ facet: string; reason: string }>;
+  output?: string;
 }
 
 const SUPPORTED_FORGES = ['github'] as const;
@@ -37,11 +66,13 @@ export function repositoryFromRemote(url: string): string | null {
 }
 
 class FactsInputError extends Error {}
+class FactsReadError extends Error {}
 
 /**
  * ADR-0132 — `evolith facts --forge github`: collect the facts a forge can
  * establish about a satellite, outside the Core, as an `EvaluationFacts`
- * document for `validate --facts`.
+ * document for `validate --facts`. ADR-0133 — `--coverage <report>` adds the
+ * coverage facets the satellite's own test run measured, per declared layer.
  *
  * Collection and evaluation stay two steps on purpose: the document can be
  * read, diffed and archived before any verdict rests on it.
@@ -49,8 +80,9 @@ class FactsInputError extends Error {}
 @Command({
   name: 'facts',
   description:
-    'Collect the facts a forge can establish about a satellite (branch protection, reviews, branches, releases, CI workflows) ' +
-    'as an EvaluationFacts document for `validate --facts` (ADR-0132). Unestablished facets are omitted, never guessed.',
+    'Collect the facts a forge can establish about a satellite (branch protection, reviews, branches, releases, CI workflows; ADR-0132) ' +
+    'and the coverage its own test report measured per declared layer (ADR-0133), as an EvaluationFacts document for `validate --facts`. ' +
+    'Unestablished facets are omitted, never guessed.',
 })
 export class FactsCommand extends BaseEvolithCommand {
   /** Seam for specs: a fake forge instead of the network. */
@@ -76,7 +108,7 @@ export class FactsCommand extends BaseEvolithCommand {
       setExitCode(exitCodeForErrorCode(code));
     };
 
-    let input: { satellitePath: string; repo: string; token: string; window: number };
+    let input: ResolvedInput;
     try {
       input = this.resolveInput(options);
     } catch (err) {
@@ -84,24 +116,19 @@ export class FactsCommand extends BaseEvolithCommand {
       return;
     }
 
-    let collected: CollectedForgeFacts;
+    let forge: CollectedForgeFacts | undefined;
+    let coverage: MeasuredCoverage | undefined;
     try {
-      collected = await collectForgeFacts(this.forgeFactory(input.repo, input.token), input.window);
+      if (input.forge) forge = await this.collectForge(input.forge, options?.forge);
+      if (input.coverage) coverage = this.measureCoverage(input.coverage, input.satellitePath);
     } catch (err) {
-      fail('IO_ERROR', `--forge ${options?.forge}: cannot read ${input.repo} (${(err as Error).message})`);
+      fail(err instanceof CoverageReportError ? 'VALIDATION_FAILED' : 'IO_ERROR', (err as Error).message);
       return;
     }
 
-    const facts = this.toDocument(collected, input.satellitePath);
+    const facts = this.toDocument({ forge, coverage, satellitePath: input.satellitePath });
     if (options?.output) fs.writeFileSync(options.output, `${JSON.stringify(facts, null, 2)}\n`);
-    const report = {
-      forge: options?.forge,
-      repository: input.repo,
-      window: collected.window,
-      facts,
-      omitted: collected.omitted,
-      ...(options?.output ? { output: options.output } : {}),
-    };
+    const report = this.buildReport({ forge, coverage, facts }, input, options);
     if (json) {
       console.log(JSON.stringify(createSuccessEnvelope(report, { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
       return;
@@ -110,21 +137,76 @@ export class FactsCommand extends BaseEvolithCommand {
     if (!options?.output) console.log(JSON.stringify(facts, null, 2));
   }
 
-  private resolveInput(options?: FactsOptions): { satellitePath: string; repo: string; token: string; window: number } {
-    if (!options?.forge) throw new FactsInputError(`--forge is required (${SUPPORTED_FORGES.join(', ')})`);
-    if (!(SUPPORTED_FORGES as readonly string[]).includes(options.forge)) {
-      throw new FactsInputError(`--forge ${options.forge} has no adapter yet; supported: ${SUPPORTED_FORGES.join(', ')}`);
+  private buildReport(
+    parts: { forge?: CollectedForgeFacts; coverage?: MeasuredCoverage; facts: EvaluationFacts },
+    input: ResolvedInput,
+    options?: FactsOptions,
+  ): FactsReport {
+    const { forge, coverage, facts } = parts;
+    return {
+      ...(forge ? { forge: options?.forge, repository: input.forge?.repo, window: forge.window } : {}),
+      ...(coverage ? { coverage: { report: coverage.file, format: coverage.format, ...coverage.summary } } : {}),
+      facts,
+      omitted: [...(forge?.omitted ?? []), ...(coverage?.omitted ?? [])],
+      ...(options?.output ? { output: options.output } : {}),
+    };
+  }
+
+  private async collectForge(forge: NonNullable<ResolvedInput['forge']>, name?: string): Promise<CollectedForgeFacts> {
+    try {
+      return await collectForgeFacts(this.forgeFactory(forge.repo, forge.token), forge.window);
+    } catch (err) {
+      throw new FactsReadError(`--forge ${name}: cannot read ${forge.repo} (${(err as Error).message})`);
+    }
+  }
+
+  private measureCoverage(coverage: NonNullable<ResolvedInput['coverage']>, satellitePath: string): MeasuredCoverage {
+    let text: string;
+    try {
+      text = fs.readFileSync(coverage.file, 'utf8');
+    } catch (err) {
+      throw new FactsReadError(`--coverage ${coverage.file}: cannot read the report (${(err as NodeJS.ErrnoException).code ?? (err as Error).message})`);
+    }
+    const { format, files } = parseCoverageReport(text);
+    return { file: coverage.file, format, ...collectCoverageFacts(files, coverage.layers, satellitePath) };
+  }
+
+  private resolveInput(options?: FactsOptions): ResolvedInput {
+    if (!options?.forge && !options?.coverage) {
+      throw new FactsInputError(`--forge (${SUPPORTED_FORGES.join(', ')}) or --coverage <report> is required`);
+    }
+    const satellitePath = path.resolve(options.satellite ?? process.cwd());
+    const layers = this.resolveLayers(options);
+    return {
+      satellitePath,
+      ...(options.forge ? { forge: this.resolveForge(options, satellitePath) } : {}),
+      ...(options.coverage ? { coverage: { file: path.resolve(options.coverage), layers } } : {}),
+    };
+  }
+
+  private resolveLayers(options: FactsOptions): LayerSpec[] {
+    if (options.layer?.length && !options.coverage) throw new FactsInputError('--layer applies to a --coverage report');
+    try {
+      return (options.layer ?? []).map(parseLayerSpec);
+    } catch (err) {
+      throw new FactsInputError((err as Error).message);
+    }
+  }
+
+  private resolveForge(options: FactsOptions, satellitePath: string): NonNullable<ResolvedInput['forge']> {
+    const forge = options.forge as string;
+    if (!(SUPPORTED_FORGES as readonly string[]).includes(forge)) {
+      throw new FactsInputError(`--forge ${forge} has no adapter yet; supported: ${SUPPORTED_FORGES.join(', ')}`);
     }
     const window = options.window ?? 30;
     if (!Number.isInteger(window) || window < 1 || window > 100) throw new FactsInputError('--window must be an integer from 1 to 100');
     const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
     if (!token) throw new FactsInputError('--forge github needs a read token in GH_TOKEN or GITHUB_TOKEN');
-    const satellitePath = path.resolve(options.satellite ?? process.cwd());
     const repo = options.repo ?? process.env.GITHUB_REPOSITORY ?? this.repositoryFromGit(satellitePath);
     if (!repo || !/^[^/\s]+\/[^/\s]+$/.test(repo)) {
       throw new FactsInputError('cannot tell which repository to read: pass --repo owner/name');
     }
-    return { satellitePath, repo, token, window };
+    return { repo, token, window };
   }
 
   private repositoryFromGit(satellitePath: string): string | null {
@@ -140,22 +222,22 @@ export class FactsCommand extends BaseEvolithCommand {
   }
 
   /** The document `validate --facts` reads, checked by the same parser. */
-  private toDocument(collected: CollectedForgeFacts, satellitePath: string): EvaluationFacts {
-    const satellite: Record<string, unknown> = { ci: { ...readWorkflowCiFacts(satellitePath), ...collected.ci } };
-    if (Object.keys(collected.git).length) satellite.git = collected.git;
+  private toDocument(parts: { forge?: CollectedForgeFacts; coverage?: MeasuredCoverage; satellitePath: string }): EvaluationFacts {
+    const satellite: Record<string, unknown> = {};
+    if (parts.forge) {
+      satellite.ci = { ...readWorkflowCiFacts(parts.satellitePath), ...parts.forge.ci };
+      if (Object.keys(parts.forge.git).length) satellite.git = parts.forge.git;
+    }
+    if (parts.coverage && Object.keys(parts.coverage.testing).length) satellite.testing = parts.coverage.testing;
     return parseFactsDocument(JSON.stringify({ satellite }), 'evolith facts');
   }
 
-  private showReport(report: {
-    repository: string;
-    window: CollectedForgeFacts['window'];
-    facts: EvaluationFacts;
-    omitted: CollectedForgeFacts['omitted'];
-    output?: string;
-  }): void {
+  private showReport(report: FactsReport): void {
+    this.promptService.showIntro(`Evolith facts — ${report.repository ?? report.coverage?.report ?? ''}`);
     const w = report.window;
-    this.promptService.showIntro(`Evolith facts — ${report.repository}`);
-    this.promptService.showInfo(`Window: ${w.pulls} merged pull request(s), ${w.commits} commit(s) on ${w.branch}, ${w.releases} release(s)`);
+    if (w) this.promptService.showInfo(`Window: ${w.pulls} merged pull request(s), ${w.commits} commit(s) on ${w.branch}, ${w.releases} release(s)`);
+    const c = report.coverage;
+    if (c) this.promptService.showInfo(`Coverage: ${c.format} report, ${c.files} file(s), ${c.percent ?? '—'}% of lines`);
     for (const [group, values] of Object.entries(report.facts.satellite ?? {})) {
       for (const [facet, value] of Object.entries(values as Record<string, unknown>)) {
         this.promptService.showInfo(`  ${group}.${facet}: ${String(value)}`);
@@ -188,6 +270,22 @@ export class FactsCommand extends BaseEvolithCommand {
   @Option({ flags: '-o, --output <file>', description: 'Write the EvaluationFacts document to this file' })
   parseOutput(val: string): string {
     return val;
+  }
+
+  @Option({
+    flags: '--coverage <report>',
+    description: 'A coverage report from the satellite test run: lcov, Istanbul coverage-summary.json or Cobertura XML (ADR-0133)',
+  })
+  parseCoverage(val: string): string {
+    return val;
+  }
+
+  @Option({
+    flags: '--layer <layer=glob>',
+    description: 'Which report files are domain, application, infrastructure or api code, e.g. domain=src/domain/** (repeatable)',
+  })
+  parseLayer(val: string, previous: string[] = []): string[] {
+    return [...previous, val];
   }
 
   @Option({ flags: '--format <format>', description: 'Output format: text (default) or json (ADR-0073 envelope)' })
