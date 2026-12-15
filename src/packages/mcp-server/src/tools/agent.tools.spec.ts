@@ -2,6 +2,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as fsExtra from 'fs-extra';
 import { NodeFileSystemProvider } from '@beyondnet/evolith-infra-providers';
+import { AgentRegistry } from '@beyondnet/evolith-core-domain/application/agents/agent-registry';
+import { findBuiltinAgent } from '@beyondnet/evolith-core-domain/application/agents/builtin-agents';
 import { createAgentTools } from './agent.tools';
 import { McpTool } from '../mcp/tool.interface';
 
@@ -161,5 +163,65 @@ describe('agent tools', () => {
     const removed = (await byName(tools, 'evolith-agent-remove').execute({ name: 'bruce', dir })) as { bridge: { removed: string[] } };
     expect(removed.bridge.removed).toEqual(['.claude/agents/bruce.md']);
     expect(await fsExtra.readFile(path.join(dir, 'AGENTS.md'), 'utf8')).not.toContain('`@bruce`');
+  });
+
+  // GH #878 — the CLI (`AgentRegistryService` extends the core-domain
+  // `AgentRegistry`) and the MCP tools keep one agent record.
+  describe('one agent record across CLI and MCP', () => {
+    const registryFile = () => path.join(dir, 'rulesets', 'agents', 'agents-registry.json');
+
+    it('an agent installed through MCP is discovered by the CLI, even next to an existing registry', async () => {
+      const cli = new AgentRegistry(fs);
+      await cli.installBuiltinAgent(dir, findBuiltinAgent('kratos')!); // the CLI creates the registry first
+      await byName(tools, 'evolith-agent-install').execute({ name: 'guardian', dir });
+      await byName(tools, 'evolith-agent-install').execute({ name: 'architect', dir });
+
+      const names = (await cli.discover(dir)).map(a => a.name);
+      expect(names).toEqual(expect.arrayContaining(['kratos', 'guardian', 'architect']));
+      for (const name of ['guardian', 'architect']) {
+        expect(await fsExtra.pathExists(path.join(dir, 'rulesets', 'agents', name, 'agent.config.json'))).toBe(true);
+      }
+      expect(await fsExtra.pathExists(path.join(dir, 'rulesets', 'agents', 'architect', 'AGENT.md'))).toBe(true);
+      const registry = await fsExtra.readJson(registryFile());
+      expect(registry.agents.map((a: { name: string }) => a.name)).toEqual(['kratos', 'guardian', 'architect']);
+    });
+
+    it('MCP upgrade and remove keep the registry the CLI reads in step', async () => {
+      const cli = new AgentRegistry(fs);
+      await byName(tools, 'evolith-agent-install').execute({ name: 'guardian', dir });
+      await byName(tools, 'evolith-agent-upgrade').execute({ name: 'guardian', dir });
+      expect((await cli.getAgent(dir, 'guardian'))?.version).toBe('1.0.1');
+      expect((await fsExtra.readJson(path.join(dir, 'rulesets', 'agents', 'guardian', 'agent.config.json'))).version).toBe('1.0.1');
+
+      await byName(tools, 'evolith-agent-remove').execute({ name: 'guardian', dir });
+      expect(await cli.discover(dir)).toEqual([]);
+      expect((await fsExtra.readJson(registryFile())).agents).toEqual([]);
+    });
+
+    it('an agent installed through the CLI is listed, upgraded and removed through MCP', async () => {
+      const cli = new AgentRegistry(fs);
+      await cli.installBuiltinAgent(dir, findBuiltinAgent('qa')!);
+
+      const list = (await byName(tools, 'evolith-agent-list').execute({ dir })) as { agents: Array<{ name: string }> };
+      expect(list.agents.map(a => a.name)).toContain('qa');
+
+      const upgrade = (await byName(tools, 'evolith-agent-upgrade').execute({ name: 'qa', dir })) as { toVersion: string };
+      expect(upgrade.toVersion).toBe('1.0.1');
+      expect((await cli.getAgent(dir, 'qa'))?.version).toBe('1.0.1');
+
+      await byName(tools, 'evolith-agent-remove').execute({ name: 'qa', dir });
+      expect(await cli.getAgent(dir, 'qa')).toBeUndefined();
+    });
+
+    it('the CLI still finds an agent an older MCP server wrote with only agent.rules.json', async () => {
+      const cli = new AgentRegistry(fs);
+      await cli.installBuiltinAgent(dir, findBuiltinAgent('kratos')!);
+      const legacy = path.join(dir, 'rulesets', 'agents', 'legacy');
+      await fsExtra.ensureDir(legacy);
+      await fsExtra.writeJson(path.join(legacy, 'agent.rules.json'), { agent: { name: 'legacy', version: '2.3.4', template: 'minimal' } });
+
+      const legacyRecord = (await cli.discover(dir)).find(a => a.name === 'legacy');
+      expect(legacyRecord).toMatchObject({ version: '2.3.4', template: 'minimal' });
+    });
   });
 });
