@@ -6,6 +6,7 @@ import { CatalogLoader } from '../../infrastructure/catalog/catalog-loader';
 import { findProjectRoot } from './project-root';
 import { PhaseService, ToolSelectionService } from '@beyondnet/evolith-core-domain/domain/services';
 import { PhaseTransitionUseCase } from '@beyondnet/evolith-core-domain/application/services';
+import type { PhaseTransitionResult } from '@beyondnet/evolith-core-domain/application/services';
 import {
   createSuccessEnvelope,
   createErrorEnvelope,
@@ -22,6 +23,7 @@ interface HandoffOptions {
   validate?: boolean;
   force?: boolean;
   format?: string;
+  dryRun?: boolean;
 }
 
 @SubCommand({
@@ -59,7 +61,11 @@ export class HandoffCommand extends BaseEvolithCommand {
     if (options?.from && options?.to) {
       const useCase = new PhaseTransitionUseCase(fsService);
       try {
-        const result = await useCase.execute(options.from, options.to, [], projectRoot);
+        // #877 — a successful, non-dry handoff records the target phase in evolith.yaml.
+        const result = await useCase.execute(options.from, options.to, [], projectRoot, {
+          persist: true,
+          dryRun: options.dryRun === true,
+        });
 
         if (json) {
           if (result.success) {
@@ -72,6 +78,7 @@ export class HandoffCommand extends BaseEvolithCommand {
 
         if (result.success) {
           this.promptService.showSuccess(`✓ Transitioned from ${options.from} to ${options.to}`);
+          this.reportPhasePersistence(result);
         } else {
           throw new Error(`Transition failed: ${result.errors.join(', ')}`);
         }
@@ -165,7 +172,8 @@ export class HandoffCommand extends BaseEvolithCommand {
       fromPhase,
       toPhase,
       tools,
-      projectRoot
+      projectRoot,
+      { persist: true, dryRun: options?.dryRun === true },
     );
 
     if (!json) {
@@ -179,6 +187,7 @@ export class HandoffCommand extends BaseEvolithCommand {
 
     if (result.success) {
       this.promptService.showSuccess(`✓ Handoff ${fromPhase} → ${toPhase} completed`);
+      this.reportPhasePersistence(result);
 
       if (result.gateResults.length > 0) {
         this.promptService.showInfo('\nGate Validation Results:');
@@ -205,6 +214,16 @@ export class HandoffCommand extends BaseEvolithCommand {
     }
 
     this.promptService.showOutro(result.success ? chalk.green('Completed') : chalk.red('Failed'));
+  }
+
+  private reportPhasePersistence(result: PhaseTransitionResult): void {
+    const p = result.phasePersistence;
+    if (!p) return;
+    if (p.status === 'written') {
+      this.promptService.showInfo(`evolith.yaml: ${p.field} ${p.previousPhase ?? '(unset)'} → ${p.targetPhase}`);
+      return;
+    }
+    for (const warning of result.warnings) this.promptService.showWarning(warning);
   }
 
   private getToolGroupsForPhase(phase: string): Record<string, ToolGroup> {
@@ -276,6 +295,14 @@ export class HandoffCommand extends BaseEvolithCommand {
     description: 'Force handoff despite failed gates',
   })
   parseForce(): boolean {
+    return true;
+  }
+
+  @Option({
+    flags: '--dry-run',
+    description: 'Validate the gates and report the evolith.yaml phase change without writing it',
+  })
+  parseDryRun(): boolean {
     return true;
   }
 

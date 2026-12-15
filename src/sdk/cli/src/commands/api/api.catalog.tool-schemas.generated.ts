@@ -9,7 +9,7 @@
 import type { ToolSchema } from './api.catalog';
 
 /** sha256 of the manifest operation catalog these schemas were generated from. */
-export const GENERATED_TOOL_SCHEMAS_SHA256 = '7e1517833e65c2e87bc94e34820586da1d717686f494db90d820160720b1d264';
+export const GENERATED_TOOL_SCHEMAS_SHA256 = '9dde3fec0aa2322c3a584e2ddd16b3790f1e5136c5f9113315c23df1482d74b7';
 
 export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
   "evolith-adr-create": {
@@ -8065,6 +8065,10 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
         "confirm": {
           "type": "boolean",
           "description": "Confirm mutative operation"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Validate and report the evolith.yaml phase change without writing anything"
         },
         "baseSha": {
           "type": "string",
