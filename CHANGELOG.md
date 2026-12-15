@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-14
+
 ### Features
 
 * **cli:** `evolith facts --coverage <report> --layer <layer>=<glob>` measures the `satellite.testing` coverage facets from the satellite's own test report (ADR-0133, C-22). It reads lcov, an Istanbul `coverage-summary.json` or Cobertura XML, recognised by content, and uses line coverage. It writes domain, application, infrastructure and API coverage for the layers the satellite declares, plus business logic as domain ∪ application. Nothing is inferred from folder names: a layer no glob declares, or whose glob matches no file with executable lines, is listed in `omitted` with its reason. `--coverage` runs alone (no token) or together with `--forge`.
