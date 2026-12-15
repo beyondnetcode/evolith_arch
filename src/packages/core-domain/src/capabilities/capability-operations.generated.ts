@@ -8343,6 +8343,10 @@ export const CAPABILITY_OPERATIONS: readonly CapabilityOperation[] = [
           "type": "boolean",
           "description": "Confirm mutative operation"
         },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Validate and report the evolith.yaml phase change without writing anything"
+        },
         "baseSha": {
           "type": "string",
           "description": "ADR-0093 optimistic concurrency: the git commit SHA of the workspace the caller planned against. Verified against the workspace HEAD before anything is written; on divergence the call is rejected with CONCURRENCY_CONFLICT and nothing is applied. A 7+ character abbreviated SHA is accepted. Optional unless the server runs with EVOLITH_MCP_REQUIRE_BASE_SHA=1."
