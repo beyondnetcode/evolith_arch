@@ -5,6 +5,18 @@ import { IWebhookNotifier } from '../ports/webhook-notifier.port';
 import { PhaseGateValidatorService } from '../validators/phase-gate-validator.service';
 import { PhaseTransitionResult } from '../services/use-case.types';
 import type { GateResult } from '../../domain/entities';
+import { persistManifestPhase, describePhasePersistence } from '../services/phase-manifest-writer';
+
+export interface PhaseTransitionOptions {
+  /**
+   * #877 — record the target phase in `<cwd>/evolith.yaml` when every required
+   * gate passes. Off by default so read-only callers (gate status, the API)
+   * keep their behaviour.
+   */
+  persist?: boolean;
+  /** With `persist`, report what would be written without writing it. */
+  dryRun?: boolean;
+}
 
 export class PhaseTransitionUseCase {
   private readonly fs: IFileSystem;
@@ -25,7 +37,13 @@ export class PhaseTransitionUseCase {
     this.gateValidator = new PhaseGateValidatorService(corePath, { fileSystem: fs, logger: this.logger });
   }
 
-  async execute(from: string, to: string, tools: string[], cwd: string): Promise<PhaseTransitionResult> {
+  async execute(
+    from: string,
+    to: string,
+    tools: string[],
+    cwd: string,
+    options: PhaseTransitionOptions = {},
+  ): Promise<PhaseTransitionResult> {
     const warnings: string[] = [];
     const errors: string[] = [];
 
@@ -39,6 +57,13 @@ export class PhaseTransitionUseCase {
       ? await this.validateGatesWithValidator(targetPhaseNumber, cwd)
       : await this.validateGatesLegacy(from, cwd);
 
+    // #877 follow-up (Codex P2) — no gate evaluated means nothing was validated
+    // (e.g. the legacy fallback has no checks for phase-3..5). That is not a
+    // pass: the transition fails and nothing is persisted.
+    if (gateResults.length === 0) {
+      errors.push(`Transition ${from} → ${to} is unvalidated: no gate was evaluated for ${to}.`);
+    }
+
     const failedRequiredGates = gateResults.filter(g => !g.passed && g.required);
 
     if (failedRequiredGates.length > 0) {
@@ -50,14 +75,23 @@ export class PhaseTransitionUseCase {
       executedTools.push(tool);
     }
 
+    const success = errors.length === 0;
+    let phasePersistence: PhaseTransitionResult['phasePersistence'];
+    if (success && (options.persist || options.dryRun)) {
+      phasePersistence = await persistManifestPhase(this.fs, cwd, to, { dryRun: options.dryRun });
+      const note = describePhasePersistence(phasePersistence);
+      if (note) warnings.push(note);
+    }
+
     return {
-      success: errors.length === 0,
+      success,
       from,
       to,
       gateResults,
       executedTools,
       warnings,
       errors,
+      ...(phasePersistence ? { phasePersistence } : {}),
     };
   }
 

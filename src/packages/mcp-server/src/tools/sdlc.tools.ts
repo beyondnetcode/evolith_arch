@@ -3,6 +3,11 @@ import type { IFileSystem, IConfigParser } from '@beyondnet/evolith-core';
 import { readGitLog, isGitRepo } from '@beyondnet/evolith-core';
 import { resolveArtifactPath } from '@beyondnet/evolith-core-domain/application/validators/artifact-path-resolver';
 import { readArtifactPathOverrides } from '@beyondnet/evolith-core-domain/application/validators/satellite-contract';
+import {
+  persistManifestPhase,
+  readManifestPhase,
+  describePhasePersistence,
+} from '@beyondnet/evolith-core-domain/application/services';
 import { McpTool } from '../mcp/tool.interface';
 
 const PHASES = ['phase-0', 'phase-1', 'phase-2', 'phase-3', 'phase-4', 'phase-5'];
@@ -55,6 +60,7 @@ export function createSdlcTools(fs: IFileSystem, configParser: IConfigParser): M
             fromPhase: { type: 'string' },
             toPhase: { type: 'string' },
             confirm: { type: 'boolean', description: 'Confirm mutative operation' },
+            dryRun: { type: 'boolean', description: 'Validate and report the evolith.yaml phase change without writing anything' },
           },
           required: ['path', 'fromPhase', 'toPhase'],
         },
@@ -63,7 +69,7 @@ export function createSdlcTools(fs: IFileSystem, configParser: IConfigParser): M
       execute: async (args) => {
         const repoPath = args.path as string;
         if (!repoPath) return { error: true, message: 'path is required' };
-        return sdlcHandoff(repoPath, args.fromPhase as string, args.toPhase as string, fs, configParser, args.corePath as string | undefined);
+        return sdlcHandoff(repoPath, args.fromPhase as string, args.toPhase as string, fs, configParser, args.corePath as string | undefined, args.dryRun === true);
       },
     },
     {
@@ -129,9 +135,10 @@ async function sdlcStatus(
 
   if (await fs.exists(evolithYamlPath)) {
     const content = await fs.readFile(evolithYamlPath);
-    const config = configParser.parse(content) as { product?: { phase?: string } };
+    const config = configParser.parse(content);
     artifactOverrides = readArtifactPathOverrides(config);
-    currentPhase = config.product?.phase || 'phase-0';
+    // #877 — legacy `product.phase` or v1 `spec.sdlc.currentPhase`.
+    currentPhase = readManifestPhase(config) || 'phase-0';
     phaseIndex = PHASES.indexOf(currentPhase);
     if (phaseIndex === -1) phaseIndex = 0;
   }
@@ -167,6 +174,7 @@ async function sdlcHandoff(
   fs: IFileSystem,
   configParser: IConfigParser,
   corePath?: string,
+  dryRun = false,
 ) {
   const fromIndex = PHASES.indexOf(fromPhase);
   const toIndex = PHASES.indexOf(toPhase);
@@ -182,6 +190,13 @@ async function sdlcHandoff(
   if (currentStatus.status !== 'complete') {
     throw new Error(`Cannot handoff from ${fromPhase}: phase requirements not met`);
   }
+  // #877 follow-up (Codex P1) — `complete` above comes from the stored phase
+  // number alone. A handoff advances the manifest, so the evidence of the phase
+  // being left must really exist; otherwise nothing is written.
+  const missing = currentStatus.requirements.filter((r) => !r.exists).map((r) => r.artifact);
+  if (missing.length > 0) {
+    throw new Error(`Cannot handoff from ${fromPhase}: missing evidence: ${missing.join(', ')}`);
+  }
 
   const manifest = {
     handoff: { fromPhase, toPhase, timestamp: new Date().toISOString(), repository: repoPath },
@@ -190,10 +205,16 @@ async function sdlcHandoff(
     recommendations: generateRecommendations(fromPhase),
   };
 
+  // #877 — record the target phase in evolith.yaml (never backwards).
+  const phasePersistence = await persistManifestPhase(fs, repoPath, toPhase, { dryRun });
+  const note = describePhasePersistence(phasePersistence);
+  const result = { ...manifest, phasePersistence, ...(note ? { warnings: [note] } : {}) };
+  if (dryRun) return { ...result, dryRun: true };
+
   const manifestPath = path.join(repoPath, '.evolith', 'handoff-manifest.json');
   await fs.ensureDir(path.dirname(manifestPath));
   await fs.writeJson(manifestPath, manifest);
-  return manifest;
+  return result;
 }
 
 function generateRecommendations(fromPhase: string): string[] {

@@ -246,7 +246,7 @@ Behavioural contract worth relying on:
 - `--dry-run` writes nothing — relevant now that the default target is your own cwd.
 
 After `init` completes, the CLI prints the absolute target directory and numbered next
-steps (`evolith validate`, `evolith agents --install kratos`, `evolith sdlc handoff`), prefixed
+steps (`evolith validate`, `evolith agents --install sdlc` unless `--agents` was given, `evolith sdlc handoff`), prefixed
 with a `cd` only when the target is not the current directory.
 
 ---
@@ -477,9 +477,17 @@ evolith-cli agents [options]
 Options:
   -l, --list             List installed agents
   -i, --install [name]   Install a named agent (interactive if name omitted)
-  -r, --remove [name]    Remove an installed agent
+  -r, --remove [name]    Remove an installed agent (picker if name omitted, then a confirmation)
+  -y, --yes              Skip the removal confirmation
+      --name <agent>     Target agent for validate, upgrade or remove
   -d, --dry-run          Preview without making changes
 ```
+
+**Remove and upgrade without prompts.** `--remove <name>` (or `remove --name <agent>`) and
+`upgrade --name <agent>` target the agent directly; `--yes` skips the removal confirmation. With
+`--format json`, or when stdin is not a TTY, nothing is ever prompted: a missing name or a missing
+`--yes` fails with a `VALIDATION_FAILED` envelope (exit code 3) that names the flag to pass. An
+agent that is not installed fails with `RULESET_NOT_FOUND` (exit code 1).
 
 **Kratos — the built-in Evolith expert (always offered).** Kratos knows the Core, the CLI,
 the MCP server, the rulesets, the SDLC phase gates, ADRs and the satellite taxonomy. It is
@@ -516,13 +524,37 @@ evolith agents --install sdlc        # Kratos and every persona
 evolith agents --install sdlc --dry-run
 ```
 
+**Assistant files (any LLM).** Every install, remove or upgrade — and `evolith agents sync` on its
+own — regenerates, from each `rulesets/agents/<name>/AGENT.md` (the single source of truth):
+
+| File | Read by |
+|---|---|
+| `AGENTS.md`, `AGENTS.es.md` | Any AGENTS.md-aware assistant (Codex, Cursor, Copilot, Gemini…): mention table, how to act as an agent, `@orchestrator` as default entry |
+| `CLAUDE.md` | Claude Code — imports `@AGENTS.md` |
+| `.claude/agents/<name>.md` | Claude Code — one subagent per agent |
+| `.cursor/rules/evolith-agents.mdc` | Cursor |
+| `.github/copilot-instructions.md` | GitHub Copilot |
+| `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` | The Evolith MCP server (`@beyondnet/evolith-mcp`, pinned to the CLI version) |
+
+Regeneration is idempotent and keeps your edits: shared files only rewrite the block between
+`<!-- evolith:agents:start -->` and `<!-- evolith:agents:end -->`; wholly generated files are
+overwritten only while they keep their `evolith:generated` line (delete it to own the file); MCP
+configs only gain the `evolith` server when it is missing. A custom agent (`standard`, `minimal`,
+`enterprise`) gets an `AGENT.md` derived from its principles when it has none. `evolith init
+--agents sdlc` installs the suite and the assistant files in one step.
+
+```bash
+evolith agents sync             # regenerate the assistant files
+evolith agents sync --dry-run   # show what would change
+```
+
 **Available agent templates (custom agents):**
 
 | Template | Description |
 |---|---|
 | `standard` | Default agent with basic governance rules (ACL-01 through ACL-06) |
 | `minimal` | Lightweight agent with essential rules only |
-| `full-compliance` | Full compliance agent with audit trail and approval chains |
+| `enterprise` | Full compliance agent with audit trail and approval chains |
 
 **Examples:**
 
@@ -535,13 +567,17 @@ evolith-cli agents --install
 
 # Install a specific template
 evolith-cli agents --install standard
-evolith-cli agents --install full-compliance
+evolith-cli agents --install enterprise
 
 # Preview install without writing
 evolith-cli agents --install standard --dry-run
 
-# Remove an agent
+# Remove an agent (asks for confirmation)
 evolith-cli agents --remove minimal
+
+# Remove or upgrade from a script or CI, no prompts
+evolith-cli agents --remove minimal --yes --format json
+evolith-cli agents upgrade --name minimal --format json
 ```
 
 ---

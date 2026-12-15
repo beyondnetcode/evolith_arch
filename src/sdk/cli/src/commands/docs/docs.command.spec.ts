@@ -62,6 +62,25 @@ describe('DocsCommand', () => {
       expect(fs.writeFile).toHaveBeenCalled();
     });
 
+    it('never overwrites AGENTS.md, even with --force: the assistant bridge owns it', async () => {
+      (fs.pathExists as jest.Mock).mockResolvedValue(true);
+
+      await command.run([], { force: true });
+
+      const written = (fs.writeFile as unknown as jest.Mock).mock.calls.map((c: unknown[]) => String(c[0]));
+      expect(written.some(p => p.endsWith('AGENTS.md'))).toBe(false);
+    });
+
+    it('scaffolds AGENTS.md as the bridge skeleton, not a generic template', async () => {
+      (fs.pathExists as jest.Mock).mockResolvedValue(false);
+
+      await command.run([], {});
+
+      const call = (fs.writeFile as unknown as jest.Mock).mock.calls.find((c: unknown[]) => String(c[0]).endsWith('AGENTS.md'));
+      expect(String(call![1])).toContain('<!-- evolith:agents:start');
+      expect(String(call![1])).not.toContain('# Agent Configuration');
+    });
+
     it('should not write files in dry run mode', async () => {
       (fs.pathExists as jest.Mock).mockResolvedValue(false);
 

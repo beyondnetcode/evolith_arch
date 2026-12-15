@@ -6,10 +6,20 @@
 
 * **cli:** `evolith facts --coverage <report> --layer <layer>=<glob>` measures the `satellite.testing` coverage facets from the satellite's own test report (ADR-0133, C-22). It reads lcov, an Istanbul `coverage-summary.json` or Cobertura XML, recognised by content, and uses line coverage. It writes domain, application, infrastructure and API coverage for the layers the satellite declares, plus business logic as domain ∪ application. Nothing is inferred from folder names: a layer no glob declares, or whose glob matches no file with executable lines, is listed in `omitted` with its reason. `--coverage` runs alone (no token) or together with `--forge`.
 * **engine:** with `facts.satellite` supplied, a rule native skips as `needs-runtime` is evaluated by OPA, and the verdict replaces the skip only when every input its policy reads comes from a facet the caller supplied (`premisesSupplied`; ADR-0133 amends ADR-0131). TPY-05, TPY-06 and QT-01 become decidable from a measured report.
+* **agents:** the installed agents now work with any LLM or coding assistant. `evolith agents` install/remove/upgrade, the new `evolith agents sync`, `evolith init` and the MCP agent tools regenerate, from each `rulesets/agents/<name>/AGENT.md`: `AGENTS.md`/`AGENTS.es.md` (mention table, `@orchestrator` as default entry), `CLAUDE.md` (imports `@AGENTS.md`), one Claude Code subagent per agent in `.claude/agents/`, `.cursor/rules/evolith-agents.mdc`, `.github/copilot-instructions.md`, and the Evolith MCP server in `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. Idempotent: only the managed block or files still carrying the `evolith:generated` line are rewritten, and an existing MCP config only gains the `evolith` server.
+* **agents:** custom agents (`standard`, `minimal`, `enterprise`) get an `AGENT.md` derived from their principles; the `enterprise` template used to ship none.
+* **cli:** `evolith init --agents <names>` (`sdlc` for the whole suite) installs built-in agents during onboarding; the interactive wizard offers the real catalog instead of the `bmad`/`architecture` values that installed nothing.
 
 ### Changed
 
 * **rules:** QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads, instead of a top-level `coverage_percentage` no client sent, and the native engine no longer passes it because a `coverage/` folder or `lcov.info` exists: it skips as `needs-runtime` until a measurement is supplied. The `testing-pyramid` input schema no longer requires `satellite.testing` or any of its fields, so an omitted measurement keeps only its own rule skipped.
+
+### Fixed
+
+* **cli/mcp:** `evolith docs` and MCP `evolith-docs-scaffold` scaffold `AGENTS.md` as the assistant-bridge skeleton instead of a generic template, and never overwrite it, even with `--force`.
+* **adr:** `adr --list` no longer reads `adr-matrix.json` as an ADR (phantom row, TypeError on `title`, first ADR numbered `ADR-0NaN`, matrix nesting itself on every create).
+* **gates:** gate F2 looks for the ADR registry in `reference/architecture/adrs/adr-matrix.json`, where `evolith adr` and `init --features adr` write it, not in `docs/architecture/`.
+* **gates:** gate F1 enforces the artifact status it declares: a schema-valid PRD that is not `Approved` is reported `pending` ("not signed off") instead of passing.
 
 ## [1.8.0] - 2026-12-14
 

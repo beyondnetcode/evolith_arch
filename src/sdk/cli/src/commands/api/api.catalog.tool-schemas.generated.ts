@@ -9,7 +9,7 @@
 import type { ToolSchema } from './api.catalog';
 
 /** sha256 of the manifest operation catalog these schemas were generated from. */
-export const GENERATED_TOOL_SCHEMAS_SHA256 = '7e1517833e65c2e87bc94e34820586da1d717686f494db90d820160720b1d264';
+export const GENERATED_TOOL_SCHEMAS_SHA256 = 'fdf419bee21bc116692c9f95ed39b4d4f9bf0668586d011ece9bfa55a2beaa9b';
 
 export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
   "evolith-adr-create": {
@@ -7005,6 +7005,20 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
           "type": "string",
           "description": "Local path where the satellite registry lives (defaults to cwd)"
         },
+        "agents": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Built-in agents to install in the repository: `sdlc` (Kratos and every SDLC persona), `kratos`, persona names; comma-separated or an array. The assistant files (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, .mcp.json) are committed either way."
+        },
         "baseSha": {
           "type": "string",
           "description": "ADR-0093 optimistic concurrency: the git commit SHA of the workspace the caller planned against. Verified against the workspace HEAD before anything is written; on divergence the call is rejected with CONCURRENCY_CONFLICT and nothing is applied. A 7+ character abbreviated SHA is accepted. Optional unless the server runs with EVOLITH_MCP_REQUIRE_BASE_SHA=1."
@@ -7165,6 +7179,20 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
         "path": {
           "type": "string",
           "description": "Local path where the satellite registry lives (defaults to cwd)"
+        },
+        "agents": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Built-in agents to install in the repository: `sdlc` (Kratos and every SDLC persona), `kratos`, persona names; comma-separated or an array. The assistant files (AGENTS.md, CLAUDE.md, .claude/agents, Cursor, Copilot, .mcp.json) are committed either way."
         },
         "token": {
           "type": "string",
@@ -8065,6 +8093,10 @@ export const GENERATED_TOOL_SCHEMAS: Record<string, ToolSchema> = {
         "confirm": {
           "type": "boolean",
           "description": "Confirm mutative operation"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Validate and report the evolith.yaml phase change without writing anything"
         },
         "baseSha": {
           "type": "string",

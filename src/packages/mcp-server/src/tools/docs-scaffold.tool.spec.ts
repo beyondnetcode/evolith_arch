@@ -100,9 +100,10 @@ describe('DocsScaffoldTool', () => {
     };
 
     expect(result.created).toBe(0);
-    expect(result.updated).toBe(4);
-    expect(result.skipped).toBe(0);
-    expect(result.files).toEqual(ALL_FILES);
+    // AGENTS.md belongs to the assistant bridge: never overwritten, even with force.
+    expect(result.updated).toBe(3);
+    expect(result.skipped).toBe(1);
+    expect(result.files).toEqual(ALL_FILES.filter(f => f !== 'AGENTS.md'));
     // the stale README was overwritten with the template body
     const readme = await fs.readFile(path.join(dir, 'README.md'), 'utf-8');
     expect(readme).toContain('# Project Name');
@@ -156,10 +157,10 @@ describe('DocsScaffoldTool', () => {
       skipped: string[];
       plan: unknown[];
     };
-    expect(updatePlan.toUpdate).toEqual(ALL_FILES);
+    expect(updatePlan.toUpdate).toEqual(ALL_FILES.filter(f => f !== 'AGENTS.md'));
     expect(updatePlan.toCreate).toEqual([]);
-    expect(updatePlan.skipped).toEqual([]);
-    expect(updatePlan.plan).toHaveLength(4);
+    expect(updatePlan.skipped).toEqual(['AGENTS.md']);
+    expect(updatePlan.plan).toHaveLength(3);
   });
 
   it('defaults the target directory to process.cwd()', async () => {
@@ -170,5 +171,14 @@ describe('DocsScaffoldTool', () => {
 
     expect(result.dryRun).toBe(true);
     expect(result.targetDir).toBe(process.cwd());
+  });
+
+  it('scaffolds AGENTS.md as the assistant-bridge skeleton, which agent installs fill in', async () => {
+    await tool.execute({ path: dir });
+    const agents = await fs.readFile(path.join(dir, 'AGENTS.md'), 'utf-8');
+    expect(agents).toContain(`# AGENTS.md — ${path.basename(dir)}`);
+    expect(agents).toContain('<!-- evolith:agents:start');
+    expect(agents).toContain('evolith agents --install sdlc');
+    expect(agents).not.toContain('# Agent Configuration');
   });
 });

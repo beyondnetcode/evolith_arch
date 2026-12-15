@@ -38,6 +38,8 @@ interface SchemaCheck {
    * would read as a schema error. Absent when no schema was evaluated.
    */
   schemaValid?: boolean;
+  /** The parsed artifact (JSON document or Markdown frontmatter), when it was read. */
+  data?: unknown;
 }
 
 export class EvidenceValidator {
@@ -81,6 +83,8 @@ export class EvidenceValidator {
     }
 
     if (!evidence.schemaRef) {
+      const statusGap = evidence.status ? await this.checkRequiredStatus(evidence.status, artifactPath) : undefined;
+      if (statusGap) return { artifact: evidence.artifact, passed: false, found: true, schemaValid: true, evidenceStatus: 'pending', validationMessage: `${statusGap}: ${artifactPath}`, required: true };
       return {
         artifact: evidence.artifact,
         passed: true,
@@ -92,11 +96,21 @@ export class EvidenceValidator {
       };
     }
 
-    const check = await this.validateSchema(evidence.schemaRef, artifactPath);
+    let check = await this.validateSchema(evidence.schemaRef, artifactPath);
+    // The gate may require a lifecycle status (gate F1: PRD `status: Approved`).
+    // A schema-valid Draft used to pass, so the business sign-off was never checked.
+    if (check.valid && evidence.status) {
+      const actual = statusOf(check.data);
+      if (!sameStatus(actual, evidence.status)) {
+        check = { valid: false, status: 'pending', schemaValid: true, detail: `status is ${actual ?? 'not set'}, ${evidence.status} required` };
+      }
+    }
 
     let validationMessage: string;
     if (check.valid) {
       validationMessage = `Artifact found and valid: ${artifactPath}`;
+    } else if (check.status === 'pending' && !check.pendingFields?.length) {
+      validationMessage = `Artifact found but not signed off: ${artifactPath} — ${check.detail}`;
     } else if (check.status === 'pending') {
       validationMessage = `Artifact found but has ${check.pendingFields?.length ?? 0} pending decision(s) (TBD): ${artifactPath} — ${check.detail}`;
     } else {
@@ -179,6 +193,14 @@ export class EvidenceValidator {
    * validated). Returns an error string instead of throwing so the reason
    * reaches the gate's violation message.
    */
+  /** For an artifact with no schema: the reason it misses the required status, or undefined when it has it. */
+  private async checkRequiredStatus(required: string, artifactPath: string): Promise<string | undefined> {
+    const content = await this.fs.readFile(artifactPath);
+    const { data } = await this.readArtifactData(artifactPath, content ?? '');
+    const actual = statusOf(data);
+    return sameStatus(actual, required) ? undefined : `Artifact found but not signed off — status is ${actual ?? 'not set'}, ${required} required`;
+  }
+
   private async readArtifactData(artifactPath: string, content: string): Promise<{ data?: unknown; error?: string }> {
     if (/\.(md|markdown)$/i.test(artifactPath)) {
       const match = FRONTMATTER.exec(content);
@@ -246,7 +268,7 @@ export class EvidenceValidator {
       }
       const pendingFields = [...pending].sort();
 
-      if (malformed.length === 0 && pendingFields.length === 0) return { valid: true, status: 'valid' };
+      if (malformed.length === 0 && pendingFields.length === 0) return { valid: true, status: 'valid', data: artifact.data };
       if (malformed.length === 0) {
         return { valid: false, status: 'pending', schemaValid, pendingFields, detail: `decide ${pendingFields.join(', ')}` };
       }
@@ -296,4 +318,16 @@ function describeError(e: { instancePath: string; message?: string; keyword: str
   if (e.keyword === 'required') return `${where} must have required property '${String(e.params.missingProperty)}'`;
   if (e.keyword === 'additionalProperties') return `${where} must NOT have additional property '${String(e.params.additionalProperty)}'`;
   return `${where} ${e.message ?? e.keyword}`;
+}
+
+/** `metadata.status` (the PRD/registry shape) or a top-level `status`. */
+function statusOf(data: unknown): string | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const d = data as { status?: unknown; metadata?: { status?: unknown } };
+  const value = d.metadata?.status ?? d.status;
+  return typeof value === 'string' ? value : undefined;
+}
+
+function sameStatus(actual: string | undefined, required: string): boolean {
+  return actual !== undefined && actual.trim().toLowerCase() === required.trim().toLowerCase();
 }
