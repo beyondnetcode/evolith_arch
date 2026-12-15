@@ -127,7 +127,10 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // 173 -> 172 on 2026-12-14 (ADR-0133): QT-01 left `SdlcRuleHandler` too. It passed
   // whenever a `coverage/` folder or `lcov.info` existed, whatever the figure, and that
   // pass kept the supplied measurement from the policy; it declares `satellite.testing`.
-  'native-handler': 172,
+  // 172 -> 171 on 2026-12-14 (ADR-0133 follow-up): DOD-02 left `CrossCuttingRuleHandler`.
+  // Coverage >= 80% passed on a `coverage` folder's existence, whatever the figure, and that
+  // pass kept a supplied `context.dod.coveragePercent` from the policy.
+  'native-handler': 171,
   // 137 -> 138 on 2026-08-16: ADR-0126's generated conformance ruleset. An accepted
   // ADR owes one, `generate-adr-rulesets.mjs` wrote it, and it lands here for the same
   // reason every generated ADR ruleset does — its validationQuery says nothing a native
@@ -150,7 +153,8 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   'needs-external-system': 33,
   // 22 -> 23 on 2026-12-14 (ADR-0133): QT-01, released by `SdlcRuleHandler`.
   'needs-runtime': 23,
-  'needs-supplied-facts': 31,
+  // 31 -> 32 on 2026-12-14 (ADR-0133 follow-up): DOD-02, which declares `context` (supplied).
+  'needs-supplied-facts': 32,
   underspecified: 4,
   'no-policy-in-bundle': 0,
   // GT-716 (+0, 2026-09-20): `supplied-facet-absent` joined it, for the same reason and
@@ -394,7 +398,8 @@ describe('GT-595 · the handler slice that landed', () => {
     // whose "always passes" was never a claim on the rule, only on the reader.
     // 104 -> 105 on 2026-12-14 (ADR-0133): QT-01 released by `SdlcRuleHandler` (+1),
     // the same movement as QT-05.
-    expect(unclaimed).toHaveLength(105);
+    // 105 -> 106 on 2026-12-14: DOD-02 released by `CrossCuttingRuleHandler` (+1).
+    expect(unclaimed).toHaveLength(106);
 
     // ...and every one of the 134 ADR-conformance rules is now claimed.
     // 126 -> 133 on 2026-07-28: the committed corpus was seven rulesets behind
@@ -427,7 +432,8 @@ describe('GT-595 · the handler slice that landed', () => {
     const unclaimedBlocking = CORPUS.filter(r => !claims(r) && r.blocking);
     // 73 -> 71 on 2026-09-21 (GT-716 AC4): the same movement, blocking rules only.
     // 71 -> 72 on 2026-12-14 (ADR-0133): QT-01, which is blocking.
-    expect(unclaimedBlocking).toHaveLength(72);
+    // 72 -> 73 on 2026-12-14: DOD-02, which is blocking.
+    expect(unclaimedBlocking).toHaveLength(73);
   });
 
   it('claims each of the four module-boundary rules closed on 2026-07-29', () => {
@@ -510,7 +516,9 @@ describe('GT-595 AC2 · the corpus rules that still declare `blocking` and canno
     // rules moved from "write the handler" to "write the adapter" (SEC-RL-03 is not blocking).
     // 71 -> 72 on 2026-12-14 (ADR-0133): QT-01 joins as `needs-runtime` (+1), answered
     // by a folder's existence until then; `evolith facts --coverage` supplies its fact.
-    expect(offenders).toHaveLength(72);
+    // 72 -> 73 on 2026-12-14: DOD-02 joins as `needs-supplied-facts` (+1), answered by a
+    // folder's existence until then.
+    expect(offenders).toHaveLength(73);
     // 2026-09-20 (GT-716 AC2): the 73 are the same 73 — a declaration moves a rule
     // between classes, never in or out of "blocking and did not run" — but what each
     // one costs changed: 25 of the 36 "write the handler" rows were never handler work
@@ -520,7 +528,8 @@ describe('GT-595 AC2 · the corpus rules that still declare `blocking` and canno
     expect(countOf('needs-external-system')).toBe(21);
     // 14 -> 15 on 2026-12-14 (ADR-0133): QT-01.
     expect(countOf('needs-runtime')).toBe(15);
-    expect(countOf('needs-supplied-facts')).toBe(27);
+    // 27 -> 28 on 2026-12-14: DOD-02.
+    expect(countOf('needs-supplied-facts')).toBe(28);
     expect(countOf('underspecified')).toBe(4);
 
     expect(offenders.filter(o => o.evaluability === 'underspecified').map(o => o.ruleId).sort()).toEqual(['EC-SEC-01', 'EC-SEC-02', 'SV-SEC-01', 'SV-SEC-02']);

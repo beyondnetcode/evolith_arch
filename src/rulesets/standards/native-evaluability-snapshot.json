@@ -11,16 +11,16 @@
     "src/packages/core-domain/test/rule-corpus-triage.ts (corpus loader, classification and this renderer)"
   ],
   "regenerateWith": "node src/rulesets/standards/capture-native-evaluability-snapshot.mjs",
-  "validation": "Rendered by test/rule-corpus-triage.ts from the live triage, written by capture-native-evaluability-snapshot.mjs and pinned byte-for-byte by rule-corpus-triage.spec.ts, so a divergence between this file and Core is a failing test rather than silent drift (corpus 419; native-handler 172, documentation-only 142, unimplemented-native 14, needs-external-system 33, needs-runtime 23, needs-supplied-facts 31, underspecified 4).",
+  "validation": "Rendered by test/rule-corpus-triage.ts from the live triage, written by capture-native-evaluability-snapshot.mjs and pinned byte-for-byte by rule-corpus-triage.spec.ts, so a divergence between this file and Core is a failing test rather than silent drift (corpus 419; native-handler 171, documentation-only 142, unimplemented-native 14, needs-external-system 33, needs-runtime 23, needs-supplied-facts 32, underspecified 4).",
   "corpusSize": 419,
   "distinctRuleIds": 419,
   "counts": {
-    "native-handler": 172,
+    "native-handler": 171,
     "documentation-only": 142,
     "unimplemented-native": 14,
     "needs-external-system": 33,
     "needs-runtime": 23,
-    "needs-supplied-facts": 31,
+    "needs-supplied-facts": 32,
     "underspecified": 4
   },
   "classes": {
@@ -246,7 +246,7 @@
     "CB-VAL-01": "native-handler",
     "CB-VAL-02": "native-handler",
     "DOD-01": "native-handler",
-    "DOD-02": "native-handler",
+    "DOD-02": "needs-supplied-facts",
     "DOD-03": "native-handler",
     "DOD-04": "native-handler",
     "DOD-05": "native-handler",
