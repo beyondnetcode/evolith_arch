@@ -187,6 +187,18 @@ describe('sdlc tools', () => {
       expect(await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8')).toBe(manifest);
     });
 
+    // Codex P1 on #887 — the stored phase number is not evidence.
+    it('refuses to advance when the source phase evidence is missing', async () => {
+      const manifest = 'product:\n  phase: phase-0\n';
+      await fsExtra.writeFile(path.join(dir, 'evolith.yaml'), manifest);
+
+      await expect(
+        byName(tools, 'evolith-sdlc-handoff').execute({ path: dir, fromPhase: 'phase-0', toPhase: 'phase-1' }),
+      ).rejects.toThrow(/missing evidence: README\.md, \.evolith\/moscow\/phase-0\.json/);
+      expect(await fsExtra.readFile(path.join(dir, 'evolith.yaml'), 'utf8')).toBe(manifest);
+      expect(await fsExtra.pathExists(path.join(dir, '.evolith', 'handoff-manifest.json'))).toBe(false);
+    });
+
     it('never moves the phase backwards', async () => {
       const manifest = 'product:\n  phase: phase-3\n';
       await makePhase0Complete(manifest);

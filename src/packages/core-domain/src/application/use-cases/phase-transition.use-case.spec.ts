@@ -102,4 +102,29 @@ describe('PhaseTransitionUseCase — phase persistence (#877)', () => {
     expect(result.warnings.join(' ')).toMatch(/refusing to move product\.phase back/);
     expect(fs.files['/sat/evolith.yaml']).toBe(ahead);
   });
+
+  // Codex P2 on #887 — an empty gate set is "unvalidated", never a pass.
+  it('fails and writes nothing when the validator throws and the legacy fallback has no gates', async () => {
+    validateGate.mockRejectedValue(new Error('gate registry unavailable'));
+    const fs = memoryFs({ '/sat/evolith.yaml': '{"product":{"phase":"phase-2"}}' });
+
+    const result = await new PhaseTransitionUseCase(fs).execute('phase-2', 'phase-3', [], '/sat', { persist: true });
+
+    expect(result.success).toBe(false);
+    expect(result.gateResults).toEqual([]);
+    expect(result.errors.join(' ')).toMatch(/unvalidated: no gate was evaluated for phase-3/);
+    expect(result.phasePersistence).toBeUndefined();
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
+
+  it('fails when the validator returns no evidence at all', async () => {
+    validateGate.mockResolvedValue({ gateId: 'PG1', evidenceResults: [], blockingChecks: [] });
+    const fs = memoryFs({ '/sat/evolith.yaml': MANIFEST });
+
+    const result = await new PhaseTransitionUseCase(fs).execute('phase-0', 'phase-1', [], '/sat', { persist: true });
+
+    expect(result.success).toBe(false);
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
 });
+
