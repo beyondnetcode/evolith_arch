@@ -36,7 +36,7 @@
     "test": "jest --config jest.config.js --runInBand"
   },
   "dependencies": {
-    "@beyondnet/evolith-core-domain": "1.9.0",
+    "@beyondnet/evolith-core-domain": "1.10.0",
     "typescript": "6.0.3"
   },
   "devDependencies": {

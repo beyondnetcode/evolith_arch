@@ -122,6 +122,17 @@ describe('ADR-0133 · collectCoverageFacts', () => {
     expect(got.summary).toMatchObject({ files: 4, percent: 80.4 });
   });
 
+  it('emits the fact at full precision; only the summary is rounded (79.995% is below 80)', () => {
+    const got = collectCoverageFacts(
+      [{ file: '/repo/src/domain/a.ts', total: 20000, covered: 15999 }],
+      [{ layer: 'domain', glob: 'src/domain/**' }],
+      '/repo',
+    );
+    expect(got.testing.businessLogicCoverage).toBeCloseTo(79.995, 10);
+    expect(got.testing.businessLogicCoverage).toBeLessThan(80);
+    expect(got.summary.layers.businessLogic.percent).toBe(80);
+  });
+
   it('a layer nobody declared is omitted, never inferred from folder names', () => {
     const got = collectCoverageFacts(report, [], '/repo');
     expect(got.testing).toEqual({});
