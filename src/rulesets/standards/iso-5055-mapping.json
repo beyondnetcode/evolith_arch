@@ -147,11 +147,13 @@
         "adoptablePartialRuleIds": []
       },
       "needs-supplied-facts": {
-        "rules": 31,
+        "rules": 32,
         "mappedToIso5055": 1,
-        "analyserAdoptable": 0,
+        "analyserAdoptable": 1,
         "analyserAdoptablePartial": 1,
-        "adoptableRuleIds": [],
+        "adoptableRuleIds": [
+          "DOD-02"
+        ],
         "adoptablePartialRuleIds": [
           "MTN-01"
         ]
@@ -188,16 +190,15 @@
         "adoptablePartialRuleIds": []
       },
       "native-handler": {
-        "rules": 172,
+        "rules": 171,
         "mappedToIso5055": 19,
-        "analyserAdoptable": 27,
+        "analyserAdoptable": 26,
         "analyserAdoptablePartial": 11,
         "adoptableRuleIds": [
           "HXA-01",
           "HXA-02",
           "HXA-04",
           "GIT-08",
-          "DOD-02",
           "DOD-09",
           "EM-D-01",
           "EM-K-01",
@@ -4662,7 +4663,7 @@
           "Istanbul / SonarQube coverage gate"
         ]
       },
-      "nativeEvaluability": "native-handler",
+      "nativeEvaluability": "needs-supplied-facts",
       "note": "A property of the development process (pipeline, branch, review, test strategy), which is outside the scope of a source-code measure."
     },
     {

@@ -1,6 +1,7 @@
 import type { NormalizedRule } from '../../../domain/models/normalized-rule';
 import type { RuleEvaluability } from '../rule-evaluability';
 import type { IRuleEvaluatorStrategy, RuleEvaluationResult, WorkspaceEvaluationContext } from './evaluator.interface';
+import { hasSuppliedDod } from './opa-evaluator';
 
 /**
  * ADR-0131 — the classes of native skip the OPA engine can turn into a verdict
@@ -28,9 +29,16 @@ function stands(byOpa: RuleEvaluationResult, skipped: RuleEvaluationResult): boo
   return !needsSuppliedPremises || byOpa.premisesSupplied === true;
 }
 
-function hasSatelliteFacts(ctx: WorkspaceEvaluationContext): boolean {
+/**
+ * Whether the caller supplied anything the OPA engine could decide a skipped rule
+ * from: `facts.satellite`, or a Definition-of-Done declaration (`facts.context.dod`,
+ * read by `dod.rego`). The rest of `facts.context` is the builder's echo of the run
+ * (tenant, phase, topology) and supplies no premise, so it does not count.
+ */
+function hasSuppliedFacts(ctx: WorkspaceEvaluationContext): boolean {
   const satellite = ctx.facts?.satellite;
-  return !!satellite && typeof satellite === 'object' && Object.keys(satellite).length > 0;
+  const fromSatellite = !!satellite && typeof satellite === 'object' && Object.keys(satellite).length > 0;
+  return fromSatellite || hasSuppliedDod(ctx);
 }
 
 /**
@@ -38,7 +46,7 @@ function hasSatelliteFacts(ctx: WorkspaceEvaluationContext): boolean {
  * decide without supplied facts.
  *
  * 1. The native strategy evaluates every rule, as it always has.
- * 2. Only when the context carries `facts.satellite`, each rule native skipped
+ * 2. Only when the context carries `facts.satellite` or `facts.context.dod`, each rule native skipped
  *    as {@link OPA_DECIDABLE_WITH_FACTS} or {@link OPA_DECIDABLE_FROM_SUPPLIED_PREMISES}
  *    is evaluated again by OPA, same context.
  * 3. An OPA `passed`/`failed` that is a verdict replaces the skip and is marked
@@ -57,7 +65,7 @@ export class SuppliedFactsFallbackEvaluator implements IRuleEvaluatorStrategy {
 
   async evaluateAll(rules: NormalizedRule[], ctx: WorkspaceEvaluationContext): Promise<RuleEvaluationResult[]> {
     const results = await this.native.evaluateAll(rules, ctx);
-    if (!hasSatelliteFacts(ctx)) return results;
+    if (!hasSuppliedFacts(ctx)) return results;
 
     const candidates = new Map(results.filter(isCandidate).map((r) => [r.rule.id, r]));
     if (candidates.size === 0) return results;

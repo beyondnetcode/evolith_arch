@@ -221,7 +221,7 @@ CB-05,cross-cutting/compliance-baseline.rules.json,governance,,,none,no,native-h
 CB-VAL-01,cross-cutting/compliance-baseline.rules.json,governance,,,none,no,native-handler
 CB-VAL-02,cross-cutting/compliance-baseline.rules.json,governance,,,none,no,native-handler
 DOD-01,cross-cutting/definition-of-done.rules.json,process,,,none,no,native-handler
-DOD-02,cross-cutting/definition-of-done.rules.json,process,,,none,yes,native-handler
+DOD-02,cross-cutting/definition-of-done.rules.json,process,,,none,yes,needs-supplied-facts
 DOD-03,cross-cutting/definition-of-done.rules.json,process,,,none,no,native-handler
 DOD-04,cross-cutting/definition-of-done.rules.json,process,,,none,no,native-handler
 DOD-05,cross-cutting/definition-of-done.rules.json,process,,,none,no,native-handler

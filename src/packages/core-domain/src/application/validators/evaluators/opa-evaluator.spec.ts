@@ -6,6 +6,7 @@ import {
   absentFacets,
   facetOfInputPath,
   readsOnlySuppliedFacets,
+  suppliedFieldFacets,
   violationBelongsToRule,
 } from './opa-evaluator';
 import { createMockFileSystem, createMockLogger } from '../../../test/mocks';
@@ -965,6 +966,19 @@ describe('a rule whose fact this run did not supply is skipped, not decided · G
         'input.satellite.multiTenancy.b',
         'input.qualityEvidence', // absence is a fact — never reported
       ])).toEqual(['input.satellite.multiTenancy', 'input.user']);
+    });
+
+    it('judges a supplied Definition of Done field by field, and only when one was supplied', () => {
+      const paths = ['input.context.dod', 'input.context.dod.coveragePercent'];
+      const declared = { facts: { context: { dod: { reviewCount: 1 } } } };
+      const input = { context: { tenant: 't', dod: { reviewCount: 1 } } };
+      // A DoD that never states coverage has not stated it: DOD-02 stays unasked.
+      expect(absentFacets(input, paths, suppliedFieldFacets(declared))).toEqual(['input.context.dod.coveragePercent']);
+      const stated = { context: { dod: { reviewCount: 1, coveragePercent: 72 } } };
+      expect(absentFacets(stated, paths, suppliedFieldFacets({ facts: { context: stated.context } }))).toEqual([]);
+      // The builder's echo of the run (tenant, phase) is not a supplied DoD.
+      expect(suppliedFieldFacets({ facts: { context: { tenant: 't' } } }).has('input.context.dod')).toBe(false);
+      expect(suppliedFieldFacets({ facts: { context: { dod: {} } } }).has('input.context.dod')).toBe(false);
     });
   });
 });

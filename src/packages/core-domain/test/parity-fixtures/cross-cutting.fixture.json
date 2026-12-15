@@ -1,6 +1,6 @@
 {
   "domain": "cross-cutting",
-  "description": "Cross-cutting rule evaluator parity — DOD, EM, CB, TAX rules",
+  "description": "Cross-cutting rule evaluator parity — DOD, EM, CB, TAX rules. DOD-02 is unclaimed (ADR-0133 follow-up): a coverage folder is not a figure, so it is skipped in every scenario until `context.dod.coveragePercent` is supplied.",
   "rules": [
     { "id": "DOD-01", "severity": "MUST", "category": "definition-of-done", "title": "CI Workflow for PRs", "description": "CI must have a workflow triggered on pull requests", "blocking": true, "sourceFile": "definition-of-done.rules.json" },
     { "id": "DOD-02", "severity": "MUST", "category": "definition-of-done", "title": "Test Coverage Evidence", "description": "Coverage report must be present", "blocking": true, "sourceFile": "definition-of-done.rules.json" },
@@ -65,7 +65,7 @@
       "context": { "satellitePath": "/sat", "corePath": "/core" },
       "expectedResults": [
         { "ruleId": "DOD-01", "result": "passed" },
-        { "ruleId": "DOD-02", "result": "passed" },
+        { "ruleId": "DOD-02", "result": "skipped" },
         { "ruleId": "DOD-03", "result": "passed" },
         { "ruleId": "DOD-04", "result": "passed" },
         { "ruleId": "DOD-05", "result": "passed" },

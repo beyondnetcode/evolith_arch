@@ -31,6 +31,8 @@ describe('CrossCuttingRuleHandler', () => {
     expect(h.canHandle(rule('TAX-11'))).toBe(true);
     expect(h.canHandle(rule('TAX-05'))).toBe(false);
     expect(h.canHandle(rule('QT-01'))).toBe(false);
+    // ADR-0133 follow-up: a coverage folder is not a coverage figure.
+    expect(h.canHandle(rule('DOD-02'))).toBe(false);
   });
 
   it('DOD-10 passes when CI config exists', async () => {
