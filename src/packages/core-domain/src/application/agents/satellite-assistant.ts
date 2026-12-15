@@ -170,9 +170,16 @@ export async function installSatelliteAssistant(
     result.written.push(p);
   };
 
-  // 1. The agents. Their files are Core-defined and namespaced per agent, so
-  //    they are (re)written, as `evolith init --agents` does on disk.
-  for (const file of renderBuiltinAgentFiles(agents, now)) add(file.path, file.content);
+  // 1. The agents. Their files are Core-defined and namespaced per agent. A new
+  //    repository gets them written; on adopt, a file the repository already has
+  //    is kept (unchanged, or skipped if it was edited) so adoption never
+  //    discards the user's customised config, ruleset or AGENT.md.
+  for (const file of renderBuiltinAgentFiles(agents, now)) {
+    const existing = adopt && canRead ? await read(file.path) : undefined;
+    if (existing === undefined) add(file.path, file.content);
+    else if (existing === file.content) result.unchanged.push(file.path);
+    else result.skipped.push({ path: file.path, reason: 'already in the repository; kept as is (upgrade it with `evolith agents --upgrade`)' });
+  }
   if (agents.length > 0) {
     const registryPath = `${AGENTS_DIR}/${AGENT_REGISTRY_FILE}`;
     const configs = agents.map(a => satelliteAgentConfig(a, now));
