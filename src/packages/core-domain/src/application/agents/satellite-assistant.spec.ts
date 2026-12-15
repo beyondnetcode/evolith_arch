@@ -145,6 +145,17 @@ describe('satellite assistant', () => {
     expect(files['rulesets/agents/kratos/agent.rules.json']).toBeDefined();
   });
 
+  it('adopt: the registry records a kept agent.config.json, not the built-in defaults', async () => {
+    const kratos = findBuiltinAgent('kratos')!;
+    const custom = { ...builtinAgentConfig(kratos), version: '9.9.9-team', rulesets: ['team.rules.json'] };
+    const client = makeClient({ 'rulesets/agents/kratos/agent.config.json': JSON.stringify(custom, null, 2) });
+    await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
+    const files = committed(client);
+    expect(files['rulesets/agents/kratos/agent.config.json']).toBeUndefined();
+    const entry = JSON.parse(files['rulesets/agents/agents-registry.json']).agents.find((a: { name: string }) => a.name === 'kratos');
+    expect(entry).toEqual(expect.objectContaining({ version: '9.9.9-team', rulesets: ['team.rules.json'] }));
+  });
+
   it('adopt: an unreadable registry is skipped, not overwritten', async () => {
     const client = makeClient({ 'rulesets/agents/agents-registry.json': '{oops' });
     const result = await installSatelliteAssistant(client, { owner: 'acme', repo: 'sat', mode: 'adopt', agents: ['kratos'] });
