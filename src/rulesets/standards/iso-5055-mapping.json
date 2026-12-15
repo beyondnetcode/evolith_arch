@@ -137,11 +137,13 @@
         ]
       },
       "needs-runtime": {
-        "rules": 22,
+        "rules": 23,
         "mappedToIso5055": 2,
-        "analyserAdoptable": 0,
+        "analyserAdoptable": 1,
         "analyserAdoptablePartial": 0,
-        "adoptableRuleIds": [],
+        "adoptableRuleIds": [
+          "QT-01"
+        ],
         "adoptablePartialRuleIds": []
       },
       "needs-supplied-facts": {
@@ -186,9 +188,9 @@
         "adoptablePartialRuleIds": []
       },
       "native-handler": {
-        "rules": 173,
+        "rules": 172,
         "mappedToIso5055": 19,
-        "analyserAdoptable": 28,
+        "analyserAdoptable": 27,
         "analyserAdoptablePartial": 11,
         "adoptableRuleIds": [
           "HXA-01",
@@ -213,7 +215,6 @@
           "DEP-06",
           "DEP-07",
           "DEP-09",
-          "QT-01",
           "QT-02",
           "QT-03",
           "QT-04",
@@ -6672,7 +6673,7 @@
           "SonarQube coverage"
         ]
       },
-      "nativeEvaluability": "native-handler",
+      "nativeEvaluability": "needs-runtime",
       "note": "Coverage is a test measure, not a structural weakness; 5055 does not model it, but no handler is needed either."
     },
     {

@@ -9,7 +9,7 @@
 
 ### Changed
 
-* **rules:** QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads, instead of a top-level `coverage_percentage` no client sent. The `testing-pyramid` input schema no longer requires `satellite.testing` or any of its fields, so an omitted measurement keeps only its own rule skipped.
+* **rules:** QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads, instead of a top-level `coverage_percentage` no client sent, and the native engine no longer passes it because a `coverage/` folder or `lcov.info` exists: it skips as `needs-runtime` until a measurement is supplied. The `testing-pyramid` input schema no longer requires `satellite.testing` or any of its fields, so an omitted measurement keeps only its own rule skipped.
 
 ## [1.8.0] - 2026-12-14
 

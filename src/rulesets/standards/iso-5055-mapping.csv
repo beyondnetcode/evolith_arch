@@ -320,7 +320,7 @@ DEP-07,sdlc/dependency-pinning.rules.json,supply-chain,,,none,yes,native-handler
 DEP-08,sdlc/dependency-pinning.rules.json,supply-chain,,,none,no,native-handler
 DEP-09,sdlc/dependency-pinning.rules.json,supply-chain,,,none,yes,native-handler
 DEP-10,sdlc/dependency-pinning.rules.json,supply-chain,,,none,no,native-handler
-QT-01,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,native-handler
+QT-01,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,needs-runtime
 QT-02,sdlc/quality-thresholds.rules.json,code-hygiene,CWE-1121,Maintainability,direct,yes,native-handler
 QT-03,sdlc/quality-thresholds.rules.json,code-hygiene,CWE-22 CWE-78 CWE-89 CWE-79 CWE-798 CWE-732,Security,partial,yes,native-handler
 QT-04,sdlc/quality-thresholds.rules.json,code-hygiene,,,none,yes,native-handler

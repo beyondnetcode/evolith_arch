@@ -20,19 +20,14 @@ function rule(id: string): NormalizedRule {
 describe('SdlcRuleHandler', () => {
   it('canHandle matches QT-* rule ids', () => {
     const h = new SdlcRuleHandler(fsMock());
-    expect(h.canHandle(rule('QT-01'))).toBe(true);
+    expect(h.canHandle(rule('QT-02'))).toBe(true);
     expect(h.canHandle(rule('QT-08'))).toBe(true);
     expect(h.canHandle(rule('DOD-01'))).toBe(false);
   });
 
-  it('QT-01 passes when coverage evidence exists', async () => {
-    const h = new SdlcRuleHandler(fsMock({ existing: [path.join(SAT, 'coverage')] }));
-    expect((await h.evaluate(rule('QT-01'), ctx)).result).toBe('passed');
-  });
-
-  it('QT-01 skips when no coverage evidence', async () => {
-    const h = new SdlcRuleHandler(fsMock());
-    expect((await h.evaluate(rule('QT-01'), ctx)).result).toBe('skipped');
+  it('QT-01 is not claimed — a coverage folder is not a figure, and its pass hid the measurement (ADR-0133)', () => {
+    const h = new SdlcRuleHandler(fsMock({ existing: [path.join(SAT, 'coverage'), path.join(SAT, 'lcov.info')] }));
+    expect(h.canHandle(rule('QT-01'))).toBe(false);
   });
 
   it('QT-03 passes when security scan exists in core', async () => {

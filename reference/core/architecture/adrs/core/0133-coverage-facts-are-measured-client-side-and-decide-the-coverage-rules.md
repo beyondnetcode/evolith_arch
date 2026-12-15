@@ -76,7 +76,7 @@ A policy that also reads something the input builder observes therefore keeps it
 
 ### One measurement
 
-QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads. It no longer reads `coverage_percentage`. The rule's declared facts change to match. The `testing-pyramid` input schema requires none of the `testing` fields, so one omitted field does not invalidate the category.
+QT-01 reads `satellite.testing.businessLogicCoverage`, the fact TPY-05 reads. It no longer reads `coverage_percentage`. The rule's declared facts change to match, and the native handler no longer claims QT-01: it passed whenever a `coverage/` folder or an `lcov.info` existed, whatever the figure inside, and that pass also kept the measurement from ever reaching the policy, because only a skip is delegated. QT-01 now skips as `needs-runtime` until a measurement is supplied, as QT-05 already did (GT-716 AC4). The `testing-pyramid` input schema requires none of the `testing` fields, so one omitted field does not invalidate the category.
 
 ## Evidence and Evaluation Criteria
 

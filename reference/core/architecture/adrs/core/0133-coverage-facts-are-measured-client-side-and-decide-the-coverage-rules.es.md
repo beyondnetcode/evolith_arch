@@ -76,7 +76,7 @@ Por tanto, una política que lea también algo que observa el constructor de la 
 
 ### Una sola medición
 
-QT-01 lee `satellite.testing.businessLogicCoverage`, el mismo hecho que lee TPY-05, y deja de leer `coverage_percentage`. Los hechos declarados de la regla cambian en consecuencia. El esquema de entrada de `testing-pyramid` no exige ninguno de los campos de `testing`, de modo que un campo omitido no invalida la categoría.
+QT-01 lee `satellite.testing.businessLogicCoverage`, el mismo hecho que lee TPY-05, y deja de leer `coverage_percentage`. Los hechos declarados de la regla cambian en consecuencia, y el manejador native deja de reclamar QT-01: daba la regla por buena siempre que existiera una carpeta `coverage/` o un `lcov.info`, fuera cual fuera la cifra, y ese aprobado impedía además que la medición llegara a la política, porque solo se delega un salto. QT-01 se salta ahora como `needs-runtime` hasta que se aporte una medición, como ya hacía QT-05 (GT-716 AC4). El esquema de entrada de `testing-pyramid` no exige ninguno de los campos de `testing`, de modo que un campo omitido no invalida la categoría.
 
 ## Evidencia y criterios de evaluación
 
