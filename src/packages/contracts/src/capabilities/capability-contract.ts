@@ -134,8 +134,19 @@ export const EXPECTED_CAPABILITY_MANIFEST: CapabilityManifestShape = Object.free
   //
   // Both values below were read off a FRESH build (every `tsconfig.tsbuildinfo` deleted,
   // then `tsc -b`, then `node .harness/scripts/generate-capability-operations.mjs`).
-  operationsSha256: '6a72e9839285ce6605d6fcddfdd43bf99dbffe7b089a16a088697423d4153c12',
-  sha256: '20060e89ad9f811b9f0cc6c7ecb2b40835498b9b130c82bc924e53651f344ff1',
+  // #877 + #880 — re-pinned for ARGUMENTS, not operations: `evolith-sdlc-handoff`
+  // gained an optional `dryRun`, and `evolith-satellite-create` / `-adopt` gained an
+  // optional `agents` (built-in agents plus the assistant bridge in the new repo).
+  // The operation count is unchanged; only those inputSchemas grew.
+  //
+  // Previous, for the record: GT-682 + GT-673 pinned
+  //   operations 6a72e983…, manifest 20060e89…
+  // when `evolith-history`, `-profile` and `-standards` took the count 52 -> 55.
+  //
+  // Both values below were read off a FRESH build (every `tsconfig.tsbuildinfo` deleted,
+  // then `tsc -b`, then `node .harness/scripts/generate-capability-operations.mjs`).
+  operationsSha256: 'fdf419bee21bc116692c9f95ed39b4d4f9bf0668586d011ece9bfa55a2beaa9b',
+  sha256: '753d70ed31b3ca7e0277b89ddc65cd3dcb2049eeefe4eb14e3715eb54a423e7b',
 }) as CapabilityManifestShape;
 
 /**

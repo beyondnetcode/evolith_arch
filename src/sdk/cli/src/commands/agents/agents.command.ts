@@ -721,17 +721,16 @@ export class AgentsCommand extends BaseEvolithCommand {
       const agents = await this.registry.discover(process.cwd());
 
       const requestedName = typeof options?.remove === 'string' && options.remove !== '' ? options.remove : options?.name;
-      if (agents.length === 0 && requestedName) {
-        fail('RULESET_NOT_FOUND', `Agent not found: ${requestedName}. No agents installed.`);
-        return;
-      }
       if (agents.length === 0) {
-        if (isJson) {
-          process.exitCode = 1;
-          console.log(JSON.stringify(createErrorEnvelope('VALIDATION_FAILED', 'No agents installed to remove', { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
-        } else {
-          this.promptService.showWarning('No agents installed to remove.');
-        }
+        this.reportNoAgentsToRemove({
+          requested: requestedName,
+          fail,
+          isJson,
+          jsonEmpty: () => {
+            process.exitCode = 1;
+            console.log(JSON.stringify(createErrorEnvelope('VALIDATION_FAILED', 'No agents installed to remove', { ...meta, durationMs: elapsedMsSince(startedAt) }), null, 2));
+          },
+        });
         return;
       }
 
@@ -925,6 +924,14 @@ export class AgentsCommand extends BaseEvolithCommand {
         this.promptService.showError(message);
       }
     };
+  }
+
+  /** `agents remove` with nothing installed: a named agent is not found; otherwise there is nothing to remove. */
+  private reportNoAgentsToRemove(ctx: { requested?: string; fail: AgentActionFail; isJson: boolean; jsonEmpty: () => void }): void {
+    const { requested, fail, isJson, jsonEmpty } = ctx;
+    if (requested) fail('RULESET_NOT_FOUND', `Agent not found: ${requested}. No agents installed.`);
+    else if (isJson) jsonEmpty();
+    else this.promptService.showWarning('No agents installed to remove.');
   }
 
   private isInteractive(): boolean {

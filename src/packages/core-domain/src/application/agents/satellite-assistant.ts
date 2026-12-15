@@ -131,7 +131,14 @@ export function builtinBridgeAgents(agents: readonly BuiltinAgent[]): BridgeAgen
 // Commit through the GitHub client
 // ---------------------------------------------------------------------------
 
-const join = (subpath: string | undefined, p: string) => (subpath ? `${subpath.replace(/^\/+|\/+$/g, '')}/${p}` : p);
+function trimSlashes(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === '/') a++;
+  while (b > a && s[b - 1] === '/') b--;
+  return s.slice(a, b);
+}
+const join = (subpath: string | undefined, p: string) => (subpath ? `${trimSlashes(subpath)}/${p}` : p);
 
 /**
  * Installs the requested built-in agents and the assistant bridge in a GitHub

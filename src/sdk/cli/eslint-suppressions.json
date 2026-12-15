@@ -268,11 +268,6 @@
       "count": 2
     }
   },
-  "src/infrastructure/adapters/agent-registry.service.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "src/infrastructure/cli/command-executor.ts": {
     "max-params": {
       "count": 1

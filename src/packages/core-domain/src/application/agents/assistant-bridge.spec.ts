@@ -31,7 +31,7 @@ function realFs(): IFileSystem {
     readdirNames: f => p.readdir(f),
     copy: (a, b) => p.copyFile(a, b),
     ensureDir: async f => { await p.mkdir(f, { recursive: true }); },
-    ensureFile: async f => { await p.mkdir(path.dirname(f), { recursive: true }); if (!nodeFs.existsSync(f)) await p.writeFile(f, ''); },
+    ensureFile: async f => { await p.mkdir(path.dirname(f), { recursive: true }); await p.appendFile(f, ''); },
     stat: f => p.stat(f),
     remove: f => p.rm(f, { recursive: true, force: true }),
   };

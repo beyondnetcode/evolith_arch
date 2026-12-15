@@ -3,7 +3,7 @@ import { AGENTS_DIR, BridgeAgent, BridgeFile, BridgeOptions, GENERATED_NOTICE, M
 
 // ---------------------------------------------------------------------------
 
-const cell = (s: string) => s.replace(/\|/g, '\\|');
+const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 function agentsBlock(agents: readonly BridgeAgent[], lang: 'en' | 'es'): string {
   const ordered = orderBridgeAgents(agents);

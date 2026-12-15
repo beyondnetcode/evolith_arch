@@ -1,13 +1,13 @@
 /** Merges a rendered bridge file with what is on disk, respecting the user's edits. */
-import { BLOCK_END, BridgeFile, GENERATED_NOTICE, LEGACY_DOCS_AGENTS_MD, LEGACY_NOTICE, START_RE } from './assistant-bridge-model';
+import { BLOCK_END, BridgeFile, GENERATED_NOTICE, LEGACY_DOCS_AGENTS_MD, LEGACY_NOTICE, findBlockStart } from './assistant-bridge-model';
 
 // ---------------------------------------------------------------------------
 
 function extractBlock(content: string): string | undefined {
-  const m = START_RE.exec(content);
-  if (!m) return undefined;
-  const end = content.indexOf(BLOCK_END, m.index);
-  return end < 0 ? undefined : content.slice(m.index, end + BLOCK_END.length);
+  const start = findBlockStart(content);
+  if (start < 0) return undefined;
+  const end = content.indexOf(BLOCK_END, start);
+  return end < 0 ? undefined : content.slice(start, end + BLOCK_END.length);
 }
 
 export type MergeOutcome =

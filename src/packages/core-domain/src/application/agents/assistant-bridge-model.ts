@@ -7,7 +7,20 @@ export const BLOCK_END = '<!-- evolith:agents:end -->';
 /** Marks a file the bridge owns entirely; remove the line to take the file over. */
 export const GENERATED_NOTICE = '<!-- evolith:generated — from rulesets/agents/*/AGENT.md; edit the AGENT.md, or delete this line to keep your own version -->';
 export const MCP_PACKAGE = '@beyondnet/evolith-mcp';
-export const START_RE = /<!-- evolith:agents:start[^\n]*-->/;
+export const START_PREFIX = '<!-- evolith:agents:start';
+
+/** Finds the block's start marker (any trailing text up to `-->` on the same line), in linear time. */
+export function findBlockStart(content: string): number {
+  let from = 0;
+  for (;;) {
+    const at = content.indexOf(START_PREFIX, from);
+    if (at < 0) return -1;
+    const close = content.indexOf('-->', at + START_PREFIX.length);
+    const eol = content.indexOf('\n', at);
+    if (close >= 0 && (eol < 0 || close < eol)) return at;
+    from = at + START_PREFIX.length;
+  }
+}
 /** Notice used by the hand-made bridge that preceded this generator; such files are replaced whole. */
 export const LEGACY_NOTICE = '<!-- Generated from rulesets/agents/*/AGENT.md. Edit the AGENT.md, not this file. -->';
 /** The generic AGENTS.md `evolith docs` scaffolded before the bridge existed; replaced when untouched. */
