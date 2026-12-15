@@ -119,4 +119,28 @@ describe('SatelliteCreateCommand', () => {
       expect(command['parseToken']('ghp_abc')).toBe('ghp_abc');
     });
   });
+
+  it('commits the requested agents and the assistant bridge to the new repository (#880)', async () => {
+    const { GitHubApiAdapter } = jest.requireMock('@beyondnet/evolith-infra-providers');
+    const commitFiles = jest.fn().mockResolvedValue(undefined);
+    (GitHubApiAdapter as jest.Mock).mockImplementationOnce(() => ({
+      createRepository: jest.fn().mockResolvedValue({
+        id: 1, name: 'my-satellite', fullName: 'my-org/my-satellite', cloneUrl: '', sshUrl: '',
+        htmlUrl: 'https://github.com/my-org/my-satellite', private: false, defaultBranch: 'main', topics: [],
+      }),
+      addTopics: jest.fn().mockResolvedValue(undefined),
+      commitFiles,
+    }));
+    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await command.executeCommand([], {
+      name: 'my-satellite', owner: 'my-org', topology: 'modular', phase: 'discovery', token: 'tok', format: 'json', agents: 'kratos',
+    });
+
+    const paths = commitFiles.mock.calls[0][2].files.map((f: { path: string }) => f.path);
+    expect(paths).toEqual(expect.arrayContaining(['rulesets/agents/kratos/AGENT.md', 'AGENTS.md', 'CLAUDE.md', '.mcp.json']));
+    const envelope = JSON.parse(logSpy.mock.calls.map(c => c[0]).join(''));
+    expect(envelope.data.assistant.agents).toEqual(['kratos']);
+    logSpy.mockRestore();
+  });
 });

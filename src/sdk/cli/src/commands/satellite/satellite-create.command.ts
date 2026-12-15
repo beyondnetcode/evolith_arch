@@ -11,6 +11,12 @@ import {
 import { BaseEvolithCommand } from '../../infrastructure/cli/base-command';
 import { PromptService } from '../../infrastructure/prompts/prompt.service';
 import { ConfigService } from '../../infrastructure/config/config.service';
+import {
+  SATELLITE_AGENTS_OPTION_DESCRIPTION,
+  printSatelliteAssistant,
+  satelliteAssistantInput,
+  satelliteAssistantWarnings,
+} from './satellite-assistant';
 
 type SatelliteTopologyOption = 'monolith' | 'modular' | 'micro' | 'distributed';
 type SatellitePhaseOption = 'discovery' | 'design' | 'construction' | 'qa' | 'release';
@@ -24,6 +30,8 @@ interface SatelliteCreateCommandOptions {
   description?: string;
   token?: string;
   format?: string;
+  /** Built-in agents to install, comma-separated (`sdlc`, `kratos`, persona names). */
+  agents?: string;
 }
 
 @Command({
@@ -133,18 +141,20 @@ export class SatelliteCreateCommand extends BaseEvolithCommand {
         phase,
         description: options?.description,
         private: options?.private ?? false,
+        assistant: satelliteAssistantInput(options?.agents),
       });
 
       if (!json) {
         this.promptService.stopSpinner('Repository created.');
       }
 
-      const { satellite } = result;
+      const { satellite, assistant } = result;
+      const warnings = satelliteAssistantWarnings(assistant);
 
       if (json) {
         console.log(
           JSON.stringify(
-            createSuccessEnvelope({ satellite }, { ...meta, durationMs: elapsedMsSince(startedAt) }),
+            createSuccessEnvelope({ satellite, assistant, warnings }, { ...meta, durationMs: elapsedMsSince(startedAt) }),
             null,
             2,
           ),
@@ -158,7 +168,9 @@ export class SatelliteCreateCommand extends BaseEvolithCommand {
         console.log(`${chalk.bold('Topology:')} ${satellite.topology}`);
         console.log(`${chalk.bold('Phase:')}    ${satellite.phase}`);
         console.log(`${chalk.bold('Status:')}   ${chalk.green(satellite.status)}`);
+        printSatelliteAssistant(assistant);
         console.log('');
+        for (const warning of warnings) this.promptService.showWarning(warning);
 
         this.promptService.showSuccess(`Satellite "${satellite.name}" successfully created and registered.`);
         this.promptService.showOutro('Done. Run `evolith satellite adopt` to link an existing repo.');
@@ -224,6 +236,14 @@ export class SatelliteCreateCommand extends BaseEvolithCommand {
     description: 'GitHub personal access token (falls back to GITHUB_TOKEN env var)',
   })
   parseToken(val: string): string {
+    return val;
+  }
+
+  @Option({
+    flags: '--agents [names]',
+    description: SATELLITE_AGENTS_OPTION_DESCRIPTION,
+  })
+  parseAgents(val: string): string {
     return val;
   }
 
