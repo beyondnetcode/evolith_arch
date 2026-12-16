@@ -13,14 +13,14 @@ Auditoría completa de nuestras propias afirmaciones, con qué bloquea cada pend
 `evolith validate` corre por defecto el evaluador nativo; `--engine opa` evalúa con el bundle Rego compilado. Deciden partes distintas del mismo corpus y ninguno es superconjunto del otro. Qué decide cada uno, y por qué salta el resto, lo mide CI en cada corrida — `73-validate-engine-coverage-parity.mjs`, sobre una exportación del árbol versionado y sobre un satélite recién salido de `init` — y la tabla de abajo la escribe ese guard, no una mano: cuando las cifras se mueven, CI falla hasta que el guard las reescribe (AC5 de GT-716).
 
 <!-- engine-coverage:begin -->
-_Medido el 2026-12-15 por `73-validate-engine-coverage-parity.mjs --write` — un `evolith validate --engine <e> --format json` por motor y escenario, sobre una exportación del árbol versionado y sobre un satélite recién salido de `evolith init`. CI regenera esta tabla y falla cuando difiere de la medición; edita el guard, no la tabla._
+_Medido el 2026-12-16 por `73-validate-engine-coverage-parity.mjs --write` — un `evolith validate --engine <e> --format json` por motor y escenario, sobre una exportación del árbol versionado y sobre un satélite recién salido de `evolith init`. CI regenera esta tabla y falla cuando difiere de la medición; edita el guard, no la tabla._
 
 | Escenario | Motor | En alcance | Decididas | Saltadas | …hecho no suministrado | …falta adaptador | …documentación | …deuda del motor | No aplicables |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| este repositorio | nativo (por defecto) | 359 | 109 | 250 | 37 | 65 | 142 | 6 | 60 |
-| este repositorio | `--engine opa` | 359 | 28 | 331 | 146 | 1 | 142 | 42 | 60 |
-| satélite recién salido de `init` | nativo (por defecto) | 149 | 49 | 100 | 30 | 60 | 4 | 6 | 270 |
-| satélite recién salido de `init` | `--engine opa` | 149 | 2 | 147 | 115 | 1 | 0 | 31 | 270 |
+| este repositorio | nativo (por defecto) | 360 | 109 | 251 | 37 | 65 | 143 | 6 | 60 |
+| este repositorio | `--engine opa` | 360 | 28 | 332 | 146 | 1 | 143 | 42 | 60 |
+| satélite recién salido de `init` | nativo (por defecto) | 149 | 49 | 100 | 30 | 60 | 4 | 6 | 271 |
+| satélite recién salido de `init` | `--engine opa` | 149 | 2 | 147 | 115 | 1 | 0 | 31 | 271 |
 <!-- engine-coverage:end -->
 
 **Cómo leerla.** *Hecho no suministrado* es una postura que solo los dueños del repositorio pueden declarar — el filtrado por tenant, la intención de runtime, los hallazgos del sistema de CI; las políticas OPA las deciden cuando el llamador las suministra por `facts.satellite` (GT-694), y el motor nativo nunca. Esa es la única razón que queda para correr `--engine opa`, y no es cobertura: en una ejecución a secas el motor por defecto decide más, en las dos filas. *Falta adaptador* es un sistema externo o en ejecución que nadie ha cableado aún por la costura del enforcer. *Documentación* es una regla sin comprobación tal como está escrita — sobre todo los marcadores ADR-conformance generados, `documentation-only` en ambos motores por decisión. *Deuda del motor* es un handler o una política que nadie escribió; cada una lleva una decisión registrada en [`engine-coverage-decisions.json`](../.harness/scripts/ci/engine-coverage-decisions.json), y el lado solo-OPA de la [línea base de cobertura](../.harness/scripts/ci/engine-coverage-parity.baseline.json) está vacío. El informe dice lo mismo con los mismos grupos: cuando un motor salta más de lo que comprueba, su fila `GOV-ENGINE-COVERAGE` enuncia el desglose de esa corrida.

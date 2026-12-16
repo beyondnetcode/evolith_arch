@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 188,
-    "rules": 421,
+    "rulesetFiles": 189,
+    "rules": 422,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 421,
+    "rules": 422,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 384,
-    "adoptedFraction": 0.0879,
+    "noInternationalEquivalent": 385,
+    "adoptedFraction": 0.0877,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1093,
-    "analyserAdoptableFractionIncludingPartial": 0.1639,
+    "analyserAdoptableFraction": 0.109,
+    "analyserAdoptableFractionIncludingPartial": 0.1635,
     "byClass": {
       "architecture-decision": {
-        "rules": 171,
+        "rules": 172,
         "mapped": 12,
         "adoptable": 6
       },
@@ -159,7 +159,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 142,
+        "rules": 143,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3494,6 +3494,25 @@
       "ruleId": "CORE-0133-01",
       "sourceFile": "adr/generated/adr-0133-coverage-facts-are-measured-client-side-and-decide-the-cover.rules.json",
       "title": "Conform to ADR-0133: Coverage Facts Are Measured Client-Side and Decide the Coverage Rules",
+      "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0134-01",
+      "sourceFile": "adr/generated/adr-0134-security-baseline-for-multitenant-saas-products.rules.json",
+      "title": "Conform to ADR-0134: Security Baseline for Multitenant SaaS Products",
       "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {
