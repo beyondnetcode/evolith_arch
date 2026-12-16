@@ -148,7 +148,9 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // conformance placeholder, the same shape.
   // 141 -> 142 on 2026-12-14: ADR-0133's (coverage facts measured client-side), the
   // same shape.
-  'documentation-only': 142,
+  // 142 -> 143 on 2026-12-16: ADR-0134's (multitenant SaaS security baseline, Proposed)
+  // generated conformance placeholder, the same shape.
+  'documentation-only': 143,
   'unimplemented-native': 14,
   'needs-external-system': 33,
   // 22 -> 23 on 2026-12-14 (ADR-0133): QT-01, released by `SdlcRuleHandler`.
@@ -340,9 +342,10 @@ describe('GT-595 · the published breakdown, with its denominator', () => {
     // 143 -> 144 on 2026-12-14: ADR-0131's generated conformance placeholder, the same +1.
     // 144 -> 145 on 2026-12-14: ADR-0132's, the same +1.
     // 145 -> 146 on 2026-12-14: ADR-0133's, the same +1.
-    expect(SUMMARY.nonExecutable).toBe(146);
-    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 146);
-    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(146);
+    // 146 -> 147 on 2026-12-16: ADR-0134's, the same +1.
+    expect(SUMMARY.nonExecutable).toBe(147);
+    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 147);
+    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(147);
   });
 
   it('names the blocking rules that can never produce a verdict', () => {
@@ -419,8 +422,9 @@ describe('GT-595 · the handler slice that landed', () => {
     // 139 -> 140 on 2026-12-14: ADR-0131 (supplied-fact rules delegated to OPA). Same shape.
     // 140 -> 141 on 2026-12-14: ADR-0132 (forge facts collected client-side). Same shape.
     // 141 -> 142 on 2026-12-14: ADR-0133 (coverage facts measured client-side). Same shape.
+    // 142 -> 143 on 2026-12-16: ADR-0134 (multitenant SaaS security baseline). Same shape.
     const adrConformance = CORPUS.filter(r => r.category === 'adr-conformance');
-    expect(adrConformance).toHaveLength(142);
+    expect(adrConformance).toHaveLength(143);
     expect(adrConformance.every(claims)).toBe(true);
   });
 

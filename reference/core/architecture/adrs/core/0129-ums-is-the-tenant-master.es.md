@@ -143,12 +143,47 @@ repositorios, no al scope npm del Core.
   `evolith_tracker`, `docs/adrs/T-059-proyectar-el-tenant-de-ums.md`)
 - ADR-UMS-083 — *Consumir proyección de tenant de MMS* (repo `ums`, rechazado y superseded por UMS-107)
 
+## Enmienda Propuesta por ADR-0134 (2026-12-16)
+
+> **Aún no es normativa.** [ADR-0134](./0134-multitenant-saas-security-baseline.es.md) está en
+> Proposed. Hasta su ratificación, la decisión de arriba sigue vigente tal como está escrita; al
+> ratificarse, las cláusulas siguientes la amplían. No se borra ni se reformula nada de lo anterior.
+
+Las revisiones de seguridad del 2026-12-16 de tres satélites de la suite encontraron un servicio de
+datos maestros que crea, suspende, activa y archiva su propio agregado `Tenant`, y un plano de gobierno
+que suspende y cancela de forma terminal tenants desde su propia API, sin reconciliación con el
+maestro. Un tenant suspendido en un sitio —por impago o durante un incidente— puede seguir activo y
+editable en otro. En una suite SaaS la suspensión es un control de seguridad, y esta decisión aún no la
+trata como tal. La enmienda:
+
+- **E-1 — Un único escritor del estado de ciclo de vida.** Exactamente un sistema escribe el estado de
+  ciclo de vida del tenant (crear, activar, suspender, archivar). Todos los demás lo proyectan y NO
+  DEBEN exponer comandos que lo cambien. Un satélite que necesite provocar un cambio de ciclo de vida
+  (por ejemplo, una suspensión comercial decidida en un plano de gobierno) se lo pide al maestro y no
+  lo escribe localmente. (ASVS 5.0 V2, V15; A06:2025)
+- **E-2 — La proyección falla cerrado.** Un sistema proyector DEBE denegar las escrituras, y DEBERÍA
+  denegar las lecturas de datos del tenant, cuando el estado proyectado no es activo o cuando no existe
+  proyección para el tenant. Una proyección más antigua que un límite acordado se trata como
+  desconocida, y desconocida se trata como no activa. (ASVS 5.0 V8; A01:2025)
+- **E-3 — Reconciliación.** Cada proyector DEBE poder reconstruir su proyección desde el maestro (un
+  retrato completo), DEBE ejecutar esa reconciliación de forma programada y DEBE alertar cuando
+  encuentre una divergencia. La entrega solo por mensajes no basta como evidencia de consistencia.
+- **E-4 — El tenant operador está protegido.** El tenant marcado `IsManagementOwner` NO DEBE poder
+  suspenderse, cancelarse ni archivarse desde ninguna API; el invariante vive en el dominio del maestro.
+
+**Decisión aún abierta.** No se decide aquí si el estado comercial de una suscripción (prueba, activa,
+suspendida, cancelada), que guarda un plano de gobierno, es un agregado aparte que solo *pide* cambios
+de ciclo de vida a UMS, o si la propiedad del ciclo de vida debe moverse. E-1 se cumple en ambos casos:
+un único escritor. El Board debe decidirlo antes de que el plano de gobierno publique sus comandos de
+ciclo de vida.
+
 ## Decisiones y Estándares Relacionados
 
 - [ADR-0101](./0101-core-stateless-evaluation-engine.es.md) — el Core es un motor de evaluación sin estado. Esta decisión no lo cambia.
 - [ADR-0106](./0106-master-tenant-context-projections.es.md) — superseded por este ADR.
 - [ADR-0108](./0108-masstransit-owned-message-topology.es.md) — MassTransit posee la topología de mensajes; el enrutado por URN del que depende esta decisión se describe allí.
 - [ADR-0109](./0109-multi-project-satellite-governance.es.md) — cómo se relacionan las decisiones de los satélites con el corpus del Core.
+- [ADR-0134](./0134-multitenant-saas-security-baseline.es.md) — línea base de seguridad para productos SaaS multitenant; propone la enmienda de arriba.
 
 ---
 [Back to Index](./README.md)

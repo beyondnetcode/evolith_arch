@@ -6,6 +6,10 @@
 **Scope**: Technology Stack - .NET Security / Observability  
 **Satellite origin**: UMS ADR-0062 (HARDENING-04) — promoted to corporate baseline after zero UMS-specific dependencies were confirmed
 
+<!-- implementation-status: none -->
+> **Implementation status in this repository: none.** A .NET standard published for satellites; Evolith
+> Core has no .NET runtime.
+
 ---
 
 ## 2. Context
@@ -209,9 +213,37 @@ Historical backfill: Address the architectural tension where context is unavaila
 
 Unknown (historical record; evaluated against general architectural principles of maintainability and reliability).
 
+## Amendment Proposed by ADR-0134 (2026-12-16)
+
+> **Not yet normative.** [ADR-0134](../core/0134-multitenant-saas-security-baseline.md) is Proposed.
+> Until it is ratified, the decision above stands exactly as written; on ratification, the clauses
+> below extend it. Nothing above is deleted or reworded.
+
+The 2026-12-16 security reviews of three multitenant .NET satellites found authorization grants and
+denials written with `Console.WriteLine` — outside this pipeline, with no level, no correlation and no
+sanitization — and an API with only the framework's default console logging, emitting no event for
+authentication failures or authorization denials. The pipeline protects what passes through it; it
+says nothing about what must pass through it. The amendment:
+
+- **E-1 — Security events are mandatory and structured.** Authentication successes and failures,
+  authorization denials, token-validation failures (logging the failure type, never the token),
+  administrative actions and tenant switching MUST be emitted as structured events through this
+  pipeline, with a stable event name, the subject, the tenant, the client (`azp`), the route, the
+  outcome and the correlation id. (ASVS 5.0 V16; A09:2025; ISO/IEC 27001:2022 A.8.15, A.8.16)
+- **E-2 — No side channels.** `Console.Write*`, `Debug.Write*` and `Trace.Write*` are forbidden in
+  production code paths of an API; every log line goes through `ILogger` and therefore through the
+  sanitizer. An analyzer rule or an architecture test SHOULD enforce it.
+- **E-3 — Masking is tested.** Each satellite MUST keep a test that logs a fixture containing an
+  e-mail address and a national identifier (for Peru, DNI and RUC of a natural person) and asserts
+  that neither appears in clear in the output, so a regression in the pipeline fails the build.
+  (Law 29733 and Supreme Decree 016-2024-JUS; ADR-0134 I-9)
+- **E-4 — Alerting.** Bursts of authentication failures and authorization denials, per tenant and
+  per source, MUST feed an alert with a configured receiver; a log nobody watches is not detection.
+  (A09:2025; SOC 2 CC7.2)
+
 ## Related Decisions and Standards
 
-None explicitly linked.
+- [ADR-0134](../core/0134-multitenant-saas-security-baseline.md) — security baseline for multitenant SaaS products; proposes the amendment above.
 
 ## Technology Watch (Trends, Maturity, Adoption, Support)
 
