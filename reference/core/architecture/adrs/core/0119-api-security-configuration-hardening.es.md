@@ -103,10 +103,42 @@ para rebajar la cláusula.
    `SWAGGER_ENABLED=true`, en vez de relajar la política de toda la API. La prueba afirma ahora esos
    valores en vez de su mera presencia.
 
+## Enmienda Propuesta por ADR-0134 (2026-12-16)
+
+> **Aún no es normativa.** [ADR-0134](./0134-multitenant-saas-security-baseline.es.md) está en
+> Proposed. Hasta su ratificación, la decisión de arriba sigue vigente tal como está escrita; al
+> ratificarse, las cláusulas siguientes la amplían. No se borra ni se reformula nada de lo anterior.
+
+Las revisiones de seguridad del 2026-12-16 de tres satélites multitenant encontraron esta línea base
+ausente en los tres, y dos cláusulas cuya redacción invita justo a los defectos observados. La
+enmienda:
+
+- **E-1 — Alcance.** La línea base se aplica a todo servicio HTTP de todo satélite multitenant, no
+  solo a `core-api`, `agent-runtime-api` y `mcp-server`. (ASVS 5.0 V4, V13; API8:2023)
+- **E-2 — §1 Limitación de tasa por identidad, no por un dato falsificable.** El tráfico autenticado
+  DEBE limitarse por (tenant, sujeto). El tráfico anónimo DEBE limitarse por la dirección del cliente
+  resuelta a través de una lista explícita de proxies de confianza; la entrada más a la izquierda de
+  `X-Forwarded-For` y cualquier cabecera aportada por el cliente (por ejemplo, una cabecera de API key
+  que el servicio no emite) NO DEBEN elegir el cubo. Los endpoints de autenticación, restablecimiento
+  de contraseña y alta DEBEN tener límites propios más estrictos. (ASVS 5.0 V2, V6; A07:2025;
+  API4:2023)
+- **E-3 — §5 HSTS solo sobre HTTPS.** `Strict-Transport-Security` DEBE emitirse en las respuestas
+  servidas por HTTPS (tal como se ven después de aplicar las cabeceras reenviadas) y no tiene efecto
+  sobre HTTP en claro. Las cabeceras de seguridad DEBEN aplicarse antes de que cualquier otro
+  middleware pueda cortocircuitar la respuesta. (ASVS 5.0 V3, V12; A02:2025)
+- **E-4 — §4 Default fail-closed para todo runtime y todo artefacto desplegable.** «Ausente o vacío
+  significa producción» se aplica a `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` y cualquier
+  equivalente, y por igual a los valores de Helm, los defaults de plantilla, las variables de IaC y
+  las imágenes de contenedor. Development NUNCA DEBE ser el valor por defecto de un artefacto
+  desplegable, y la aplicación DEBE negarse a arrancar en producción con cualquier mecanismo solo de
+  desarrollo activo (autenticación de desarrollo, cabeceras de suplantación, autorización en modo
+  solo auditoría, atajo de administrador). (ASVS 5.0 V13; A02:2025; NIST SSDF PW.9)
+
 ## ADRs Relacionados
 
 - ADR-0005 (SAST Quality Gates)
 - ADR-0075 (Core API Auth Strategy)
+- [ADR-0134](./0134-multitenant-saas-security-baseline.es.md) (Línea base de seguridad para productos SaaS multitenant — enmienda propuesta arriba)
 
 ## Brechas Relacionadas
 

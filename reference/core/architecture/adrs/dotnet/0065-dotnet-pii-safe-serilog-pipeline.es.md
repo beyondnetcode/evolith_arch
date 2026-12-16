@@ -6,6 +6,10 @@
 **Alcance**: Stack Tecnológico - Seguridad / Observabilidad .NET  
 **Origen satélite**: UMS ADR-0062 (HARDENING-04) — promovido a baseline corporativo tras confirmar cero dependencias específicas de UMS
 
+<!-- implementation-status: none -->
+> **Estado de implementación en este repositorio: ninguno.** Es un estándar .NET publicado para los
+> satélites; Evolith Core no tiene runtime .NET.
+
 ---
 
 ## 2. Contexto
@@ -132,9 +136,38 @@ Backfill histórico: Abordar la tensión arquitectónica donde context is unavai
 
 Desconocido (registro histórico; evaluado contra principios generales de arquitectura como mantenibilidad y confiabilidad).
 
+## Enmienda Propuesta por ADR-0134 (2026-12-16)
+
+> **Aún no es normativa.** [ADR-0134](../core/0134-multitenant-saas-security-baseline.es.md) está en
+> Proposed. Hasta su ratificación, la decisión de arriba sigue vigente tal como está escrita; al
+> ratificarse, las cláusulas siguientes la amplían. No se borra ni se reformula nada de lo anterior.
+
+Las revisiones de seguridad del 2026-12-16 de tres satélites .NET multitenant encontraron concesiones y
+denegaciones de autorización escritas con `Console.WriteLine` —fuera de este pipeline, sin nivel, sin
+correlación y sin sanitizar— y una API con solo el log de consola por defecto del framework, sin ningún
+evento para los fallos de autenticación ni las denegaciones de autorización. El pipeline protege lo que
+pasa por él; no dice qué debe pasar por él. La enmienda:
+
+- **E-1 — Los eventos de seguridad son obligatorios y estructurados.** Los éxitos y fallos de
+  autenticación, las denegaciones de autorización, los fallos de validación de tokens (registrando el
+  tipo de fallo, nunca el token), las acciones de administración y el cambio de tenant DEBEN emitirse
+  como eventos estructurados a través de este pipeline, con un nombre de evento estable, el sujeto, el
+  tenant, el cliente (`azp`), la ruta, el resultado y el id de correlación. (ASVS 5.0 V16; A09:2025;
+  ISO/IEC 27001:2022 A.8.15, A.8.16)
+- **E-2 — Sin canales laterales.** `Console.Write*`, `Debug.Write*` y `Trace.Write*` quedan prohibidos
+  en el código de producción de una API; toda línea de log pasa por `ILogger` y, por tanto, por el
+  sanitizador. Una regla de analizador o una prueba de arquitectura DEBERÍA imponerlo.
+- **E-3 — El enmascarado se prueba.** Cada satélite DEBE mantener una prueba que registre un fixture
+  con una dirección de correo y un identificador nacional (en el Perú, DNI y RUC de persona natural) y
+  compruebe que ninguno aparece en claro en la salida, para que una regresión del pipeline rompa el
+  build. (Ley 29733 y Decreto Supremo 016-2024-JUS; ADR-0134 I-9)
+- **E-4 — Alertas.** Las ráfagas de fallos de autenticación y de denegaciones de autorización, por
+  tenant y por origen, DEBEN alimentar una alerta con un receptor configurado; un log que nadie mira no
+  es detección. (A09:2025; SOC 2 CC7.2)
+
 ## Decisiones y Estándares Relacionados
 
-Ninguna explícitamente enlazada.
+- [ADR-0134](../core/0134-multitenant-saas-security-baseline.es.md) — línea base de seguridad para productos SaaS multitenant; propone la enmienda de arriba.
 
 ## Vigilancia Tecnológica (Tendencias, Madurez, Adopción, Soporte)
 

@@ -139,12 +139,46 @@ time in either repository and breaks everything at runtime. This ADR records the
   `evolith_tracker`, `docs/adrs/T-059-proyectar-el-tenant-de-ums.md`)
 - ADR-UMS-083 — *Consumir proyección de tenant de MMS* (repo `ums`, rejected and superseded by UMS-107)
 
+## Amendment Proposed by ADR-0134 (2026-12-16)
+
+> **Not yet normative.** [ADR-0134](./0134-multitenant-saas-security-baseline.md) is Proposed. Until
+> it is ratified, the decision above stands exactly as written; on ratification, the clauses below
+> extend it. Nothing above is deleted or reworded.
+
+The 2026-12-16 security reviews of three satellites of the suite found a master-data service that
+creates, suspends, activates and archives its own `Tenant` aggregate, and a governance plane that
+suspends and terminally cancels tenants through its own API, with no reconciliation against the
+master. A tenant suspended in one place — for non-payment or during an incident — can stay active and
+writable in another. For a SaaS suite, suspension is a security control, and this decision does not
+yet treat it as one. The amendment:
+
+- **E-1 — One writer of the lifecycle state.** Exactly one system writes the tenant's lifecycle state
+  (create, activate, suspend, archive). Every other system projects it and MUST NOT expose commands
+  that change it. A satellite that needs to trigger a lifecycle change (for example, a commercial
+  suspension decided in a governance plane) requests it from the master and does not write it
+  locally. (ASVS 5.0 V2, V15; A06:2025)
+- **E-2 — Projection fails closed.** A projecting system MUST deny writes, and SHOULD deny reads of
+  tenant data, when the projected status is not active or when no projection exists for the tenant.
+  A projection older than an agreed bound is treated as unknown, and unknown is treated as not active.
+  (ASVS 5.0 V8; A01:2025)
+- **E-3 — Reconciliation.** Each projector MUST be able to rebuild its projection from the master
+  (a full snapshot), MUST run that reconciliation on a schedule, and MUST alert when it finds a
+  divergence. Delivery by messages alone is not sufficient evidence of consistency.
+- **E-4 — The operator tenant is protected.** The tenant flagged `IsManagementOwner` MUST NOT be
+  suspendable, cancellable or archivable through any API; the invariant lives in the master's domain.
+
+**Decision still open.** Whether the commercial state of a subscription (trial, active, suspended,
+cancelled), held by a governance plane, is a separate aggregate that only *requests* lifecycle changes
+from UMS, or whether lifecycle ownership should move, is not decided here. E-1 holds either way: one
+writer. The Board must decide which before the governance plane ships its lifecycle commands.
+
 ## Related Decisions and Standards
 
 - [ADR-0101](./0101-core-stateless-evaluation-engine.md) — Core is a stateless evaluation engine. Unchanged by this decision.
 - [ADR-0106](./0106-master-tenant-context-projections.md) — superseded by this ADR.
 - [ADR-0108](./0108-masstransit-owned-message-topology.md) — MassTransit owns the message topology; the URN routing this decision relies on is described there.
 - [ADR-0109](./0109-multi-project-satellite-governance.md) — how satellite decisions relate to Core's corpus.
+- [ADR-0134](./0134-multitenant-saas-security-baseline.md) — security baseline for multitenant SaaS products; proposes the amendment above.
 
 ---
 [Back to Index](./README.md)
