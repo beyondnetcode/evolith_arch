@@ -7,8 +7,8 @@ This is the automated inventory tally of the core reference architecture and gov
 
 | Artifact Type | Count | Location |
 |---|:---:|---|
-| **Architecture Decision Records (ADR)** | 150 | `reference/core/architecture/adrs/` |
-| **Machine-Readable Rulesets** | 190 | `src/rulesets/` (across 21 categories) |
+| **Architecture Decision Records (ADR)** | 151 | `reference/core/architecture/adrs/` |
+| **Machine-Readable Rulesets** | 191 | `src/rulesets/` (across 21 categories) |
 | **Phase-Gate Schemas** | 50 | `src/rulesets/schema/` |
 
 *Last Updated: 2026-12-17*

@@ -6,6 +6,14 @@
 
 Accepted — Comité de Arquitectura Evolith, 2026-06-15.
 
+<!-- implementation-status: none -->
+> **Estado de implementación en este repositorio: ninguno.** Un estándar de mensajería publicado
+> para los satélites; Evolith Core no opera ningún bus de mensajes.
+>
+> **Reemplazo propuesto.** El [ADR-0136](./0136-kafka-suite-event-bus-without-masstransit.es.md) (Proposed, aún no normativo) propone Kafka
+> como bus de eventos de la suite y la retirada de MassTransit, y reemplaza este ADR al
+> ratificarse. Hasta entonces, este ADR sigue vigente tal como está escrito.
+
 ## Fecha
 
 2026-06-15
