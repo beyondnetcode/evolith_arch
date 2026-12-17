@@ -12,6 +12,17 @@
  * [ADR-0044: Estrategia de Persistencia de Seguridad Configurable](./0044-configurable-security-persistence-strategy.es.md)
  * [ADR-0047: Evolución de Patrones Arquitectónicos](./0047-architectural-patterns-monolith-soa-microservices.es.md)
 
+## Estado
+
+Accepted
+
+<!-- implementation-status: none -->
+> **Estado de implementación en este repositorio: ninguno.** Un estándar de motores de base de datos
+> publicado para los satélites; Evolith Core no elige motor para los servicios de los satélites.
+>
+> **Enmienda propuesta.** El [ADR-0135](./0135-postgresql-standard-relational-engine-for-dotnet.es.md)
+> (Proposed, aún no normativo) propone enmendar el §3.1; ver la sección fechada al final de este ADR.
+
 ---
 
 ## Resumen Ejecutivo
@@ -93,6 +104,27 @@ Backfill histórico: Abordar la tensión arquitectónica donde context is unavai
 ## Decisiones y Estándares Relacionados
 
 Ninguna explícitamente enlazada.
+
+## Enmienda propuesta por el ADR-0135 (2026-12-17)
+
+> **Aún no es normativa.** El [ADR-0135](./0135-postgresql-standard-relational-engine-for-dotnet.es.md)
+> está en estado Proposed. Hasta su ratificación, la decisión anterior rige exactamente como está
+> escrita; con la ratificación, las cláusulas siguientes reemplazan el §3.1. Nada de lo anterior se
+> borra ni se reformula, y el §3.2 y el §3.3 no cambian.
+
+Tres de los cuatro satélites .NET de la suite ya corren sobre PostgreSQL mediante exenciones locales
+del §3.1. La enmienda:
+
+- **§3.1 enmendado.** PostgreSQL (16 o posterior; 17 recomendado) es el motor relacional estándar para
+  los servicios .NET, con acceso mediante EF Core y el proveedor Npgsql. SQL Server requiere una
+  exención registrada como ADR en el satélite.
+- **Cláusula de transición.** Un servicio .NET sobre SQL Server en el momento de la ratificación puede
+  seguir allí hasta su migración, que su satélite registra como gap; no añade nuevas funcionalidades
+  específicas de SQL Server.
+- **Las exenciones locales** otorgadas respecto del §3.1 a favor de PostgreSQL quedan redundantes y
+  reemplazadas.
+- **Pregunta abierta.** La nomenclatura de los servicios .NET sobre PostgreSQL (§3.3 del ADR-0054) se
+  resuelve al ratificar.
 
 ---
 [Volver al Índice](../../../control-center/taxonomy/MASTER_INDEX.es.md)
