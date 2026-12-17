@@ -7,6 +7,14 @@
 ## Status
 Accepted — **scheduled for re-evaluation before 2026-12-31** (see *Review Trigger*)
 
+<!-- implementation-status: none -->
+> **Implementation status in this repository: none.** A messaging standard published for
+> satellites; Evolith Core runs no message bus.
+>
+> **Supersession proposed.** [ADR-0136](./0136-kafka-suite-event-bus-without-masstransit.md) (Proposed, not yet normative) proposes Kafka as
+> the suite event bus and the retirement of MassTransit, superseding this ADR on ratification.
+> Until then, this ADR stands exactly as written.
+
 ## Date
 2026-07-09
 

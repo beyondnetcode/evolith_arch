@@ -164,6 +164,7 @@ CORE-0132-01,adr/generated/adr-0132-forge-facts-are-collected-client-side-and-su
 CORE-0133-01,adr/generated/adr-0133-coverage-facts-are-measured-client-side-and-decide-the-cover.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0134-01,adr/generated/adr-0134-security-baseline-for-multitenant-saas-products.rules.json,architecture-decision,,,none,no,documentation-only
 CORE-0135-01,adr/generated/adr-0135-postgresql-is-the-standard-relational-engine-for-net-service.rules.json,architecture-decision,,,none,no,documentation-only
+CORE-0136-01,adr/generated/adr-0136-kafka-is-the-suite-event-bus-net-products-retire-masstransit.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0001-01,adr/generated/adr-ai-augmented-0001-harness-engineering-for-ai-augmented-development.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0002-01,adr/generated/adr-ai-augmented-0002-mcp-integration-protocol-for-agent-tool-invocation.rules.json,architecture-decision,,,none,no,documentation-only
 AI-0003-01,adr/generated/adr-ai-augmented-0003-model-selection-governance-for-ai-augmented-workflows.rules.json,architecture-decision,,,none,no,documentation-only

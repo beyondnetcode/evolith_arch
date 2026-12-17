@@ -662,9 +662,9 @@
   "coverage": {
     "repository": {
       "native": {
-        "inScope": 361,
+        "inScope": 362,
         "decided": 109,
-        "skipped": 252,
+        "skipped": 253,
         "errored": 0,
         "notApplicable": 60,
         "byClass": {
@@ -672,25 +672,25 @@
           "unimplemented-native": 6,
           "needs-external-system": 38,
           "needs-runtime": 27,
-          "documentation-only": 144
+          "documentation-only": 145
         },
         "grouped": {
           "supplied": 37,
           "adapter": 65,
-          "documentation": 144,
+          "documentation": 145,
           "debt": 6,
           "other": 0
         }
       },
       "opa": {
-        "inScope": 361,
+        "inScope": 362,
         "decided": 28,
-        "skipped": 333,
+        "skipped": 334,
         "errored": 0,
         "notApplicable": 60,
         "byClass": {
           "supplied-facet-absent": 146,
-          "documentation-only": 144,
+          "documentation-only": 145,
           "no-policy-in-bundle": 33,
           "unimplemented-native": 9,
           "needs-runtime": 1
@@ -698,7 +698,7 @@
         "grouped": {
           "supplied": 146,
           "adapter": 1,
-          "documentation": 144,
+          "documentation": 145,
           "debt": 42,
           "other": 0
         }
@@ -710,7 +710,7 @@
         "decided": 49,
         "skipped": 100,
         "errored": 0,
-        "notApplicable": 272,
+        "notApplicable": 273,
         "byClass": {
           "needs-supplied-facts": 30,
           "unimplemented-native": 6,
@@ -731,7 +731,7 @@
         "decided": 2,
         "skipped": 147,
         "errored": 0,
-        "notApplicable": 272,
+        "notApplicable": 273,
         "byClass": {
           "supplied-facet-absent": 115,
           "no-policy-in-bundle": 22,

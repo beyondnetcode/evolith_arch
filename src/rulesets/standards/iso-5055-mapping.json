@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 190,
-    "rules": 423,
+    "rulesetFiles": 191,
+    "rules": 424,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 423,
+    "rules": 424,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 386,
-    "adoptedFraction": 0.0875,
+    "noInternationalEquivalent": 387,
+    "adoptedFraction": 0.0873,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1087,
-    "analyserAdoptableFractionIncludingPartial": 0.1631,
+    "analyserAdoptableFraction": 0.1085,
+    "analyserAdoptableFractionIncludingPartial": 0.1627,
     "byClass": {
       "architecture-decision": {
-        "rules": 173,
+        "rules": 174,
         "mapped": 12,
         "adoptable": 6
       },
@@ -159,7 +159,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 144,
+        "rules": 145,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3532,6 +3532,25 @@
       "ruleId": "CORE-0135-01",
       "sourceFile": "adr/generated/adr-0135-postgresql-is-the-standard-relational-engine-for-net-service.rules.json",
       "title": "Conform to ADR-0135: PostgreSQL Is the Standard Relational Engine for .NET Services",
+      "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0136-01",
+      "sourceFile": "adr/generated/adr-0136-kafka-is-the-suite-event-bus-net-products-retire-masstransit.rules.json",
+      "title": "Conform to ADR-0136: Kafka Is the Suite Event Bus; .NET Products Retire MassTransit",
       "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {
