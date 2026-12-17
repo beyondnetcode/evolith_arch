@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 189,
-    "rules": 422,
+    "rulesetFiles": 190,
+    "rules": 423,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 422,
+    "rules": 423,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 385,
-    "adoptedFraction": 0.0877,
+    "noInternationalEquivalent": 386,
+    "adoptedFraction": 0.0875,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.109,
-    "analyserAdoptableFractionIncludingPartial": 0.1635,
+    "analyserAdoptableFraction": 0.1087,
+    "analyserAdoptableFractionIncludingPartial": 0.1631,
     "byClass": {
       "architecture-decision": {
-        "rules": 172,
+        "rules": 173,
         "mapped": 12,
         "adoptable": 6
       },
@@ -159,7 +159,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 143,
+        "rules": 144,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3513,6 +3513,25 @@
       "ruleId": "CORE-0134-01",
       "sourceFile": "adr/generated/adr-0134-security-baseline-for-multitenant-saas-products.rules.json",
       "title": "Conform to ADR-0134: Security Baseline for Multitenant SaaS Products",
+      "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0135-01",
+      "sourceFile": "adr/generated/adr-0135-postgresql-is-the-standard-relational-engine-for-net-service.rules.json",
+      "title": "Conform to ADR-0135: PostgreSQL Is the Standard Relational Engine for .NET Services",
       "severity": "MUST",
       "ruleClass": "architecture-decision",
       "iso5055": {
