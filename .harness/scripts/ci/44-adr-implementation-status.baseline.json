@@ -215,8 +215,6 @@
     "reference/core/architecture/adrs/core/0047-architectural-patterns-monolith-soa-microservices.md",
     "reference/core/architecture/adrs/core/0049-naming-semantics-clean-code-policy.es.md",
     "reference/core/architecture/adrs/core/0049-naming-semantics-clean-code-policy.md",
-    "reference/core/architecture/adrs/core/0051-enterprise-database-engine-strategy.es.md",
-    "reference/core/architecture/adrs/core/0051-enterprise-database-engine-strategy.md",
     "reference/core/architecture/adrs/core/0052-unit-testing-isolation-strategy.es.md",
     "reference/core/architecture/adrs/core/0052-unit-testing-isolation-strategy.md",
     "reference/core/architecture/adrs/core/0053-integration-e2e-testing-strategy.es.md",

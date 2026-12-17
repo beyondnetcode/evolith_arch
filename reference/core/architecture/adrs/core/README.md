@@ -98,6 +98,7 @@
 * [0129-ums-is-the-tenant-master](./0129-ums-is-the-tenant-master.md) — **The tenant master is UMS, which publishes a versioned snapshot the suite projects; supersedes ADR-0106, whose MMS was never built**
 * [0130-maturity-evidence-renewed-from-green-runs](./0130-maturity-evidence-renewed-from-green-runs.md) — **Runtime maturity evidence is renewed automatically from green runs on develop; its age is a warning on develop and an error on main and promotions**
 * [0134-multitenant-saas-security-baseline](./0134-multitenant-saas-security-baseline.md) — **Proposed: security baseline for multitenant SaaS products (ASVS 5.0 L2/L3, Top 10:2025, API Top 10 2023) and ten non-negotiable suite invariants; proposes amendments to 0016, 0119, 0124, 0129 and dotnet/0065**
+* [0135-postgresql-standard-relational-engine-for-dotnet](./0135-postgresql-standard-relational-engine-for-dotnet.md) — **Proposed: PostgreSQL 16+ (17 recommended) is the standard relational engine for .NET services too; SQL Server only by exemption, grandfather clause for existing services; proposes amending 0051 §3.1**
 
 ---
 [Back to Upper Level](../README.md)

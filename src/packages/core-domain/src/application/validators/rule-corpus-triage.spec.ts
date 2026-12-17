@@ -150,7 +150,9 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // same shape.
   // 142 -> 143 on 2026-12-16: ADR-0134's (multitenant SaaS security baseline, Proposed)
   // generated conformance placeholder, the same shape.
-  'documentation-only': 143,
+  // 143 -> 144 on 2026-12-17: ADR-0135's (PostgreSQL as the .NET relational engine,
+  // Proposed) generated conformance placeholder, the same shape.
+  'documentation-only': 144,
   'unimplemented-native': 14,
   'needs-external-system': 33,
   // 22 -> 23 on 2026-12-14 (ADR-0133): QT-01, released by `SdlcRuleHandler`.
@@ -216,7 +218,10 @@ describe('GT-595 · the corpus is fully classified', () => {
     // and an assertion that fails for the wrong reason gets raised reflexively
     // until it means nothing. The floor is the half that catches a collapse and
     // it is untouched.
-    expect(CORPUS.length).toBeLessThanOrEqual(420);
+    //
+    // 420 -> 430 on 2026-12-17: ADR-0135's conformance placeholder puts the corpus
+    // at 421, past the ceiling. Widened by the same reasoning, floor untouched.
+    expect(CORPUS.length).toBeLessThanOrEqual(430);
   });
 
   it('assigns EVERY rule exactly one evaluability class', () => {
@@ -343,9 +348,10 @@ describe('GT-595 · the published breakdown, with its denominator', () => {
     // 144 -> 145 on 2026-12-14: ADR-0132's, the same +1.
     // 145 -> 146 on 2026-12-14: ADR-0133's, the same +1.
     // 146 -> 147 on 2026-12-16: ADR-0134's, the same +1.
-    expect(SUMMARY.nonExecutable).toBe(147);
-    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 147);
-    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(147);
+    // 147 -> 148 on 2026-12-17: ADR-0135's, the same +1.
+    expect(SUMMARY.nonExecutable).toBe(148);
+    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 148);
+    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(148);
   });
 
   it('names the blocking rules that can never produce a verdict', () => {
@@ -423,8 +429,9 @@ describe('GT-595 · the handler slice that landed', () => {
     // 140 -> 141 on 2026-12-14: ADR-0132 (forge facts collected client-side). Same shape.
     // 141 -> 142 on 2026-12-14: ADR-0133 (coverage facts measured client-side). Same shape.
     // 142 -> 143 on 2026-12-16: ADR-0134 (multitenant SaaS security baseline). Same shape.
+    // 143 -> 144 on 2026-12-17: ADR-0135 (PostgreSQL as the .NET relational engine). Same shape.
     const adrConformance = CORPUS.filter(r => r.category === 'adr-conformance');
-    expect(adrConformance).toHaveLength(143);
+    expect(adrConformance).toHaveLength(144);
     expect(adrConformance.every(claims)).toBe(true);
   });
 

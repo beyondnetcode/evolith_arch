@@ -12,6 +12,17 @@
  * [ADR-0044: Configurable Security Persistence Strategy](./0044-configurable-security-persistence-strategy.md)
  * [ADR-0047: Architectural Patterns Evolution](./0047-architectural-patterns-monolith-soa-microservices.md)
 
+## Status
+
+Accepted
+
+<!-- implementation-status: none -->
+> **Implementation status in this repository: none.** A database engine standard published for
+> satellites; Evolith Core selects no engine for satellite services.
+>
+> **Amendment proposed.** [ADR-0135](./0135-postgresql-standard-relational-engine-for-dotnet.md)
+> (Proposed, not yet normative) proposes amending §3.1; see the dated section at the end of this ADR.
+
 ---
 
 ## Executive Summary
@@ -93,6 +104,24 @@ Historical backfill: Address the architectural tension where context is unavaila
 ## Related Decisions and Standards
 
 None explicitly linked.
+
+## Amendment Proposed by ADR-0135 (2026-12-17)
+
+> **Not yet normative.** [ADR-0135](./0135-postgresql-standard-relational-engine-for-dotnet.md) is
+> Proposed. Until it is ratified, the decision above stands exactly as written; on ratification, the
+> clauses below replace §3.1. Nothing above is deleted or reworded, and §3.2 and §3.3 are unchanged.
+
+Three of the four .NET satellites of the suite already run on PostgreSQL through local exemptions
+from §3.1. The amendment:
+
+- **§3.1 amended.** PostgreSQL (16 or later; 17 recommended) is the standard relational engine for
+  .NET services, accessed through EF Core and the Npgsql provider. SQL Server requires an exemption
+  recorded as an ADR in the satellite.
+- **Grandfather clause.** A .NET service on SQL Server at ratification may stay there until its
+  migration, which its satellite registers as a gap; it adds no new SQL Server-specific features.
+- **Local exemptions** granted from §3.1 for PostgreSQL become redundant and are superseded.
+- **Open question.** Naming of .NET services on PostgreSQL (ADR-0054 §3.3) is settled at
+  ratification.
 
 ---
 [Back to Index](../../../control-center/taxonomy/MASTER_INDEX.md)
