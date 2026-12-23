@@ -39,7 +39,7 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "fs-extra": "10.1.0",
-    "helmet": "8.2.0",
+    "helmet": "9.0.0",
     "keyv": "5.6.0",
     "nestjs-pino": "4.6.1",
     "pino": "10.3.1",
