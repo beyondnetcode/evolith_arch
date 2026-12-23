@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "@beyondnet/evolith-core-domain": "1.10.0",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "devDependencies": {
     "@types/jest": "30.0.0",
