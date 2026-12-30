@@ -115,7 +115,7 @@
     "nest-commander-testing": "3.6.0",
     "once": "1.4.0",
     "ts-jest": "29.4.15",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "wrappy": "1.0.2"
   },
   "publishConfig": {
