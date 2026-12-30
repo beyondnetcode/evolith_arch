@@ -8,13 +8,16 @@ Accepted — 2026-12-30. El dueño del repositorio fijó este estándar de desar
 fusionar este documento ratifica su texto. Convierte en opción por defecto lo que el
 [ADR-0071](./0071-domain-layer-base-class-inheritance-strategy.es.md) solo permitía.
 
+Enmendado el 2026-12-30 con D7 (validación del dominio), que también fijó el dueño del repositorio; fusionar
+la enmienda ratifica su texto.
+
 ## Fecha
 
 2026-12-30
 
 <!-- implementation-status: none -->
 > **Estado de implementación en este repositorio: ninguno.** Estándar publicado para los satélites .NET;
-> Evolith Core no tiene código .NET. Se aplicó primero en el satélite `ssm-api` (sus decisiones D-084 y D-085).
+> Evolith Core no tiene código .NET. Se aplicó primero en el satélite `ssm-api` (sus decisiones D-084 a D-086).
 
 ## Contexto y problema
 
@@ -94,6 +97,26 @@ en un servicio .NET, el agente consulta la tabla de D1 y la versión publicada d
 qué no puede, y registra el gap. Una revisión informa del incumplimiento como hallazgo. La regla R-31 de las
 [reglas globales](../../../../../.harness/rules/global-rules.es.md) lleva esta obligación a todos los agentes.
 
+### D7 — La validación vive en objetos de valor y validadores
+
+- **Un dato.** Un dato con regla es un objeto de valor, y su regla es un `AbstractRuleValidator` que el objeto de
+  valor registra en `AddValidators`. Un objeto de valor puede agrupar varios datos cuando se condicionan entre sí,
+  como un estado y sus fechas.
+- **Varios datos.** Una regla que cruza los datos de un agregado es un `AbstractRuleValidator` de ese agregado,
+  registrado en su `AddValidators`.
+- **El agregado pregunta, no comprueba.** Una fábrica o un cambio construye el agregado y lee `IsValid()` y
+  `BrokenRules`. Ningún método comprueba los datos uno a uno ni reúne los errores en una lista.
+- **Un cambio se comprueba antes de aplicarlo**, sobre una instancia nueva con las Props propuestas; así, un cambio
+  rechazado deja el agregado como estaba.
+- **La capa de aplicación reutiliza la regla.** Un validador de peticiones (FluentValidation) construye el mismo
+  objeto de valor y pasa sus códigos de error; no vuelve a escribir la regla.
+
+Fuera de este apartado: las guardas contra errores de programación (`ArgumentNullException`), las transiciones de
+estado, que decide el agregado, y las reglas que necesitan datos ajenos al agregado, que comprueba el caso de uso.
+
+La regla R-32 de las [reglas globales](../../../../../.harness/rules/global-rules.es.md) lleva esta obligación a
+todos los agentes.
+
 ## Consecuencias
 
 **Positivas.** Los servicios comparten un modelo; una corrección en una Shell llega a todos; las revisiones
@@ -113,6 +136,9 @@ grep -rnE "abstract class \w+.*: *AggregateRoot<" --include='*.cs' .
 
 # Persistence interfaces declared in the domain, repositories aside (expected: no output)
 grep -rnE "interface I(Persist|Trackable|Savable)\w*" --include='*.cs' .
+
+# Hand-collected errors in the domain project (D7; expected: no output)
+grep -rnE "(errors|problems|failures)\.Add(Range)?\(" --include='*.cs' <domain-project>
 ```
 
 La regla de conformidad generada desde este ADR es solo documental: ninguno de los dos motores de reglas evalúa
@@ -122,9 +148,10 @@ hoy código fuente .NET.
 
 Comprobados el 2026-12-30:
 
-- `Shell.Ddd` 1.0.0 es la única versión en nuget.org y su `RaiseEvent` siempre lanza una excepción. La corrección
-  está en el repositorio, sin publicar. Los servicios con la 1.0.0 necesitan un sustituto local según D5.
-- Los objetos de valor comunes que nombra D4 necesitan la próxima versión de `Shell.Ddd.ValueObjects`.
+- El `RaiseEvent` de `Shell.Ddd` 1.0.0 siempre lanza una excepción. Hay que usar la 1.2.0 o posterior, que además
+  trae en `Shell.Ddd.ValueObjects` los objetos de valor comunes que nombra D4.
+- En `Shell.Ddd` 1.2.0, `Entity.Validate()` conserva las reglas rotas de una pasada anterior, así que un agregado que
+  falló una vez sigue inválido. Comprobar el cambio sobre una instancia nueva (D7) lo evita.
 - El repositorio `Shell.Message` aún no tiene código, así que la mensajería sigue el
   [ADR-0136](./0136-kafka-suite-event-bus-without-masstransit.es.md) y no está en D1.
 - El adaptador de Serilog de `Shell.Aop` escribe los valores de los argumentos. Los manejadores que reciben datos
