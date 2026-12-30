@@ -8,6 +8,12 @@ Accepted
 
 2026-06-07
 
+<!-- implementation-status: none -->
+> **Estado de implementación en este repositorio: ninguno.** Estándar publicado para los satélites .NET.
+>
+> **Enmendado por el [ADR-0137](./0137-shell-libraries-direct-use-in-dotnet-services.es.md) (2026-12-30).** La opción A es ahora la opción
+> por defecto de los servicios .NET, no solo una concesión permitida. Sus restricciones siguen vigentes.
+
 ## Alcance
 
 Universal — Capa de Dominio .NET (todos los satélites de Evolith que usan DDD con C#)

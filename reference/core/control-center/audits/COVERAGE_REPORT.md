@@ -1,9 +1,9 @@
 
 # [OK] Bilingual Coverage Dashboard
 
-**Generated:** 2026-12-17T15:09:38.759Z
+**Generated:** 2026-12-30T09:38:21.776Z
 **Repository:** evolith_arch
-**Total EN files:** 507 | **ES files:** 504 | **Paired:** 503 | **Coverage:** 99.2%
+**Total EN files:** 508 | **ES files:** 505 | **Paired:** 504 | **Coverage:** 99.2%
 
 ---
 
@@ -11,9 +11,9 @@
 
 | Metric | Value |
 |--------|-------|
-| Total EN files | 507 |
-| Total ES files | 504 |
-| Paired files | 503 |
+| Total EN files | 508 |
+| Total ES files | 505 |
+| Paired files | 504 |
 | **Coverage** | **99.2%** |
 
 ### Coverage Bar
@@ -29,7 +29,7 @@
 | Area | EN | ES | Paired | Coverage | Status |
 |------|----|----|--------|----------|--------|
 | README.md | 1 | 1 | 1 | 100% | [OK] |
-| core | 503 | 500 | 499 | 99% | [OK] |
+| core | 504 | 501 | 500 | 99% | [OK] |
 | harness | 1 | 1 | 1 | 100% | [OK] |
 | knowledge | 2 | 2 | 2 | 100% | [OK] |
 
@@ -49,7 +49,7 @@
 |----------|----|----|--------|----------|--------|
 | BILINGUAL_INDEX.md | 1 | 1 | 1 | 100% | [OK] |
 | README.md | 1 | 1 | 1 | 100% | [OK] |
-| architecture | 266 | 266 | 266 | 100% | [OK] |
+| architecture | 267 | 267 | 267 | 100% | [OK] |
 | control-center | 42 | 38 | 38 | 90% | [OK] |
 | core-evaluation-engine-design.md | 1 | 1 | 1 | 100% | [OK] |
 | foundations | 117 | 117 | 117 | 100% | [OK] |

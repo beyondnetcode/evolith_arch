@@ -12,24 +12,24 @@
     "weaknessCount": 138
   },
   "corpus": {
-    "rulesetFiles": 191,
-    "rules": 424,
+    "rulesetFiles": 192,
+    "rules": 425,
     "note": "Files that carry gate definitions or topology recommendations rather than conformance rules contribute no rows: architecture/topology-recommendation.rules.json and sdlc/phase-gates.rules.json."
   },
   "summary": {
-    "rules": 424,
+    "rules": 425,
     "mappedToIso5055": 37,
     "mappedDirect": 8,
     "mappedPartial": 29,
-    "noInternationalEquivalent": 387,
-    "adoptedFraction": 0.0873,
+    "noInternationalEquivalent": 388,
+    "adoptedFraction": 0.0871,
     "analyserAdoptable": 46,
     "analyserAdoptablePartial": 23,
-    "analyserAdoptableFraction": 0.1085,
-    "analyserAdoptableFractionIncludingPartial": 0.1627,
+    "analyserAdoptableFraction": 0.1082,
+    "analyserAdoptableFractionIncludingPartial": 0.1624,
     "byClass": {
       "architecture-decision": {
-        "rules": 174,
+        "rules": 175,
         "mapped": 12,
         "adoptable": 6
       },
@@ -159,7 +159,7 @@
         ]
       },
       "documentation-only": {
-        "rules": 145,
+        "rules": 146,
         "mappedToIso5055": 9,
         "analyserAdoptable": 6,
         "analyserAdoptablePartial": 7,
@@ -3552,6 +3552,25 @@
       "sourceFile": "adr/generated/adr-0136-kafka-is-the-suite-event-bus-net-products-retire-masstransit.rules.json",
       "title": "Conform to ADR-0136: Kafka Is the Suite Event Bus; .NET Products Retire MassTransit",
       "severity": "MUST",
+      "ruleClass": "architecture-decision",
+      "iso5055": {
+        "cwes": [],
+        "weaknesses": [],
+        "measures": [],
+        "strength": "none"
+      },
+      "analyser": {
+        "adoptable": "no",
+        "examples": []
+      },
+      "nativeEvaluability": "documentation-only",
+      "note": "Conformance to a recorded architecture decision. ISO/IEC 5055 measures source structure, not whether a decision was honoured."
+    },
+    {
+      "ruleId": "CORE-0137-01",
+      "sourceFile": "adr/generated/adr-0137-net-services-use-the-shell-libraries-directly.rules.json",
+      "title": "Honor design decision in ADR-0137: .NET Services Use the Shell Libraries Directly",
+      "severity": "SHOULD",
       "ruleClass": "architecture-decision",
       "iso5055": {
         "cwes": [],

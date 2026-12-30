@@ -23,7 +23,7 @@ Whoever pushes the ledger bump first owns the number. No `--force`, ever.
 
 | Allocator | Next free | Last claimed | By |
 |-----------|-----------|--------------|-----|
-| ADR number (`reference/core/architecture/adrs/core/NNNN-*`) | **0137** | 0136 — Kafka is the suite event bus; .NET products retire MassTransit | messaging lane (0114 still earmarked by UP-003) |
+| ADR number (`reference/core/architecture/adrs/core/NNNN-*`) | **0138** | 0137 — .NET services use the Shell libraries directly | shell-libraries lane (0114 still earmarked by UP-003) |
 | GT-ID (`gap-tracking.md` rows) | **GT-566** | GT-565 — SDK contract test (wire fidelity) | harness-normalisation lane |
 
 > The board **`**Progress:**`** counter is NOT block-reserved — see its protocol below.

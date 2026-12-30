@@ -8,6 +8,12 @@ Accepted
 
 2026-06-07
 
+<!-- implementation-status: none -->
+> **Implementation status in this repository: none.** A standard published for .NET satellites.
+>
+> **Amended by [ADR-0137](./0137-shell-libraries-direct-use-in-dotnet-services.md) (2026-12-30).** Option A is now the default for
+> .NET services, not only an allowed trade-off. Its constraints stand.
+
 ## Scope
 
 Universal — .NET Domain Layer (all Evolith satellites using C# DDD)
