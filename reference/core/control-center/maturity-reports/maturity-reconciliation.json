@@ -12,8 +12,8 @@
   "evidence": {
     "closureRecords": 671,
     "cliPackage": "@beyondnet/evolith-cli@1.10.0",
-    "adrCount": 151,
-    "rulesetCount": 191,
+    "adrCount": 152,
+    "rulesetCount": 192,
     "schemaCount": 50
   },
   "readiness": [

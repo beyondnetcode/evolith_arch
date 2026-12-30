@@ -100,6 +100,7 @@
 * [0134-multitenant-saas-security-baseline](./0134-multitenant-saas-security-baseline.md) — **Proposed: security baseline for multitenant SaaS products (ASVS 5.0 L2/L3, Top 10:2025, API Top 10 2023) and ten non-negotiable suite invariants; proposes amendments to 0016, 0119, 0124, 0129 and dotnet/0065**
 * [0135-postgresql-standard-relational-engine-for-dotnet](./0135-postgresql-standard-relational-engine-for-dotnet.md) — **Proposed: PostgreSQL 16+ (17 recommended) is the standard relational engine for .NET services too; SQL Server only by exemption, grandfather clause for existing services; proposes amending 0051 §3.1**
 * [0136-kafka-suite-event-bus-without-masstransit](./0136-kafka-suite-event-bus-without-masstransit.md) — **Proposed: Kafka is the suite event bus and .NET products retire MassTransit (Confluent.Kafka behind a thin port, transactional outbox, CloudEvents, tenant-keyed partitions); proposes superseding 0077, 0108 and 0110**
+* [0137-shell-libraries-direct-use-in-dotnet-services](./0137-shell-libraries-direct-use-in-dotnet-services.md) — **.NET services use the Shell libraries directly, without local wrappers; common value objects live in Shell.Ddd.ValueObjects**
 
 ---
 [Back to Upper Level](../README.md)

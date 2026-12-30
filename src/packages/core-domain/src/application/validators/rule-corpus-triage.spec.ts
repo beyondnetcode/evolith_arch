@@ -154,7 +154,9 @@ const PINNED_CLASS_COUNTS: Readonly<Record<RuleEvaluability, number>> = {
   // Proposed) generated conformance placeholder, the same shape.
   // 144 -> 145 on 2026-12-17: ADR-0136's (Kafka as the suite event bus, Proposed)
   // generated conformance placeholder, the same shape.
-  'documentation-only': 145,
+  // 145 -> 146 on 2026-12-30: ADR-0137's (direct use of the Shell libraries)
+  // generated conformance placeholder, the same shape.
+  'documentation-only': 146,
   'unimplemented-native': 14,
   'needs-external-system': 33,
   // 22 -> 23 on 2026-12-14 (ADR-0133): QT-01, released by `SdlcRuleHandler`.
@@ -352,9 +354,10 @@ describe('GT-595 · the published breakdown, with its denominator', () => {
     // 146 -> 147 on 2026-12-16: ADR-0134's, the same +1.
     // 147 -> 148 on 2026-12-17: ADR-0135's, the same +1.
     // 148 -> 149 on 2026-12-17: ADR-0136's, the same +1.
-    expect(SUMMARY.nonExecutable).toBe(149);
-    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 149);
-    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(149);
+    // 149 -> 150 on 2026-12-30: ADR-0137's, the same +1.
+    expect(SUMMARY.nonExecutable).toBe(150);
+    expect(SUMMARY.executableTotal).toBe(SUMMARY.total - 150);
+    expect(SUMMARY.nonExecutableRuleIds).toHaveLength(150);
   });
 
   it('names the blocking rules that can never produce a verdict', () => {
@@ -435,7 +438,8 @@ describe('GT-595 · the handler slice that landed', () => {
     // 143 -> 144 on 2026-12-17: ADR-0135 (PostgreSQL as the .NET relational engine). Same shape.
     const adrConformance = CORPUS.filter(r => r.category === 'adr-conformance');
     // 144 -> 145 on 2026-12-17: ADR-0136 (Kafka as the suite event bus). Same shape.
-    expect(adrConformance).toHaveLength(145);
+    // 145 -> 146 on 2026-12-30: ADR-0137 (direct use of the Shell libraries). Same shape.
+    expect(adrConformance).toHaveLength(146);
     expect(adrConformance.every(claims)).toBe(true);
   });
 

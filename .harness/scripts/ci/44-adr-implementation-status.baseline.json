@@ -85,8 +85,6 @@
     "reference/core/architecture/adrs/core/0069-ai-agent-context-protocol-integration.md",
     "reference/core/architecture/adrs/core/0070-lean-root-repository-taxonomy.es.md",
     "reference/core/architecture/adrs/core/0070-lean-root-repository-taxonomy.md",
-    "reference/core/architecture/adrs/core/0071-domain-layer-base-class-inheritance-strategy.es.md",
-    "reference/core/architecture/adrs/core/0071-domain-layer-base-class-inheritance-strategy.md",
     "reference/core/architecture/adrs/core/0072-utc-dates-timezone-language-resolution.es.md",
     "reference/core/architecture/adrs/core/0072-utc-dates-timezone-language-resolution.md",
     "reference/core/architecture/adrs/core/0073-unified-cli-output-contract.es.md",
