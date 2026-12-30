@@ -8,13 +8,16 @@ Accepted — 2026-12-30. The repository owner set this as the development standa
 merging this document ratifies its text. It turns the option that
 [ADR-0071](./0071-domain-layer-base-class-inheritance-strategy.md) allowed into the default.
 
+Amended 2026-12-30 with D7 (domain validation), also set by the repository owner; merging the amendment
+ratifies its text.
+
 ## Date
 
 2026-12-30
 
 <!-- implementation-status: none -->
 > **Implementation status in this repository: none.** A standard published for .NET satellites;
-> Evolith Core has no .NET code. First applied in the `ssm-api` satellite (its decisions D-084 and D-085).
+> Evolith Core has no .NET code. First applied in the `ssm-api` satellite (its decisions D-084 to D-086).
 
 ## Context and Problem
 
@@ -92,6 +95,26 @@ service, an agent checks the table in D1 and the published version of the packag
 states why it cannot, and records the gap. A review reports a violation as a finding. Rule R-31 of the
 [global rules](../../../../../.harness/rules/global-rules.md) carries this obligation to every agent.
 
+### D7 — Validation lives in value objects and validators
+
+- **One value.** Data with a rule is a value object, and its rule is an `AbstractRuleValidator` that the value
+  object registers in `AddValidators`. A value object may group several values when they constrain each other,
+  such as a status and its dates.
+- **Several values.** A rule that crosses the values of an aggregate is an `AbstractRuleValidator` of that
+  aggregate, registered in its `AddValidators`.
+- **The aggregate asks, it does not check.** A factory or a change builds the aggregate and reads `IsValid()`
+  and `BrokenRules`. No method checks raw values one by one and collects the errors in a list.
+- **A change is checked before it is applied**, on a new instance with the proposed Props, so a rejected
+  change leaves the aggregate as it was.
+- **The application layer reuses the rule.** A request validator (FluentValidation) builds the same value
+  object and forwards its error codes; it does not write the rule again.
+
+Outside this section: guards against programming errors (`ArgumentNullException`), state transitions, which
+the aggregate decides, and rules that need data from outside the aggregate, which the use case checks.
+
+Rule R-32 of the [global rules](../../../../../.harness/rules/global-rules.md) carries this obligation to every
+agent.
+
 ## Consequences
 
 **Positive.** Services share one model; a fix in a Shell reaches all of them; reviews have a clear
@@ -111,6 +134,9 @@ grep -rnE "abstract class \w+.*: *AggregateRoot<" --include='*.cs' .
 
 # Persistence interfaces declared in the domain, repositories aside (expected: no output)
 grep -rnE "interface I(Persist|Trackable|Savable)\w*" --include='*.cs' .
+
+# Hand-collected errors in the domain project (D7; expected: no output)
+grep -rnE "(errors|problems|failures)\.Add(Range)?\(" --include='*.cs' <domain-project>
 ```
 
 The conformance rule generated from this ADR is documentation-only: neither rule engine evaluates .NET
@@ -120,9 +146,10 @@ source today.
 
 Checked on 2026-12-30:
 
-- `Shell.Ddd` 1.0.0 is the only version on nuget.org and its `RaiseEvent` always throws. The fix is in the
-  repository, unpublished. Services on 1.0.0 need a local replacement under D5.
-- The common value objects named in D4 need the next version of `Shell.Ddd.ValueObjects`.
+- `Shell.Ddd` 1.0.0 has a `RaiseEvent` that always throws. Use 1.2.0 or later, which also carries the common
+  value objects named in D4 in `Shell.Ddd.ValueObjects`.
+- In `Shell.Ddd` 1.2.0, `Entity.Validate()` keeps the broken rules of an earlier pass, so an aggregate that
+  failed once stays invalid. Checking the change on a new instance (D7) avoids it.
 - The `Shell.Message` repository has no code yet, so messaging follows
   [ADR-0136](./0136-kafka-suite-event-bus-without-masstransit.md) and is not in D1.
 - The Serilog adapter of `Shell.Aop` writes argument values. Handlers that receive personal data need an
